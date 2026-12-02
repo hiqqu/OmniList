@@ -30,7 +30,7 @@ function getExternalReviewLinks(item: MediaItem): ReviewPortalLink[] {
         { name: 'Metacritic', description: 'Kritiker-Metascore & Tests', url: `https://www.metacritic.com/search/${q}` },
         { name: 'OpenCritic', description: 'Gaming-Reviews & Empfehlungen', url: `https://opencritic.com/search?q=${q}` },
         { name: 'Steam Community', description: 'Spielerrezensionen & Diskussionen', url: `https://store.steampowered.com/search/?term=${q}` },
-        { name: 'HowLongToBeat', description: 'Spieldauer & Completionist-Zeiten', url: `https://howlongtobeat.com/?q=${q}` },
+        { name: 'HowLongToBeat', description: 'Spieldauer & 100%-Meisterungszeiten', url: `https://howlongtobeat.com/?q=${q}` },
       ];
     case 'movie':
       return [
@@ -107,7 +107,7 @@ export const MediaReviewsTab: React.FC<MediaReviewsTabProps> = ({
               <span className="w-9 h-9 rounded-xl flex items-center justify-center text-sm font-black font-mono shadow-md bg-amber-500 text-black">
                 {item.metacritic > 10 ? (item.metacritic / 10).toFixed(1) : item.metacritic.toFixed(1)}
               </span>
-              <span className="text-xs font-bold text-amber-300">/ 10</span>
+              <span className="text-xs font-bold text-amber-700 dark:text-amber-300">/ 10</span>
             </div>
           ) : (
             <span className="text-xs text-text-muted italic">Nicht erfasst</span>
@@ -132,7 +132,7 @@ export const MediaReviewsTab: React.FC<MediaReviewsTabProps> = ({
           </div>
           {item.communityRating ? (
             <div className="flex items-center gap-1.5">
-              <Star className="w-4 h-4 text-amber-400 fill-amber-400" />
+              <Star className="w-4 h-4 text-amber-600 fill-amber-500 dark:text-amber-400 dark:fill-amber-400" />
               <span className="text-base font-black text-text-primary tabular-nums">
                 {item.type === 'anime'
                   ? item.communityRating > 10
@@ -155,13 +155,28 @@ export const MediaReviewsTab: React.FC<MediaReviewsTabProps> = ({
             </span>
             <span className="text-xs text-text-muted mt-0.5 block">Dein Eindruck in OmniList (1 bis 5 Sterne)</span>
           </div>
-          <div className="flex items-center gap-1">
+          <div
+            role="radiogroup"
+            aria-label="Persönliche Wertung"
+            onKeyDown={(e) => {
+              if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+              const stars = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]'));
+              const idx = stars.indexOf(document.activeElement as HTMLButtonElement);
+              if (idx < 0 || stars.length === 0) return;
+              e.preventDefault();
+              stars[(idx + (e.key === 'ArrowRight' ? 1 : stars.length - 1)) % stars.length]?.focus();
+            }}
+            className="flex items-center gap-1"
+          >
             {[1, 2, 3, 4, 5].map((starVal) => {
               const filled = hoverRating !== null ? hoverRating >= starVal : (item.rating || 0) >= starVal;
               return (
                 <button
                   key={starVal}
                   type="button"
+                  role="radio"
+                  aria-checked={item.rating === starVal}
+                  aria-label={`${starVal} von 5 Sternen`}
                   onClick={() => onSetRating(item.rating === starVal ? 0 : starVal)}
                   onMouseEnter={() => onHoverRating(starVal)}
                   onMouseLeave={() => onHoverRating(null)}
@@ -171,7 +186,7 @@ export const MediaReviewsTab: React.FC<MediaReviewsTabProps> = ({
                   <Star
                     className={cn(
                       'w-5 h-5 transition-colors',
-                      filled ? 'fill-amber-400 text-amber-400' : 'text-zinc-600 hover:text-text-muted'
+                      filled ? 'fill-amber-500 text-amber-600 dark:fill-amber-400 dark:text-amber-400' : 'text-text-muted/50 hover:text-text-muted'
                     )}
                   />
                 </button>
@@ -184,18 +199,18 @@ export const MediaReviewsTab: React.FC<MediaReviewsTabProps> = ({
       {/* Curated Reviews */}
       {details.reviews.length > 0 && (
         <div className="space-y-3">
-          <h4 className="text-xs font-bold text-text-muted uppercase tracking-wider">Ausgewählte Pressestimmen</h4>
+          <h2 className="text-xs font-bold text-text-muted uppercase tracking-wider">Ausgewählte Pressestimmen</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {details.reviews.map((rev, i) => (
               <div key={i} className="p-5 rounded-2xl bg-surface border border-border space-y-3">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h4 className="font-bold text-sm text-text-primary">{rev.author}</h4>
+                    <h3 className="font-bold text-sm text-text-primary">{rev.author}</h3>
                     <span className="text-[11px] text-text-muted">
                       {rev.source} • {rev.date}
                     </span>
                   </div>
-                  <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                  <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30">
                     {rev.score}
                   </span>
                 </div>
@@ -210,11 +225,11 @@ export const MediaReviewsTab: React.FC<MediaReviewsTabProps> = ({
       <div className="p-6 rounded-2xl bg-surface border border-border space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h4 className="text-sm font-bold text-text-primary">
+            <h2 className="text-sm font-bold text-text-primary">
               {details.reviews.length === 0
                 ? 'Keine redaktionellen Rezensionstexte hinterlegt'
                 : 'Kritiken & Wertungen im Web nachschlagen'}
-            </h4>
+            </h2>
             <p className="text-xs text-text-muted mt-1 max-w-xl leading-relaxed">
               Rezensionen und Detailwertungen direkt auf den führenden Plattformen nachschlagen:
             </p>

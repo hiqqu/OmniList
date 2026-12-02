@@ -7,10 +7,12 @@ import {
   ExternalLink,
   ShieldCheck,
   AlertTriangle,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { MediaItem, SequelNotification } from '@/types/media';
 import { cn } from '@/lib/utils';
-import { getDeletedGameKeys, clearDeletedGameKeys } from '@/lib/storage';
+import { getDeletedGameKeys, clearDeletedGameKeys, safeGetItem, safeSetItem } from '@/lib/storage';
 import { isAutoSyncEnabled, setAutoSyncEnabled } from '@/lib/auto-sync';
 import { isSequelInLibrary, isSequelDismissed } from '@/lib/sequels';
 import {
@@ -53,12 +55,14 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
 
   // PSN
   const [psnNpsso, setPsnNpsso] = useState('');
+  const [showPsnNpsso, setShowPsnNpsso] = useState(false);
   const [isPsnExpired, setIsPsnExpired] = useState(false);
   const [isPsnLoading, setIsPsnLoading] = useState(false);
 
   // GOG
   const [gogUsername, setGogUsername] = useState('');
   const [gogCode, setGogCode] = useState('');
+  const [showGogCode, setShowGogCode] = useState(false);
   const [isGogExpired, setIsGogExpired] = useState(false);
   const [isGogLoading, setIsGogLoading] = useState(false);
 
@@ -69,23 +73,23 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
   useEffect(() => {
     setDeletedGamesCount(getDeletedGameKeys().length);
     setAutoSyncEnabledState(isAutoSyncEnabled());
-    setSteamInput(localStorage.getItem(STORAGE_STEAM_INPUT_KEY) || '');
+    setSteamInput(safeGetItem(STORAGE_STEAM_INPUT_KEY) || '');
 
-    const storedOnlyPlayed = localStorage.getItem(STORAGE_STEAM_ONLY_PLAYED_KEY);
+    const storedOnlyPlayed = safeGetItem(STORAGE_STEAM_ONLY_PLAYED_KEY);
     if (storedOnlyPlayed !== null) {
       setSteamOnlyPlayed(storedOnlyPlayed === 'true');
     }
 
-    const savedPsn = localStorage.getItem(STORAGE_PSN_NPSSO_KEY) || '';
+    const savedPsn = safeGetItem(STORAGE_PSN_NPSSO_KEY) || '';
     setPsnNpsso(savedPsn);
-    const savedPsnTime = localStorage.getItem('omnilist_psn_saved_at_v1');
+    const savedPsnTime = safeGetItem('omnilist_psn_saved_at_v1');
     if (savedPsn && savedPsnTime) {
       const daysOld = Math.floor((Date.now() - parseInt(savedPsnTime, 10)) / (1000 * 60 * 60 * 24));
       if (daysOld >= 55) setIsPsnExpired(true);
     }
 
-    setGogUsername(localStorage.getItem(STORAGE_GOG_USER_KEY) || '');
-    setGogCode(localStorage.getItem(STORAGE_GOG_TOKEN_KEY) || '');
+    setGogUsername(safeGetItem(STORAGE_GOG_USER_KEY) || '');
+    setGogCode(safeGetItem(STORAGE_GOG_TOKEN_KEY) || '');
   }, []);
 
   const pruneSequelsForMedia = (nextMedia: MediaItem[]) =>
@@ -110,8 +114,8 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
 
     setIsSteamLoading(true);
     setFeedback(null);
-    localStorage.setItem(STORAGE_STEAM_INPUT_KEY, input);
-    localStorage.setItem(STORAGE_STEAM_ONLY_PLAYED_KEY, steamOnlyPlayed ? 'true' : 'false');
+    safeSetItem(STORAGE_STEAM_INPUT_KEY, input);
+    safeSetItem(STORAGE_STEAM_ONLY_PLAYED_KEY, steamOnlyPlayed ? 'true' : 'false');
 
     try {
       const [profRes, syncRes] = await Promise.all([
@@ -142,7 +146,12 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
       setFeedback({ type: 'success', message: msg });
       addToast('success', 'Steam synchronisiert', msg);
     } catch (err: any) {
-      setFeedback({ type: 'error', message: err?.message || 'Verbindung zu Steam fehlgeschlagen.' });
+      setFeedback({
+        type: 'error',
+        message:
+          err?.message ||
+          'Verbindung zu Steam fehlgeschlagen. Prüfe Steam-ID/Profil-Link, Internetverbindung und ob die Spieldetails auf Steam öffentlich sind.',
+      });
     } finally {
       setIsSteamLoading(false);
     }
@@ -157,7 +166,7 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
 
     setIsPsnLoading(true);
     setFeedback(null);
-    localStorage.setItem(STORAGE_PSN_NPSSO_KEY, npsso);
+    safeSetItem(STORAGE_PSN_NPSSO_KEY, npsso);
 
     try {
       const res = await fetch('/api/sync/psn', {
@@ -175,7 +184,7 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
       }
 
       setIsPsnExpired(false);
-      localStorage.setItem('omnilist_psn_saved_at_v1', Date.now().toString());
+      safeSetItem('omnilist_psn_saved_at_v1', Date.now().toString());
       const fetchedGames = data.games || [];
       if (fetchedGames.length === 0) {
         setFeedback({ type: 'info', message: 'Keine PlayStation-Spiele auf diesem Account gefunden.' });
@@ -198,7 +207,12 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
       setFeedback({ type: 'success', message: msg });
       addToast('success', 'PSN synchronisiert', msg);
     } catch (err: any) {
-      setFeedback({ type: 'error', message: err?.message || 'Verbindung zu PlayStation Network fehlgeschlagen.' });
+      setFeedback({
+        type: 'error',
+        message:
+          err?.message ||
+          'Verbindung zu PlayStation Network fehlgeschlagen. Prüfe deine Internetverbindung oder hole oben über „NPSSO Token holen“ einen frischen 64-stelligen Token.',
+      });
     } finally {
       setIsPsnLoading(false);
     }
@@ -214,8 +228,8 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
 
     setIsGogLoading(true);
     setFeedback(null);
-    if (username) localStorage.setItem(STORAGE_GOG_USER_KEY, username);
-    if (code) localStorage.setItem(STORAGE_GOG_TOKEN_KEY, code);
+    if (username) safeSetItem(STORAGE_GOG_USER_KEY, username);
+    if (code) safeSetItem(STORAGE_GOG_TOKEN_KEY, code);
 
     try {
       const res = await fetch('/api/sync/gog', {
@@ -228,18 +242,21 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
         if (data.expired || res.status === 401) {
           setIsGogExpired(true);
         }
-        throw new Error(data.error || 'Fehler beim Abrufen der GOG-Spiele');
+        throw new Error(
+          data.error ||
+            'Fehler beim Abrufen der GOG-Spiele. Prüfe deinen GOG-Code bzw. Benutzernamen oder hole dir über „Login-Code holen“ einen neuen Code.'
+        );
       }
 
       setIsGogExpired(false);
       const effectiveUsername = data.username || username || 'GOG';
       if (data.username) {
         setGogUsername(data.username);
-        localStorage.setItem(STORAGE_GOG_USER_KEY, data.username);
+        safeSetItem(STORAGE_GOG_USER_KEY, data.username);
       }
       if (data.token) {
         setGogCode(data.token);
-        localStorage.setItem(STORAGE_GOG_TOKEN_KEY, data.token);
+        safeSetItem(STORAGE_GOG_TOKEN_KEY, data.token);
       }
 
       const fetchedGames = data.games || [];
@@ -267,9 +284,29 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
   return (
     <div className="space-y-4">
       {/* Gaming Sub-Navigation */}
-      <div className="flex rounded-xl bg-background p-1 border border-border">
+      <div
+        role="tablist"
+        aria-label="Spiele-Plattformen"
+        onKeyDown={(e) => {
+          const platforms: ('steam' | 'psn' | 'gog')[] = ['steam', 'psn', 'gog'];
+          const idx = platforms.indexOf(gamingSubTab);
+          if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+            e.preventDefault();
+            const next = platforms[(idx + (e.key === 'ArrowRight' ? 1 : platforms.length - 1)) % platforms.length];
+            setGamingSubTab(next);
+            setFeedback(null);
+            requestAnimationFrame(() => document.getElementById(`gaming-tab-${next}`)?.focus());
+          }
+        }}
+        className="flex rounded-xl bg-background p-1 border border-border"
+      >
         <button
+          id="gaming-tab-steam"
           type="button"
+          role="tab"
+          tabIndex={gamingSubTab === 'steam' ? 0 : -1}
+          aria-selected={gamingSubTab === 'steam'}
+          aria-controls="gaming-sync-tabpanel"
           onClick={() => { setGamingSubTab('steam'); setFeedback(null); }}
           className={cn(
             'flex-1 py-1.5 text-xs font-bold rounded-lg transition-all text-center',
@@ -279,7 +316,12 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
           Steam
         </button>
         <button
+          id="gaming-tab-psn"
           type="button"
+          role="tab"
+          tabIndex={gamingSubTab === 'psn' ? 0 : -1}
+          aria-selected={gamingSubTab === 'psn'}
+          aria-controls="gaming-sync-tabpanel"
           onClick={() => { setGamingSubTab('psn'); setFeedback(null); }}
           className={cn(
             'flex-1 py-1.5 text-xs font-bold rounded-lg transition-all text-center flex items-center justify-center gap-1.5',
@@ -292,7 +334,12 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
           )}
         </button>
         <button
+          id="gaming-tab-gog"
           type="button"
+          role="tab"
+          tabIndex={gamingSubTab === 'gog' ? 0 : -1}
+          aria-selected={gamingSubTab === 'gog'}
+          aria-controls="gaming-sync-tabpanel"
           onClick={() => { setGamingSubTab('gog'); setFeedback(null); }}
           className={cn(
             'flex-1 py-1.5 text-xs font-bold rounded-lg transition-all text-center',
@@ -303,16 +350,17 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
         </button>
       </div>
 
+      <div id="gaming-sync-tabpanel" role="tabpanel" aria-labelledby={`gaming-tab-${gamingSubTab}`}>
       {/* Steam Subtab */}
       {gamingSubTab === 'steam' && (
         <div className="p-4 rounded-2xl bg-background border border-border space-y-3">
           <div className="flex items-center justify-between">
-            <h4 className="text-xs font-bold text-text-primary flex items-center gap-2">
-              <Gamepad2 className="w-4 h-4 text-blue-400" />
+            <h3 className="text-xs font-bold text-text-primary flex items-center gap-2">
+              <Gamepad2 className="w-4 h-4 text-blue-700 dark:text-blue-400" />
               <span>Steam-Konto anbinden</span>
-            </h4>
+            </h3>
             {steamProfile && (
-              <div className="flex items-center gap-1.5 text-[11px] text-blue-300 font-medium">
+              <div className="flex items-center gap-1.5 text-[11px] text-blue-800 dark:text-blue-300 font-medium">
                 {steamProfile.avatar && (
                   <img src={steamProfile.avatar} alt={steamProfile.personaname} className="w-4 h-4 rounded-full" />
                 )}
@@ -322,12 +370,12 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
           </div>
 
           <div className="p-3 rounded-xl bg-blue-500/10 border border-blue-500/20 text-[11px] text-text-primary space-y-1">
-            <div className="flex items-center gap-1.5 font-bold text-blue-300">
-              <ShieldCheck className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+            <div className="flex items-center gap-1.5 font-bold text-blue-800 dark:text-blue-300">
+              <ShieldCheck className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400 shrink-0" />
               <span>Intelligente Synchronisation</span>
             </div>
             <p className="text-text-muted leading-relaxed">
-              Bestehende Spiele werden an Ort und Stelle aktualisiert (Spielzeit &amp; Achievements). Bereits aus OmniList
+              Bestehende Spiele werden an Ort und Stelle aktualisiert (Spielzeit &amp; Erfolge). Bereits aus OmniList
               gelöschte Spiele werden nicht erneut importiert.
             </p>
           </div>
@@ -342,7 +390,7 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
               value={steamInput}
               onChange={(e) => setSteamInput(e.target.value)}
               placeholder="z. B. 76561198... oder https://steamcommunity.com/id/name"
-              className="w-full bg-surface border border-border focus:border-blue-500 rounded-xl px-3.5 py-2 text-xs text-text-primary focus:outline-none"
+              className="w-full bg-surface border border-border focus:border-blue-600 rounded-xl px-3.5 py-2 text-xs text-text-primary placeholder:text-text-muted focus-visible:outline-none"
             />
           </div>
 
@@ -352,9 +400,9 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
               checked={steamOnlyPlayed}
               onChange={(e) => {
                 setSteamOnlyPlayed(e.target.checked);
-                localStorage.setItem(STORAGE_STEAM_ONLY_PLAYED_KEY, e.target.checked ? 'true' : 'false');
+                safeSetItem(STORAGE_STEAM_ONLY_PLAYED_KEY, e.target.checked ? 'true' : 'false');
               }}
-              className="w-4 h-4 rounded border-border bg-background text-blue-500 focus:ring-blue-500 cursor-pointer accent-blue-500"
+              className="w-4 h-4 rounded border-border bg-background text-blue-600 focus:ring-blue-600 cursor-pointer accent-blue-600"
             />
             <span>Nur gespielte Titel importieren (Spielzeit &gt; 0 Std.)</span>
           </label>
@@ -362,8 +410,8 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
           <button
             type="button"
             onClick={handleSyncSteam}
-            disabled={isSteamLoading}
-            className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition-all active:scale-95 disabled:opacity-50 shadow-md"
+            disabled={isSteamLoading || !steamInput.trim()}
+            className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed shadow-md"
           >
             <RefreshCw className={cn('w-3.5 h-3.5', isSteamLoading && 'animate-spin')} />
             <span>{isSteamLoading ? 'Synchronisiere mit Steam...' : 'Steam-Spiele synchronisieren'}</span>
@@ -375,15 +423,15 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
       {gamingSubTab === 'psn' && (
         <div className="p-4 rounded-2xl bg-background border border-border space-y-3">
           <div className="flex items-center justify-between">
-            <h4 className="text-xs font-bold text-text-primary flex items-center gap-2">
-              <Gamepad2 className="w-4 h-4 text-blue-400" />
+            <h3 className="text-xs font-bold text-text-primary flex items-center gap-2">
+              <Gamepad2 className="w-4 h-4 text-blue-700 dark:text-blue-400" />
               <span>PlayStation Network (PSN)</span>
-            </h4>
+            </h3>
             <a
               href="https://ca.account.sony.com/api/v1/ssocookie"
               target="_blank"
               rel="noreferrer"
-              className="text-[10px] text-blue-400 hover:underline flex items-center gap-1"
+              className="text-[10px] text-blue-700 dark:text-blue-400 hover:underline flex items-center gap-1 font-semibold"
             >
               <span>NPSSO Token holen</span>
               <ExternalLink className="w-3 h-3" />
@@ -391,8 +439,8 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
           </div>
 
           <div className="p-3 rounded-xl bg-blue-500/10 border border-blue-500/20 text-[11px] text-text-primary space-y-1">
-            <div className="flex items-center gap-1.5 font-bold text-blue-300">
-              <ShieldCheck className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+            <div className="flex items-center gap-1.5 font-bold text-blue-800 dark:text-blue-300">
+              <ShieldCheck className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400 shrink-0" />
               <span>Intelligente Synchronisation</span>
             </div>
             <p className="text-text-muted leading-relaxed">
@@ -402,9 +450,9 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
           </div>
 
           {isPsnExpired && (
-            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 space-y-2 animate-fadeIn">
-              <div className="flex items-center gap-1.5 font-bold text-amber-300">
-                <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-900 dark:text-amber-200 space-y-2 animate-fadeIn">
+              <div className="flex items-center gap-1.5 font-bold text-amber-800 dark:text-amber-300">
+                <AlertTriangle className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0" />
                 <span>PlayStation NPSSO-Token erneuern</span>
               </div>
               <p className="text-[11px] text-text-primary leading-relaxed">
@@ -414,7 +462,7 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
                 href="https://ca.account.sony.com/api/v1/ssocookie"
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 text-xs font-semibold border border-amber-500/40 transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-900 dark:text-amber-200 text-xs font-semibold border border-amber-500/40 transition-colors"
               >
                 <span>Neuen Token bei Sony generieren</span>
                 <ExternalLink className="w-3.5 h-3.5" />
@@ -426,21 +474,35 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
             <label htmlFor="psn-npsso-input" className="text-[11px] font-semibold text-text-primary">
               PlayStation NPSSO-Token (64 Zeichen)
             </label>
-            <input
-              id="psn-npsso-input"
-              type="password"
-              value={psnNpsso}
-              onChange={(e) => setPsnNpsso(e.target.value)}
-              placeholder="Melde dich auf store.playstation.com an &amp; kopiere ssocookie"
-              className="w-full bg-surface border border-border focus:border-blue-500 rounded-xl px-3.5 py-2 text-xs text-text-primary font-mono focus:outline-none"
-            />
+            <div className="relative">
+              <input
+                id="psn-npsso-input"
+                type={showPsnNpsso ? 'text' : 'password'}
+                value={psnNpsso}
+                onChange={(e) => setPsnNpsso(e.target.value)}
+                placeholder="64-stelligen NPSSO-Wert oder JSON einfügen…"
+                className="w-full bg-surface border border-border focus:border-blue-600 rounded-xl pl-3.5 pr-10 py-2 text-xs text-text-primary placeholder:text-text-muted font-mono focus-visible:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPsnNpsso((prev) => !prev)}
+                aria-label={showPsnNpsso ? 'NPSSO-Token verbergen' : 'NPSSO-Token anzeigen'}
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-text-muted hover:text-text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+              >
+                {showPsnNpsso ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+              </button>
+            </div>
+            <p className="text-[11px] text-text-muted leading-relaxed">
+              Tipp: Nach Anmeldung bei playstation.com liefert der Link oben ein JSON{' '}
+              <code className="font-mono text-text-primary">{'{"npsso":"..."}'}</code> – kopiere den 64-stelligen Wert (oder das ganze JSON).
+            </p>
           </div>
 
           <button
             type="button"
             onClick={handleSyncPsn}
-            disabled={isPsnLoading}
-            className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-blue-700 hover:bg-blue-600 text-white font-bold text-xs transition-all active:scale-95 disabled:opacity-50 shadow-md"
+            disabled={isPsnLoading || !psnNpsso.trim()}
+            className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-blue-700 hover:bg-blue-600 text-white font-bold text-xs transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed shadow-md"
           >
             <RefreshCw className={cn('w-3.5 h-3.5', isPsnLoading && 'animate-spin')} />
             <span>{isPsnLoading ? 'Synchronisiere mit PlayStation...' : 'PlayStation-Spiele synchronisieren'}</span>
@@ -452,15 +514,15 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
       {gamingSubTab === 'gog' && (
         <div className="p-4 rounded-2xl bg-background border border-border space-y-3">
           <div className="flex items-center justify-between">
-            <h4 className="text-xs font-bold text-text-primary flex items-center gap-2">
-              <Gamepad2 className="w-4 h-4 text-purple-400" />
+            <h3 className="text-xs font-bold text-text-primary flex items-center gap-2">
+              <Gamepad2 className="w-4 h-4 text-purple-700 dark:text-purple-400" />
               <span>GOG Galaxy anbinden</span>
-            </h4>
+            </h3>
             <a
               href="https://auth.gog.com/auth?client_id=46899977096215655&redirect_uri=https://embed.gog.com/on_login_success?origin=client&response_type=code&layout=client2"
               target="_blank"
               rel="noreferrer"
-              className="text-[10px] text-purple-400 hover:underline flex items-center gap-1 font-semibold"
+              className="text-[10px] text-purple-700 dark:text-purple-400 hover:underline flex items-center gap-1 font-semibold"
             >
               <span>Login-Code holen</span>
               <ExternalLink className="w-3 h-3" />
@@ -468,8 +530,8 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
           </div>
 
           <div className="p-3 rounded-xl bg-purple-500/10 border border-purple-500/20 text-[11px] text-text-primary space-y-1.5">
-            <div className="flex items-center gap-1.5 font-bold text-purple-300">
-              <ShieldCheck className="w-3.5 h-3.5 text-purple-400 shrink-0" />
+            <div className="flex items-center gap-1.5 font-bold text-purple-800 dark:text-purple-300">
+              <ShieldCheck className="w-3.5 h-3.5 text-purple-700 dark:text-purple-400 shrink-0" />
               <span>Offizieller GOG-Abgleich (Spiele, Spielzeiten &amp; Erfolge)</span>
             </div>
             <ol className="list-decimal list-inside text-text-primary text-[11px] space-y-0.5">
@@ -480,9 +542,9 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
           </div>
 
           {isGogExpired && (
-            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 space-y-2 animate-fadeIn">
-              <div className="flex items-center gap-1.5 font-bold text-amber-300">
-                <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-900 dark:text-amber-200 space-y-2 animate-fadeIn">
+              <div className="flex items-center gap-1.5 font-bold text-amber-800 dark:text-amber-300">
+                <AlertTriangle className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0" />
                 <span>GOG-Sitzung erneuern</span>
               </div>
               <p className="text-[11px] text-text-primary leading-relaxed">
@@ -495,14 +557,24 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
             <label htmlFor="gog-code-input" className="text-[11px] font-semibold text-text-primary">
               GOG Login-Code oder Rückruf-URL
             </label>
-            <input
-              id="gog-code-input"
-              type="password"
-              value={gogCode}
-              onChange={(e) => setGogCode(e.target.value)}
-              placeholder="Kopiere die URL oder den Code hier hinein..."
-              className="w-full bg-surface border border-border focus:border-purple-500 rounded-xl px-3.5 py-2 text-xs text-text-primary font-mono focus:outline-none"
-            />
+            <div className="relative">
+              <input
+                id="gog-code-input"
+                type={showGogCode ? 'text' : 'password'}
+                value={gogCode}
+                onChange={(e) => setGogCode(e.target.value)}
+                placeholder="Kopiere die URL oder den Code hier hinein..."
+                className="w-full bg-surface border border-border focus:border-purple-600 rounded-xl pl-3.5 pr-10 py-2 text-xs text-text-primary placeholder:text-text-muted font-mono focus-visible:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setShowGogCode((prev) => !prev)}
+                aria-label={showGogCode ? 'GOG-Code verbergen' : 'GOG-Code anzeigen'}
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-text-muted hover:text-text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+              >
+                {showGogCode ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+              </button>
+            </div>
           </div>
 
           <div className="space-y-1.5">
@@ -516,25 +588,26 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
               value={gogUsername}
               onChange={(e) => setGogUsername(e.target.value)}
               placeholder="z. B. dein GOG-Profilname"
-              className="w-full bg-surface border border-border focus:border-purple-500 rounded-xl px-3.5 py-2 text-xs text-text-primary focus:outline-none"
+              className="w-full bg-surface border border-border focus:border-purple-600 rounded-xl px-3.5 py-2 text-xs text-text-primary placeholder:text-text-muted focus-visible:outline-none"
             />
           </div>
 
           <button
             type="button"
             onClick={handleSyncGog}
-            disabled={isGogLoading}
-            className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs transition-all active:scale-95 disabled:opacity-50 shadow-md"
+            disabled={isGogLoading || (!gogCode.trim() && !gogUsername.trim())}
+            className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed shadow-md"
           >
             <RefreshCw className={cn('w-3.5 h-3.5', isGogLoading && 'animate-spin')} />
             <span>{isGogLoading ? 'Synchronisiere mit GOG...' : 'GOG-Spiele synchronisieren'}</span>
           </button>
         </div>
       )}
+      </div>
 
       {/* Auto-Sync & Ignore List */}
       <div className="p-3.5 rounded-2xl bg-background border border-border space-y-3">
-        <div className="flex items-center justify-between">
+        <label htmlFor="gaming-auto-sync" className="flex items-center justify-between cursor-pointer">
           <div className="space-y-0.5">
             <span className="text-xs font-bold text-text-primary block">Automatischer Sync beim App-Start</span>
             <span className="text-[11px] text-text-muted block">
@@ -542,15 +615,16 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
             </span>
           </div>
           <input
+            id="gaming-auto-sync"
             type="checkbox"
             checked={autoSyncEnabledState}
             onChange={(e) => {
               setAutoSyncEnabledState(e.target.checked);
               setAutoSyncEnabled(e.target.checked);
             }}
-            className="w-4 h-4 rounded border-border bg-background text-emerald-500 focus:ring-emerald-500 cursor-pointer accent-emerald-500 ml-3 shrink-0"
+            className="w-4 h-4 rounded border-border bg-background text-emerald-600 focus:ring-emerald-600 cursor-pointer accent-emerald-600 ml-3 shrink-0"
           />
-        </div>
+        </label>
 
         {deletedGamesCount > 0 && (
           <div className="flex items-center justify-between pt-2.5 border-t border-border text-xs">
@@ -564,7 +638,7 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
                 setDeletedGamesCount(0);
                 addToast('info', 'Ignorierliste geleert', 'Gelöschte Spiele können jetzt wieder synchronisiert werden.');
               }}
-              className="text-purple-400 hover:text-purple-300 font-semibold underline text-[11px] shrink-0"
+              className="text-purple-700 dark:text-purple-400 hover:text-purple-800 dark:hover:text-purple-300 font-semibold underline text-[11px] shrink-0"
             >
               Ignorierliste zurücksetzen
             </button>

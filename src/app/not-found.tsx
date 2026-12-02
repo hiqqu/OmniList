@@ -11,7 +11,7 @@ export default function NotFound() {
         <div className="w-12 h-12 rounded-2xl bg-surfaceHover border border-border flex items-center justify-center mx-auto mb-4 text-text-muted">
           <SearchX className="w-6 h-6" />
         </div>
-        <h2 className="text-2xl font-bold mb-2 text-text-primary">Seite nicht gefunden</h2>
+        <h1 className="font-display text-2xl font-extrabold uppercase tracking-tight mb-2 text-text-primary">Seite nicht gefunden</h1>
         <p className="text-sm text-text-muted mb-6">
           Der angeforderte Eintrag oder die Seite existiert leider nicht.
         </p>

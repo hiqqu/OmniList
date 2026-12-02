@@ -19,14 +19,14 @@ import {
   Layers,
   ChevronDown,
   ChevronUp,
-  Trophy,
-  Award,
-  XCircle,
+  AlertCircle,
+  RotateCcw,
 } from 'lucide-react';
 import { MediaType, SearchResultItem, MediaStatus, MediaItem } from '@/types/media';
 import { getMediaTypeBadge, cn } from '@/lib/utils';
+import { useFocusTrap } from '@/lib/use-focus-trap';
 import { BookEditionItem } from '@/app/api/book-editions/route';
-import { getMediaCoverFallback, createBookSvgCover, createNoCoverSvg } from '@/lib/book-cover';
+import { getMediaCoverFallback, createBookSvgCover } from '@/lib/book-cover';
 import { getMediaMetacriticScore } from '@/lib/metacritic';
 import { isLiveServiceGame } from '@/lib/live-service';
 
@@ -51,13 +51,19 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
   initialQuery,
   onOpenGameImport,
 }) => {
-  const [activeTab, setActiveTab] = useState<MediaType>(initialTab || 'movie');
+  const normalizeTab = (t?: MediaType): MediaType => (t === 'show' ? 'movie' : t || 'movie');
+
+  const [activeTab, setActiveTab] = useState<MediaType>(normalizeTab(initialTab));
   const [searchQuery, setSearchQuery] = useState(initialQuery || '');
   const [results, setResults] = useState<SearchResultItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
   const [addedIds, setAddedIds] = useState<Set<string>>(new Set());
   const [selectedStatus, setSelectedStatus] = useState<MediaStatus | '100_percent' | 'all_achievements'>('in_progress');
   const [isOwned, setIsOwned] = useState<boolean>(false);
+  const [customMovieOrShow, setCustomMovieOrShow] = useState<'movie' | 'show'>(
+    initialTab === 'show' ? 'show' : 'movie'
+  );
   const [crossSuggestion, setCrossSuggestion] = useState<{
     type: MediaType;
     label: string;
@@ -68,12 +74,15 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
   // Book edition switcher state
   const [expandedEditionItemId, setExpandedEditionItemId] = useState<string | null>(null);
   const [editionsMap, setEditionsMap] = useState<Record<string, BookEditionItem[]>>({});
+  const [editionsErrorMap, setEditionsErrorMap] = useState<Record<string, string>>({});
   const [loadingEditionsId, setLoadingEditionsId] = useState<string | null>(null);
   const [editionFilter, setEditionFilter] = useState('');
 
+  const dialogRef = useFocusTrap<HTMLDivElement>(isOpen);
   const inputRef = useRef<HTMLInputElement>(null);
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
+  const editionAbortRef = useRef<AbortController | null>(null);
 
   // Tab definitions with category-specific active colors
   const tabs: {
@@ -87,29 +96,29 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
       id: 'movie',
       label: 'Film & Serie',
       icon: <Film className="w-4 h-4" />,
-      color: 'text-rose-400',
-      activeClass: 'bg-rose-500 text-white shadow-rose-950/40',
+      color: 'text-rose-700 dark:text-rose-400',
+      activeClass: 'bg-rose-600 text-white shadow-sm',
     },
     {
       id: 'anime',
       label: 'Anime',
       icon: <Sparkles className="w-4 h-4" />,
-      color: 'text-sky-400',
-      activeClass: 'bg-sky-500 text-zinc-950 shadow-sky-950/40',
+      color: 'text-sky-700 dark:text-sky-400',
+      activeClass: 'bg-sky-600 text-white shadow-sm',
     },
     {
       id: 'book',
       label: 'Buch',
       icon: <BookOpen className="w-4 h-4" />,
-      color: 'text-orange-400',
-      activeClass: 'bg-orange-500 text-white shadow-orange-950/40',
+      color: 'text-orange-700 dark:text-orange-400',
+      activeClass: 'bg-orange-600 text-white shadow-sm',
     },
     {
       id: 'game',
       label: 'Videospiel',
       icon: <Gamepad2 className="w-4 h-4" />,
-      color: 'text-purple-400',
-      activeClass: 'bg-purple-500 text-white shadow-purple-950/40',
+      color: 'text-purple-700 dark:text-purple-400',
+      activeClass: 'bg-purple-600 text-white shadow-sm',
     },
   ];
 
@@ -123,21 +132,29 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
       abortControllerRef.current = controller;
 
       setIsLoading(true);
+      setSearchError(null);
       setCrossSuggestion(null);
       try {
         const res = await fetch(`/api/search?q=${encodeURIComponent(query.trim())}&type=${tab}`, {
           signal: controller.signal,
         });
-        if (res.ok && !controller.signal.aborted) {
-          const data = await res.json();
-          setResults(data.results || []);
-          if (data.crossCategorySuggestion) {
-            setCrossSuggestion(data.crossCategorySuggestion);
+        if (!controller.signal.aborted) {
+          if (res.ok) {
+            const data = await res.json();
+            setResults(data.results || []);
+            if (data.crossCategorySuggestion) {
+              setCrossSuggestion(data.crossCategorySuggestion);
+            }
+          } else {
+            setResults([]);
+            setSearchError('Suche konnte nicht abgeschlossen werden (Katalog nicht erreichbar).');
           }
         }
       } catch (err: any) {
         if (err?.name !== 'AbortError') {
           console.error('Search request error:', err);
+          setResults([]);
+          setSearchError('Verbindungsfehler bei der Katalog-Suche. Bitte erneut versuchen.');
         }
       } finally {
         if (abortControllerRef.current === controller) {
@@ -151,7 +168,10 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
   useEffect(() => {
     if (!isOpen) return;
     const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onClose();
+      }
     };
     window.addEventListener('keydown', handleEsc);
     return () => window.removeEventListener('keydown', handleEsc);
@@ -159,23 +179,90 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
 
   useEffect(() => {
     if (isOpen) {
-      const startTab = initialTab || activeTab || 'movie';
-      const startQuery = initialQuery !== undefined ? initialQuery : searchQuery;
+      const startTab = normalizeTab(initialTab);
+      const startQuery = initialQuery !== undefined ? initialQuery : '';
       setActiveTab(startTab);
+      setCustomMovieOrShow(initialTab === 'show' ? 'show' : 'movie');
       setSearchQuery(startQuery);
-      setTimeout(() => {
+      const focusTimer = setTimeout(() => {
         inputRef.current?.focus();
-      }, 100);
+      }, 60);
       executeSearch(startQuery, startTab);
-    } else {
-      setSearchQuery('');
-      setResults([]);
-      setIsLoading(false);
-      setCrossSuggestion(null);
-      setExpandedEditionItemId(null);
-      setEditionFilter('');
+      return () => {
+        clearTimeout(focusTimer);
+      };
     }
+
+    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+    if (abortControllerRef.current) abortControllerRef.current.abort();
+    if (editionAbortRef.current) editionAbortRef.current.abort();
+    setSearchQuery('');
+    setResults([]);
+    setIsLoading(false);
+    setSearchError(null);
+    setCrossSuggestion(null);
+    setExpandedEditionItemId(null);
+    setEditionFilter('');
   }, [isOpen, initialTab, initialQuery, executeSearch]);
+
+  const handleToggleEditions = async (result: SearchResultItem, forceRetry = false) => {
+    if (!forceRetry && expandedEditionItemId === result.id) {
+      setExpandedEditionItemId(null);
+      return;
+    }
+
+    setExpandedEditionItemId(result.id);
+    if (!forceRetry) setEditionFilter('');
+
+    if (!editionsMap[result.id] || forceRetry) {
+      editionAbortRef.current?.abort();
+      const controller = new AbortController();
+      editionAbortRef.current = controller;
+
+      setLoadingEditionsId(result.id);
+      setEditionsErrorMap((prev) => {
+        const next = { ...prev };
+        delete next[result.id];
+        return next;
+      });
+      try {
+        const queryParams = new URLSearchParams({
+          title: result.title,
+          author: result.creator || '',
+          workKey: result.editionKey || '',
+        });
+        const res = await fetch(`/api/book-editions?${queryParams.toString()}`, {
+          signal: controller.signal,
+        });
+        if (!controller.signal.aborted) {
+          if (res.ok) {
+            const data = await res.json();
+            setEditionsMap((prev) => ({
+              ...prev,
+              [result.id]: data.editions || [],
+            }));
+          } else {
+            setEditionsErrorMap((prev) => ({
+              ...prev,
+              [result.id]: 'Verlagsausgaben konnten nicht geladen werden.',
+            }));
+          }
+        }
+      } catch (err: any) {
+        if (err?.name !== 'AbortError') {
+          console.error('Failed to load book editions:', err);
+          setEditionsErrorMap((prev) => ({
+            ...prev,
+            [result.id]: 'Verbindungsfehler beim Laden der Ausgaben.',
+          }));
+        }
+      } finally {
+        if (editionAbortRef.current === controller) {
+          setLoadingEditionsId(null);
+        }
+      }
+    }
+  };
 
   const handleInputChange = (val: string) => {
     setSearchQuery(val);
@@ -204,39 +291,6 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
     executeSearch(searchQuery, tab);
     if (tab !== 'game' && (selectedStatus === '100_percent' || selectedStatus === 'all_achievements')) {
       setSelectedStatus('completed');
-    }
-  };
-
-  const handleToggleEditions = async (result: SearchResultItem) => {
-    if (expandedEditionItemId === result.id) {
-      setExpandedEditionItemId(null);
-      return;
-    }
-
-    setExpandedEditionItemId(result.id);
-    setEditionFilter('');
-
-    if (!editionsMap[result.id]) {
-      setLoadingEditionsId(result.id);
-      try {
-        const queryParams = new URLSearchParams({
-          title: result.title,
-          author: result.creator || '',
-          workKey: result.editionKey || '',
-        });
-        const res = await fetch(`/api/book-editions?${queryParams.toString()}`);
-        if (res.ok) {
-          const data = await res.json();
-          setEditionsMap((prev) => ({
-            ...prev,
-            [result.id]: data.editions || [],
-          }));
-        }
-      } catch (err) {
-        console.error('Failed to load book editions:', err);
-      } finally {
-        setLoadingEditionsId(null);
-      }
     }
   };
 
@@ -348,9 +402,10 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
   const handleAddCustom = () => {
     if (!searchQuery.trim()) return;
     const title = searchQuery.trim().replace(/\b\w/g, (c) => c.toUpperCase());
-        const isGame = activeTab === 'game';
+    const customType: MediaType = activeTab === 'movie' ? customMovieOrShow : activeTab;
+    const isGame = customType === 'game';
     const isLive = isGame && isLiveServiceGame({ title, type: 'game' } as any);
-    const isMovie = activeTab === 'movie';
+    const isMovie = customType === 'movie';
     const is100Option = isGame && selectedStatus === '100_percent';
     const isAchievementsOption = isGame && selectedStatus === 'all_achievements';
     const effectiveStatus: MediaStatus =
@@ -360,18 +415,18 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
           ? 'completed'
           : (selectedStatus as MediaStatus));
     const isCompleted = !isLive && (effectiveStatus === 'completed' || is100Option || isAchievementsOption);
-    const unit = activeTab === 'book' ? 'pages' : isGame ? 'hours' : isMovie ? 'minutes' : 'episodes';
-    const total = isGame ? undefined : (activeTab === 'book' ? 350 : isMovie ? 120 : 12);
+    const unit = customType === 'book' ? 'pages' : isGame ? 'hours' : isMovie ? 'minutes' : 'episodes';
+    const total = isGame ? undefined : (customType === 'book' ? 350 : isMovie ? 120 : 12);
 
     onAddMedia({
       title,
-      type: activeTab,
+      type: customType,
       status: effectiveStatus,
       coverUrl: '',
       rating: undefined,
       releaseDate: new Date().toISOString().split('T')[0],
       summary: undefined,
-      genres: [activeTab.toUpperCase()],
+      genres: [customType.toUpperCase()],
       progress: {
         current: isCompleted ? (total || 0) : effectiveStatus === 'in_progress' ? 1 : 0,
         total,
@@ -386,7 +441,7 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
           }
         : undefined,
       isOwned: isOwned || effectiveStatus === 'owned',
-      external_id: `custom:${activeTab}:${Date.now()}`,
+      external_id: `custom:${customType}:${Date.now()}`,
     });
 
     onClose();
@@ -405,15 +460,17 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
     >
       {/* Dialog Window */}
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
-        aria-label="Medium zur Sammlung hinzufügen"
-        className="relative w-full max-w-3xl bg-surface border border-border rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[88vh]"
+        aria-labelledby="add-media-dialog-title"
+        className="dialog-morph-surface relative w-full max-w-3xl bg-surface border border-border rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[88vh] focus:outline-none"
       >
         {/* Header */}
         <div className="p-3.5 sm:p-5 border-b border-border flex items-center justify-between bg-background/70">
           <div>
-            <h2 className="text-base sm:text-lg font-bold text-text-primary flex items-center gap-2">
+            <h2 id="add-media-dialog-title" className="text-base sm:text-lg font-bold text-text-primary flex items-center gap-2">
               <Plus className="w-5 h-5 text-text-primary" />
               <span>Medium zur Sammlung hinzufügen</span>
             </h2>
@@ -422,8 +479,10 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
             </p>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-surfaceHover hover:bg-border text-text-muted hover:text-text-primary flex items-center justify-center transition-colors shrink-0"
+            aria-label="Dialog schließen"
+            className="w-9 h-9 sm:w-8 sm:h-8 rounded-full bg-surfaceHover hover:bg-border text-text-muted hover:text-text-primary flex items-center justify-center transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           >
             <X className="w-4 h-4" />
           </button>
@@ -431,15 +490,40 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
 
         {/* Type Preselection Tabs */}
         <div className="px-3 sm:px-5 pt-3 sm:pt-4 pb-2 border-b border-border bg-surface">
-          <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto scrollbar-none pb-1 sm:flex-wrap">
-            {tabs.map((tab) => {
+          <div
+            role="tablist"
+            aria-label="Medientyp für Suche"
+            className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto scrollbar-none pb-1 sm:flex-wrap"
+          >
+            {tabs.map((tab, idx) => {
               const isActive = activeTab === tab.id;
               return (
                 <button
                   key={tab.id}
+                  id={`add-media-tab-${tab.id}`}
+                  type="button"
+                  role="tab"
+                  tabIndex={isActive ? 0 : -1}
+                  aria-selected={isActive}
+                  aria-controls="add-media-tabpanel"
                   onClick={() => handleSelectTab(tab.id)}
+                  onKeyDown={(e) => {
+                    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft' && e.key !== 'Home' && e.key !== 'End') return;
+                    e.preventDefault();
+                    const nextIdx =
+                      e.key === 'Home'
+                        ? 0
+                        : e.key === 'End'
+                        ? tabs.length - 1
+                        : e.key === 'ArrowRight'
+                        ? (idx + 1) % tabs.length
+                        : (idx - 1 + tabs.length) % tabs.length;
+                    const nextTab = tabs[nextIdx];
+                    handleSelectTab(nextTab.id);
+                    document.getElementById(`add-media-tab-${nextTab.id}`)?.focus();
+                  }}
                   className={cn(
-                    'flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-bold transition-all shrink-0 whitespace-nowrap',
+                    'flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-bold transition-all shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
                     isActive
                       ? tab.activeClass
                       : 'bg-background text-text-muted hover:text-text-primary hover:bg-surfaceHover border border-border'
@@ -462,6 +546,7 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                 value={searchQuery}
                 onChange={(e) => handleInputChange(e.target.value)}
                 onKeyDown={handleKeyDown}
+                aria-label="Katalog durchsuchen"
                 placeholder={`Suche nach ${
                   activeTab === 'movie'
                     ? 'Filmen oder Serien (z. B. Dune, Arcane, Breaking Bad)...'
@@ -471,15 +556,18 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                     ? 'Titel, Autor oder ISBN (z. B. 978-3-442-17858-2)...'
                     : 'Videospielen (z. B. Batman Arkham, Zelda, Elden Ring)...'
                 }`}
-                className="w-full bg-background border border-border focus:border-zinc-500 rounded-full pl-9 sm:pl-10 pr-9 sm:pr-20 py-2 sm:py-2.5 text-xs sm:text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-1 focus:ring-zinc-600 transition-all"
+                className="w-full bg-background border border-border focus:border-primary rounded-full pl-9 sm:pl-10 pr-10 sm:pr-12 py-2 sm:py-2.5 text-xs sm:text-sm text-text-primary placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 transition-all"
               />
               {searchQuery && (
                 <button
+                  type="button"
                   onClick={() => {
                     setSearchQuery('');
                     executeSearch('', activeTab);
+                    inputRef.current?.focus();
                   }}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary p-0.5"
+                  aria-label="Suchfeld leeren"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary p-1.5 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -487,12 +575,13 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
             </div>
 
             <button
+              type="button"
               onClick={() => executeSearch(searchQuery, activeTab)}
               disabled={isLoading}
-              className="px-3 sm:px-5 py-2 sm:py-2.5 rounded-full bg-surfaceHover hover:bg-border text-text-primary font-bold text-xs border border-border transition-colors flex items-center gap-1.5 shrink-0"
+              className="px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-full bg-surfaceHover hover:bg-border text-text-primary font-bold text-xs border border-border transition-colors flex items-center gap-1.5 shrink-0"
             >
               {isLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin text-text-primary" /> : <Search className="w-3.5 h-3.5" />}
-              <span className="hidden xs:inline sm:inline">Suchen</span>
+              <span className="hidden sm:inline">Suchen</span>
             </button>
           </div>
 
@@ -505,190 +594,95 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                   onClose();
                   onOpenGameImport();
                 }}
-                className="w-full py-2 px-3 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/30 text-purple-300 text-xs font-bold flex items-center justify-between transition-colors shadow-sm"
+                className="w-full py-2 px-3 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/30 text-purple-800 dark:text-purple-300 text-xs font-bold flex items-center justify-between transition-colors shadow-sm"
               >
                 <div className="flex items-center gap-2">
-                  <Gamepad2 className="w-4 h-4 text-purple-400" />
+                  <Gamepad2 className="w-4 h-4 text-purple-700 dark:text-purple-400 shrink-0" />
                   <span>Komplette Spiele-Bibliothek importieren (Steam, PSN, GOG)</span>
                 </div>
-                <span className="text-[11px] underline">Öffnen &rarr;</span>
+                <span className="text-[11px] underline shrink-0 ml-2">Öffnen &rarr;</span>
               </button>
             </div>
           )}
 
-          {/* Add-with-status selector */}
-          <div className="flex items-center justify-between text-xs text-text-muted py-1.5">
-            <span className="flex items-center gap-1.5">
+          {/* Add-with-status selector (compact & scannable) */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-text-muted py-1.5">
+            <span className="flex items-center gap-1.5 min-w-0">
               {isShowingRecommendations ? (
                 <>
-                  <Flame className="w-3.5 h-3.5 text-amber-400" />
-                  <span className="text-text-primary font-bold">Beliebte Empfehlungen</span>
+                  <Flame className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+                  <span className="text-text-primary font-bold whitespace-nowrap">Beliebte Empfehlungen</span>
                 </>
               ) : (
-                <span>Suchergebnisse für &quot;{searchQuery}&quot;</span>
+                <span className="truncate">Suchergebnisse für &quot;{searchQuery}&quot;</span>
               )}
             </span>
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="text-[11px] text-text-muted hidden sm:inline">Status:</span>
-              {activeTab === 'game' ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedStatus('in_progress')}
-                    className={cn(
-                      'px-3 py-1 rounded-full font-bold transition-colors text-[11px]',
-                      selectedStatus === 'in_progress'
-                        ? 'bg-zinc-100 text-zinc-950 shadow-sm'
-                        : 'bg-background text-text-muted hover:text-text-primary border border-border'
-                    )}
-                  >
-                    Gerade dabei
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedStatus('planned')}
-                    className={cn(
-                      'px-3 py-1 rounded-full font-bold transition-colors text-[11px]',
-                      selectedStatus === 'planned'
-                        ? 'bg-zinc-100 text-zinc-950 shadow-sm'
-                        : 'bg-background text-text-muted hover:text-text-primary border border-border'
-                    )}
-                  >
-                    Geplant
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedStatus('completed')}
-                    className={cn(
-                      'px-3 py-1 rounded-full font-bold transition-colors text-[11px]',
-                      selectedStatus === 'completed'
-                        ? 'bg-zinc-100 text-zinc-950 shadow-sm'
-                        : 'bg-background text-text-muted hover:text-text-primary border border-border'
-                    )}
-                  >
-                    Beendet
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedStatus('100_percent')}
-                    className={cn(
-                      'px-3 py-1 rounded-full font-bold transition-colors text-[11px] flex items-center gap-1',
-                      selectedStatus === '100_percent'
-                        ? 'bg-amber-400 text-zinc-950 shadow-sm'
-                        : 'bg-background text-amber-300/80 hover:text-amber-300 border border-border'
-                    )}
-                  >
-                    <Trophy className="w-3 h-3" />
-                    <span>100%</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedStatus('all_achievements')}
-                    className={cn(
-                      'px-3 py-1 rounded-full font-bold transition-colors text-[11px] flex items-center gap-1',
-                      selectedStatus === 'all_achievements'
-                        ? 'bg-amber-400 text-zinc-950 shadow-sm'
-                        : 'bg-background text-amber-300/80 hover:text-amber-300 border border-border'
-                    )}
-                  >
-                    <Award className="w-3 h-3" />
-                    <span>Alle Achievements</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedStatus('dropped')}
-                    className={cn(
-                      'px-3 py-1 rounded-full font-bold transition-colors text-[11px] flex items-center gap-1',
-                      selectedStatus === 'dropped'
-                        ? 'bg-rose-500 text-white shadow-sm'
-                        : 'bg-background text-rose-400/80 hover:text-rose-400 border border-border'
-                    )}
-                  >
-                    <XCircle className="w-3 h-3" />
-                    <span>Abgebrochen</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedStatus('not_interested')}
-                    className={cn(
-                      'px-3 py-1 rounded-full font-bold transition-colors text-[11px]',
-                      selectedStatus === 'not_interested'
-                        ? 'bg-zinc-600 text-white shadow-sm'
-                        : 'bg-background text-text-muted hover:text-text-primary border border-border'
-                    )}
-                  >
-                    Kein Interesse
-                  </button>
-                </>
-              ) : (
-                <>
-                  {(['in_progress', 'planned', 'completed'] as MediaStatus[]).map((st) => (
-                    <button
-                      key={st}
-                      type="button"
-                      onClick={() => setSelectedStatus(st)}
-                      className={cn(
-                        'px-3 py-1 rounded-full font-bold transition-colors text-[11px]',
-                        selectedStatus === st
-                          ? 'bg-zinc-100 text-zinc-950 shadow-sm'
-                          : 'bg-background text-text-muted hover:text-text-primary border border-border'
-                      )}
-                    >
-                      {st === 'in_progress' ? 'Gerade dabei' : st === 'planned' ? 'Geplant' : 'Beendet'}
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    onClick={() => setSelectedStatus('dropped')}
-                    className={cn(
-                      'px-3 py-1 rounded-full font-bold transition-colors text-[11px] flex items-center gap-1',
-                      selectedStatus === 'dropped'
-                        ? 'bg-rose-500 text-white shadow-sm'
-                        : 'bg-background text-rose-400/80 hover:text-rose-400 border border-border'
-                    )}
-                  >
-                    <XCircle className="w-3 h-3" />
-                    <span>Abgebrochen</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedStatus('not_interested')}
-                    className={cn(
-                      'px-3 py-1 rounded-full font-bold transition-colors text-[11px]',
-                      selectedStatus === 'not_interested'
-                        ? 'bg-zinc-600 text-white shadow-sm'
-                        : 'bg-background text-text-muted hover:text-text-primary border border-border'
-                    )}
-                  >
-                    Kein Interesse
-                  </button>
-                </>
-              )}
 
-              <div className="h-4 w-[1px] bg-zinc-700 mx-1 hidden sm:block" />
+            <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+              <label htmlFor="add-dialog-default-status" className="text-[11px] text-text-muted whitespace-nowrap">
+                Start-Status:
+              </label>
+              <select
+                id="add-dialog-default-status"
+                value={selectedStatus}
+                onChange={(e) => setSelectedStatus(e.target.value as MediaStatus | '100_percent' | 'all_achievements')}
+                className="bg-background border border-border focus:border-primary rounded-full px-3 py-1.5 text-xs font-semibold text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+              >
+                <option value="in_progress">Gerade dabei</option>
+                <option value="planned">Geplant</option>
+                <option value="completed">Beendet</option>
+                {activeTab === 'game' && (
+                  <>
+                    <option value="100_percent">Beendet + 100% Meisterung</option>
+                    <option value="all_achievements">Beendet + Alle Erfolge</option>
+                  </>
+                )}
+                <option value="dropped">Abgebrochen</option>
+                <option value="not_interested">Kein Interesse</option>
+              </select>
 
               <button
                 type="button"
+                aria-pressed={isOwned}
                 onClick={() => setIsOwned((prev) => !prev)}
                 className={cn(
-                  'px-3 py-1 rounded-full font-bold transition-all text-[11px] flex items-center gap-1.5 border',
+                  'px-3 py-1.5 rounded-full font-bold transition-all text-[11px] flex items-center gap-1.5 border whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
                   isOwned
-                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50 shadow-sm'
+                    ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/40 shadow-sm'
                     : 'bg-background text-text-muted hover:text-text-primary border-border'
                 )}
-                title="Im Besitz"
+                title="Direkt als im Besitz markieren"
               >
-                <PackageCheck className={cn('w-3.5 h-3.5', isOwned ? 'text-emerald-400' : 'text-text-muted')} />
-                <span>+ Im Besitz</span>
-                {isOwned && <Check className="w-3.5 h-3.5 text-emerald-400 stroke-[3]" />}
+                <PackageCheck className={cn('w-3.5 h-3.5', isOwned ? 'text-emerald-700 dark:text-emerald-400' : 'text-text-muted')} />
+                <span>Im Besitz</span>
+                {isOwned && <Check className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 stroke-[3]" />}
               </button>
             </div>
           </div>
         </div>
 
         {/* Results Body */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-3 min-h-[320px]">
-          {isLoading && results.length === 0 ? (
+        <div
+          id="add-media-tabpanel"
+          role="tabpanel"
+          aria-labelledby={`add-media-tab-${activeTab}`}
+          aria-live="polite"
+          className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3 min-h-[320px]"
+        >
+          {searchError && !isLoading ? (
+            <div className="py-8 px-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-center space-y-3">
+              <AlertCircle className="w-7 h-7 mx-auto text-rose-700 dark:text-rose-400" />
+              <p className="text-xs font-semibold text-rose-800 dark:text-rose-200">{searchError}</p>
+              <button
+                type="button"
+                onClick={() => executeSearch(searchQuery, activeTab)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-bold transition-colors"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Erneut versuchen</span>
+              </button>
+            </div>
+          ) : isLoading && results.length === 0 ? (
             <div className="space-y-3">
               {[1, 2, 3, 4].map((n) => (
                 <div
@@ -723,7 +717,7 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                       {/* Cover Thumbnail */}
                       <div className="w-14 h-20 rounded-lg overflow-hidden bg-background flex-shrink-0 border border-border">
                         <img
-                          src={result.coverUrl}
+                          src={result.coverUrl || getMediaCoverFallback(result)}
                           alt={result.title}
                           className="w-full h-full object-cover"
                           onError={(e) => {
@@ -751,18 +745,18 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                             {typeBadge.label}
                           </span>
                           {result.external_id.startsWith('isbn:') && (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-orange-500/15 text-orange-400 border border-orange-500/30">
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-orange-500/15 text-orange-700 dark:text-orange-400 border border-orange-500/30">
                               Exakte ISBN-Edition
                             </span>
                           )}
                           {result.publisher && (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-orange-500/10 text-orange-300 border border-orange-500/25 flex items-center gap-1">
-                              <Building2 className="w-2.5 h-2.5 text-orange-400" />
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-orange-500/10 text-orange-800 dark:text-orange-300 border border-orange-500/25 flex items-center gap-1">
+                              <Building2 className="w-2.5 h-2.5 text-orange-700 dark:text-orange-400" />
                               {result.publisher}
                             </span>
                           )}
                           {result.type === 'show' && (result.totalSeasons || result.totalUnits) && (
-                            <span className="text-[11px] text-amber-300 font-semibold flex items-center gap-1">
+                            <span className="text-[11px] text-amber-700 dark:text-amber-300 font-semibold flex items-center gap-1">
                               {result.totalSeasons ? `${result.totalSeasons} Staffel${result.totalSeasons > 1 ? 'n' : ''}` : ''}
                               {result.totalSeasons && result.totalUnits ? ' · ' : ''}
                               {result.totalUnits ? `${result.totalUnits} Episoden` : ''}
@@ -786,15 +780,15 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                           )}
                           {result.type === 'book' ? (
                             result.communityRating ? (
-                              <span className="text-[11px] text-amber-400 font-bold flex items-center gap-0.5" title="Leser-Bewertung">
-                                <Star className="w-3 h-3 fill-amber-400" />
+                              <span className="text-[11px] text-amber-700 dark:text-amber-400 font-bold flex items-center gap-0.5" title="Leser-Bewertung">
+                                <Star className="w-3 h-3 fill-amber-500 text-amber-600 dark:fill-amber-400 dark:text-amber-400" />
                                 {result.communityRating.toFixed(1)}
                               </span>
                             ) : null
                           ) : result.type === 'anime' ? (
                             (result.communityRating || result.rating) ? (
-                              <span className="text-[11px] text-sky-400 font-bold flex items-center gap-1" title="AniList Community-Score">
-                                <Star className="w-3 h-3 fill-sky-400" />
+                              <span className="text-[11px] text-sky-700 dark:text-sky-400 font-bold flex items-center gap-1" title="AniList Community-Score">
+                                <Star className="w-3 h-3 fill-sky-600 text-sky-600 dark:fill-sky-400 dark:text-sky-400" />
                                 {result.communityRating
                                   ? result.communityRating > 10
                                     ? `${Math.round(result.communityRating)}%`
@@ -803,19 +797,19 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                               </span>
                             ) : null
                           ) : result.metacritic ? (
-                            <span className="text-[11px] text-amber-400 font-bold flex items-center gap-0.5" title="Metacritic">
-                              <Star className="w-3 h-3 fill-amber-400" />
+                            <span className="text-[11px] text-amber-700 dark:text-amber-400 font-bold flex items-center gap-0.5" title="Metacritic">
+                              <Star className="w-3 h-3 fill-amber-500 text-amber-600 dark:fill-amber-400 dark:text-amber-400" />
                               Metacritic {result.metacritic}
                             </span>
                           ) : result.rating ? (
-                            <span className="text-[11px] text-amber-400 font-bold flex items-center gap-0.5">
-                              <Star className="w-3 h-3 fill-amber-400" />
+                            <span className="text-[11px] text-amber-700 dark:text-amber-400 font-bold flex items-center gap-0.5">
+                              <Star className="w-3 h-3 fill-amber-500 text-amber-600 dark:fill-amber-400 dark:text-amber-400" />
                               {result.rating.toFixed(1)}
                             </span>
                           ) : null}
                         </div>
 
-                        <h4 className="font-bold text-sm text-text-primary truncate">{result.title}</h4>
+                        <h3 className="font-bold text-sm text-text-primary truncate">{result.title}</h3>
 
                         <p className="text-xs text-text-muted truncate">
                           {result.creator || result.originalTitle || '—'}
@@ -837,7 +831,7 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                             <button
                               type="button"
                               onClick={() => handleToggleEditions(result)}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-orange-400 hover:text-orange-300 bg-orange-500/10 hover:bg-orange-500/15 border border-orange-500/30 transition-all"
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-orange-700 dark:text-orange-400 hover:text-orange-800 dark:hover:text-orange-300 bg-orange-500/10 hover:bg-orange-500/15 border border-orange-500/30 transition-all"
                             >
                               <Layers className="w-3 h-3" />
                               <span>
@@ -859,14 +853,15 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                     {/* Add Button */}
                     <div className="sm:self-center flex-shrink-0 w-full sm:w-auto">
                       {isAlreadyInLibrary ? (
-                        <span className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 w-full sm:w-auto">
+                        <span className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-800 dark:text-emerald-400 border border-emerald-500/30 w-full sm:w-auto">
                           <Check className="w-4 h-4" />
                           <span>In Sammlung</span>
                         </span>
                       ) : (
                         <button
+                          type="button"
                           onClick={() => handleAdd(result)}
-                          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold bg-zinc-100 hover:bg-white text-zinc-950 shadow-md shadow-black/20 active:scale-95 transition-all w-full sm:w-auto"
+                          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold bg-primary hover:bg-primary-hover text-primary-foreground shadow-sm active:scale-95 transition-all w-full sm:w-auto"
                         >
                           <Plus className="w-4 h-4 stroke-[2.5]" />
                           <span>Hinzufügen</span>
@@ -877,10 +872,10 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
 
                   {/* Collapsible Edition Selector Drawer */}
                   {expandedEditionItemId === result.id && (
-                    <div className="w-full mt-3 pt-3 border-t border-border space-y-3 bg-surface/90 p-3.5 rounded-xl border border-orange-500/20">
+                    <div className="w-full mt-3 pt-3 border-t border-border space-y-3 bg-surface p-3.5 rounded-xl border border-orange-500/30">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div>
-                          <div className="text-xs font-bold text-orange-400 flex items-center gap-1.5">
+                          <div className="text-xs font-bold text-orange-700 dark:text-orange-400 flex items-center gap-1.5">
                             <BookOpen className="w-3.5 h-3.5" />
                             <span>Verlagsausgaben für &quot;{result.title}&quot;</span>
                           </div>
@@ -890,17 +885,30 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                         </div>
                         <input
                           type="text"
+                          aria-label="Verlag oder ISBN filtern"
                           placeholder="Verlag filtern (z. B. Carlsen, Heyne, dtv)..."
                           value={editionFilter}
                           onChange={(e) => setEditionFilter(e.target.value)}
-                          className="bg-background border border-border focus:border-orange-500 rounded-lg px-2.5 py-1 text-xs text-text-primary placeholder:text-text-muted focus:outline-none w-full sm:w-60"
+                          className="bg-background border border-border focus:border-orange-600 rounded-lg px-2.5 py-1 text-xs text-text-primary placeholder:text-text-muted focus-visible:outline-none w-full sm:w-60"
                         />
                       </div>
 
                       {loadingEditionsId === result.id ? (
                         <div className="py-6 flex flex-col items-center justify-center gap-2 text-text-muted">
-                          <Loader2 className="w-5 h-5 animate-spin text-orange-400" />
+                          <Loader2 className="w-5 h-5 animate-spin text-orange-700 dark:text-orange-400" />
                           <span className="text-xs">Ausgaben und Verlage werden geladen...</span>
+                        </div>
+                      ) : editionsErrorMap[result.id] ? (
+                        <div className="py-4 text-center space-y-2">
+                          <p className="text-xs font-medium text-rose-700 dark:text-rose-400">{editionsErrorMap[result.id]}</p>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleEditions(result, true)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surfaceHover hover:bg-border text-text-primary text-xs font-semibold border border-border transition-colors"
+                          >
+                            <RotateCcw className="w-3 h-3" />
+                            <span>Erneut laden</span>
+                          </button>
                         </div>
                       ) : (
                         (() => {
@@ -936,12 +944,12 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                                 return (
                                   <div
                                     key={ed.id}
-                                    className="flex items-center justify-between gap-3 p-2.5 rounded-lg bg-background/85 hover:bg-background border border-border transition-all"
+                                    className="flex items-center justify-between gap-3 p-2.5 rounded-lg bg-background hover:bg-surfaceHover border border-border transition-all"
                                   >
                                     <div className="flex items-center gap-3 min-w-0 flex-1">
                                       <div className="w-10 h-14 rounded overflow-hidden bg-background border border-border flex-shrink-0">
                                         <img
-                                          src={ed.coverUrl}
+                                          src={ed.coverUrl || createBookSvgCover(ed.title, undefined, ed.publisher)}
                                           alt={ed.title}
                                           className="w-full h-full object-cover"
                                           onError={(e) => {
@@ -957,11 +965,11 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                                       </div>
                                       <div className="min-w-0 flex-1 space-y-0.5">
                                         <div className="flex items-center gap-1.5 flex-wrap">
-                                          <span className="font-bold text-xs text-orange-300">
+                                          <span className="font-bold text-xs text-orange-800 dark:text-orange-300">
                                             {ed.publisher}
                                           </span>
                                           {ed.isGerman && (
-                                            <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                                            <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-500/20 text-emerald-800 dark:text-emerald-400 border border-emerald-500/30">
                                               DE
                                             </span>
                                           )}
@@ -988,7 +996,7 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
 
                                     <div className="flex-shrink-0">
                                       {edIsAdded ? (
-                                        <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                                        <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/15 text-emerald-800 dark:text-emerald-400 border border-emerald-500/30">
                                           <Check className="w-3.5 h-3.5" />
                                           <span>In Sammlung</span>
                                         </span>
@@ -996,7 +1004,7 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                                         <button
                                           type="button"
                                           onClick={() => handleAddEdition(result, ed)}
-                                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-orange-500 hover:bg-orange-400 text-zinc-950 active:scale-95 transition-all shadow-sm"
+                                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-orange-600 hover:bg-orange-500 text-white active:scale-95 transition-all shadow-sm"
                                         >
                                           <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
                                           <span>Diese Ausgabe wählen</span>
@@ -1018,39 +1026,79 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
           ) : (
             <div className="py-8 text-center text-text-muted space-y-4">
               {crossSuggestion && (
-                <div className="p-5 rounded-2xl bg-purple-950/40 border border-purple-500/40 text-left space-y-3">
-                  <div className="flex items-center gap-2 text-purple-300">
-                    <Gamepad2 className="w-5 h-5 text-purple-400" />
+                <div className="p-5 rounded-2xl bg-purple-500/10 dark:bg-purple-950/40 border border-purple-500/40 text-left space-y-3">
+                  <div className="flex items-center gap-2 text-purple-800 dark:text-purple-300">
+                    <Gamepad2 className="w-5 h-5 text-purple-700 dark:text-purple-400" />
                     <span className="font-bold text-sm text-text-primary">
                       Treffer in der Kategorie &quot;{crossSuggestion.label}&quot; gefunden!
                     </span>
                   </div>
                   <p className="text-xs text-text-primary leading-relaxed">
-                    Unter &quot;{tabs.find((t) => t.id === activeTab)?.label}&quot; gibt es keine Ergebnisse für &quot;{searchQuery}&quot;. In der Spieledatenbank wurden jedoch <strong className="text-purple-300 font-semibold">{crossSuggestion.count} Treffer</strong> gefunden (u. a. &quot;{crossSuggestion.sampleTitle}&quot;).
+                    Unter &quot;{tabs.find((t) => t.id === activeTab)?.label}&quot; gibt es keine Ergebnisse für &quot;{searchQuery}&quot;. In der Kategorie &quot;{crossSuggestion.label}&quot; wurden jedoch <strong className="text-purple-800 dark:text-purple-300 font-semibold">{crossSuggestion.count} Treffer</strong> gefunden (u. a. &quot;{crossSuggestion.sampleTitle}&quot;).
                   </p>
                   <button
+                    type="button"
                     onClick={() => handleSelectTab(crossSuggestion.type)}
-                    className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold shadow-lg shadow-purple-950/50 active:scale-95 transition-all"
+                    className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold shadow-sm active:scale-95 transition-all"
                   >
                     <span>Jetzt zu &quot;{crossSuggestion.label}&quot; wechseln</span>
                   </button>
                 </div>
               )}
 
-              <Search className="w-8 h-8 mx-auto text-zinc-600" />
+              <Search className="w-8 h-8 mx-auto text-text-muted" />
               <div>
                 <p className="text-sm font-bold text-text-primary">Keine externen Treffer für &quot;{searchQuery}&quot; unter {tabs.find((t) => t.id === activeTab)?.label}</p>
                 <p className="text-xs text-text-muted mt-1 max-w-sm mx-auto">
                   Du kannst diesen Titel trotzdem sofort als individuelles Medium mit Titel und Typ zu deiner Sammlung hinzufügen.
                 </p>
               </div>
-              <button
-                onClick={handleAddCustom}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-bold shadow-md shadow-black/20 active:scale-95 transition-all"
-              >
-                <Plus className="w-4 h-4 stroke-[2.5]" />
-                <span>&quot;{searchQuery}&quot; als {activeTab === 'movie' ? 'Film' : activeTab === 'anime' ? 'Anime' : activeTab === 'book' ? 'Buch' : 'Spiel'} hinzufügen</span>
-              </button>
+              {activeTab === 'movie' && (
+                <div className="inline-flex items-center gap-1 p-1 rounded-full bg-background border border-border">
+                  <button
+                    type="button"
+                    onClick={() => setCustomMovieOrShow('movie')}
+                    className={cn(
+                      'px-3 py-1 rounded-full text-xs font-semibold transition-colors',
+                      customMovieOrShow === 'movie' ? 'bg-primary text-primary-foreground' : 'text-text-muted hover:text-text-primary'
+                    )}
+                  >
+                    Film
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCustomMovieOrShow('show')}
+                    className={cn(
+                      'px-3 py-1 rounded-full text-xs font-semibold transition-colors',
+                      customMovieOrShow === 'show' ? 'bg-primary text-primary-foreground' : 'text-text-muted hover:text-text-primary'
+                    )}
+                  >
+                    Serie
+                  </button>
+                </div>
+              )}
+              <div>
+                <button
+                  type="button"
+                  onClick={handleAddCustom}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-bold shadow-sm active:scale-95 transition-all"
+                >
+                  <Plus className="w-4 h-4 stroke-[2.5]" />
+                  <span>
+                    &quot;{searchQuery}&quot; als{' '}
+                    {activeTab === 'movie'
+                      ? customMovieOrShow === 'show'
+                        ? 'Serie'
+                        : 'Film'
+                      : activeTab === 'anime'
+                      ? 'Anime'
+                      : activeTab === 'book'
+                      ? 'Buch'
+                      : 'Spiel'}{' '}
+                    hinzufügen
+                  </span>
+                </button>
+              </div>
             </div>
           )}
         </div>

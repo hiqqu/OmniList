@@ -24,33 +24,38 @@ export const ToastContainer: React.FC<ToastProps> = ({ toasts, onDismiss }) => {
   if (toasts.length === 0) return null;
 
   return (
-    <div className="fixed bottom-20 lg:bottom-5 right-3 sm:right-5 left-3 sm:left-auto z-50 flex flex-col gap-2 max-w-sm pointer-events-none">
+    <div
+      role="region"
+      aria-live="polite"
+      aria-label="Benachrichtigungen"
+      className="fixed bottom-20 lg:bottom-5 right-3 sm:right-5 left-3 sm:left-auto z-50 flex flex-col gap-2 max-w-sm pointer-events-none"
+    >
       {toasts.map((t) => (
         <div
           key={t.id}
           className={cn(
-            'pointer-events-auto flex items-start gap-3 p-3.5 rounded-2xl shadow-xl border backdrop-blur-md text-xs animate-slideUp transition-all bg-surface/95',
+            'pointer-events-auto flex items-start gap-3 p-3.5 rounded-2xl shadow-2xl border text-xs animate-slideUp transition-all bg-surface',
             t.type === 'success'
-              ? 'border-emerald-400 text-emerald-800'
+              ? 'border-emerald-500/50 text-emerald-800 dark:text-emerald-300'
               : t.type === 'error'
-              ? 'border-rose-400 text-rose-800'
+              ? 'border-rose-500/50 text-rose-800 dark:text-rose-300'
               : t.type === 'warning'
-              ? 'border-amber-400 text-amber-800'
+              ? 'border-amber-500/50 text-amber-800 dark:text-amber-300'
               : 'border-border text-text-primary'
           )}
         >
           {t.type === 'success' ? (
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0 mt-0.5" />
           ) : t.type === 'error' ? (
-            <AlertCircle className="w-4 h-4 text-rose-600 flex-shrink-0 mt-0.5" />
+            <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 flex-shrink-0 mt-0.5" />
           ) : t.type === 'warning' ? (
-            <AlertCircle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
+            <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
           ) : (
             <Info className="w-4 h-4 text-text-primary flex-shrink-0 mt-0.5" />
           )}
 
           <div className="flex-1 min-w-0">
-            <h5 className="font-bold text-text-primary text-xs truncate">{t.title}</h5>
+            <p className="font-bold text-text-primary text-xs truncate">{t.title}</p>
             {t.description && <p className="text-text-muted mt-0.5 line-clamp-2">{t.description}</p>}
           </div>
 
@@ -68,7 +73,7 @@ export const ToastContainer: React.FC<ToastProps> = ({ toasts, onDismiss }) => {
 
           <button
             onClick={() => onDismiss(t.id)}
-            className="text-text-muted hover:text-text-primary transition-colors p-0.5"
+            className="text-text-muted hover:text-text-primary transition-colors p-0.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
             aria-label="Benachrichtigung schließen"
           >
             <X className="w-3.5 h-3.5" />

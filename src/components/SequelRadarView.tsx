@@ -31,13 +31,13 @@ export const SequelRadarView: React.FC<SequelRadarViewProps> = ({
       <div className="p-6 md:p-8 rounded-3xl bg-surface border border-border relative overflow-hidden shadow-sm">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-100 text-rose-800 border border-rose-300 text-xs font-bold tracking-wider uppercase">
-              <Radar className={cn('w-3.5 h-3.5 text-rose-600', isCheckingSequels && 'animate-spin')} />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent/25 text-text-primary border border-primary/30 text-xs font-bold tracking-wider uppercase">
+              <Radar className={cn('w-3.5 h-3.5 text-text-primary', isCheckingSequels && 'animate-spin')} />
               <span>Automatische Benachrichtigungs-Zentrale</span>
             </div>
-            <h2 className="font-display text-3xl md:text-4xl font-extrabold uppercase text-text-primary tracking-tight leading-none">
+            <h1 className="font-display text-3xl md:text-4xl font-extrabold uppercase text-text-primary tracking-tight leading-none">
               Sequel Radar ({sequels.length} {sequels.length === 1 ? 'Treffer' : 'Treffer'})
-            </h2>
+            </h1>
             <p className="text-sm text-text-muted leading-relaxed">
               OmniList analysiert deine Sammlung auf fehlende Fortsetzungen, Nachfolger, angekündigte Staffeln und
               verwandte Franchise-Titel.
@@ -49,7 +49,7 @@ export const SequelRadarView: React.FC<SequelRadarViewProps> = ({
               type="button"
               onClick={onCheckSequels}
               disabled={isCheckingSequels}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-sm transition-all active:scale-95 disabled:opacity-50"
+              className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground font-bold text-xs shadow-sm transition-all active:scale-95 disabled:opacity-50"
             >
               <RefreshCw className={cn('w-4 h-4', isCheckingSequels && 'animate-spin')} />
               <span>{isCheckingSequels ? 'Prüfe Kataloge...' : 'Jetzt prüfen'}</span>
@@ -83,11 +83,11 @@ export const SequelRadarView: React.FC<SequelRadarViewProps> = ({
         </div>
       ) : (
         <div className="py-16 px-4 text-center rounded-3xl bg-surface border border-border space-y-4">
-          <div className="w-14 h-14 rounded-2xl bg-accent/30 border border-primary/20 flex items-center justify-center mx-auto text-emerald-700">
+          <div className="w-14 h-14 rounded-2xl bg-accent/30 border border-primary/20 flex items-center justify-center mx-auto text-emerald-700 dark:text-emerald-400">
             <Sparkles className="w-7 h-7" />
           </div>
           <div className="space-y-1.5 max-w-md mx-auto">
-            <h3 className="font-display text-2xl font-extrabold uppercase tracking-tight text-text-primary">Alles auf dem neuesten Stand</h3>
+            <h2 className="font-display text-2xl font-extrabold uppercase tracking-tight text-text-primary">Alles auf dem neuesten Stand</h2>
             <p className="text-xs text-text-muted leading-relaxed">
               Momentan wurden keine fehlenden Fortsetzungen oder neuen Staffeln zu deinen Einträgen gefunden.
             </p>

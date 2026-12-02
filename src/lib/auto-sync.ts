@@ -1,5 +1,5 @@
 import { MediaItem } from '@/types/media';
-import { saveStoredMedia } from './storage';
+import { saveStoredMedia, safeGetItem, safeSetItem } from './storage';
 import {
   STORAGE_STEAM_INPUT_KEY,
   STORAGE_STEAM_ONLY_PLAYED_KEY,
@@ -13,13 +13,13 @@ export { STORAGE_STEAM_INPUT_KEY, STORAGE_GOG_USER_KEY };
 
 export function isAutoSyncEnabled(): boolean {
   if (typeof window === 'undefined') return true;
-  const val = localStorage.getItem(AUTO_SYNC_ENABLED_KEY);
+  const val = safeGetItem(AUTO_SYNC_ENABLED_KEY);
   return val !== 'false';
 }
 
 export function setAutoSyncEnabled(enabled: boolean): void {
   if (typeof window === 'undefined') return;
-  localStorage.setItem(AUTO_SYNC_ENABLED_KEY, enabled ? 'true' : 'false');
+  safeSetItem(AUTO_SYNC_ENABLED_KEY, enabled ? 'true' : 'false');
 }
 
 /**
@@ -33,10 +33,10 @@ export async function runBackgroundAutoSync(
   if (typeof window === 'undefined') return;
   if (!isAutoSyncEnabled()) return;
 
-  const steamInput = localStorage.getItem(STORAGE_STEAM_INPUT_KEY)?.trim();
+  const steamInput = safeGetItem(STORAGE_STEAM_INPUT_KEY)?.trim();
   if (!steamInput) return;
 
-  const lastSyncStr = localStorage.getItem(LAST_AUTO_SYNC_KEY);
+  const lastSyncStr = safeGetItem(LAST_AUTO_SYNC_KEY);
   const now = Date.now();
   if (lastSyncStr) {
     const lastSync = parseInt(lastSyncStr, 10);
@@ -44,7 +44,7 @@ export async function runBackgroundAutoSync(
   }
 
   // Respect user's Steam filter setting (default true on auto-sync unless explicitly disabled)
-  const storedOnlyPlayed = localStorage.getItem(STORAGE_STEAM_ONLY_PLAYED_KEY);
+  const storedOnlyPlayed = safeGetItem(STORAGE_STEAM_ONLY_PLAYED_KEY);
   const onlyPlayed = storedOnlyPlayed === null ? true : storedOnlyPlayed === 'true';
 
   try {
@@ -54,7 +54,7 @@ export async function runBackgroundAutoSync(
     });
 
     if (steamRes.totalFetched === 0) return;
-    localStorage.setItem(LAST_AUTO_SYNC_KEY, String(now));
+    safeSetItem(LAST_AUTO_SYNC_KEY, String(now));
 
     if (steamRes.updatedCount > 0 || steamRes.newItems.length > 0) {
       saveStoredMedia(steamRes.updatedMedia);

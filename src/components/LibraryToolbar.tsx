@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import {
   Library,
   Film,
@@ -16,6 +17,7 @@ import {
   Trash2,
   LayoutGrid,
   List,
+  BarChart3,
 } from 'lucide-react';
 import {
   GalaxyFilterState,
@@ -120,24 +122,32 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
     <div className="space-y-3 mb-4">
       {/* Category Title + Active Filter Chips */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-surface border border-border flex items-center justify-center">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-8 h-8 rounded-xl bg-surface border border-border flex items-center justify-center shrink-0">
               {selectedType === 'all' && <Library className="w-4 h-4 text-text-primary" />}
-              {selectedType === 'movie' && <Film className="w-4 h-4 text-rose-600" />}
-              {selectedType === 'show' && <Tv className="w-4 h-4 text-amber-600" />}
-              {selectedType === 'anime' && <Sparkles className="w-4 h-4 text-sky-600" />}
-              {selectedType === 'book' && <BookOpen className="w-4 h-4 text-orange-600" />}
-              {selectedType === 'game' && <Gamepad2 className="w-4 h-4 text-purple-600" />}
+              {selectedType === 'movie' && <Film className="w-4 h-4 text-rose-600 dark:text-rose-400" />}
+              {selectedType === 'show' && <Tv className="w-4 h-4 text-amber-600 dark:text-amber-400" />}
+              {selectedType === 'anime' && <Sparkles className="w-4 h-4 text-sky-600 dark:text-sky-400" />}
+              {selectedType === 'book' && <BookOpen className="w-4 h-4 text-orange-600 dark:text-orange-400" />}
+              {selectedType === 'game' && <Gamepad2 className="w-4 h-4 text-purple-600 dark:text-purple-400" />}
             </div>
-            <h2 className="font-display text-2xl font-extrabold uppercase text-text-primary tracking-tight leading-none">{typeLabel}</h2>
+            <h1 className="font-display text-2xl font-extrabold uppercase text-text-primary tracking-tight leading-none">{typeLabel}</h1>
             <span className="text-xs px-2.5 py-0.5 rounded-full bg-surface text-text-primary font-bold border border-border tabular-nums">
               {filteredCount}
             </span>
           </div>
 
-          {/* Mobile View & Selection Controls */}
-          <div className="flex sm:hidden items-center gap-1.5">
+          {/* Canonical View & Selection Controls across all breakpoints */}
+          <div className="flex items-center gap-1.5">
+            <Link
+              href="/stats"
+              title="Ausführliche Statistiken öffnen"
+              className="inline-flex lg:hidden items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-full bg-surface hover:bg-surfaceHover border border-border text-xs font-semibold text-text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+            >
+              <BarChart3 className="w-3.5 h-3.5 text-text-primary" />
+              <span>Statistik</span>
+            </Link>
             {onViewModeChange && (
               <div className="flex items-center bg-surface border border-border rounded-full p-0.5">
                 <button
@@ -145,8 +155,9 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
                   onClick={() => onViewModeChange('grid')}
                   aria-label="Kachelansicht"
                   aria-pressed={viewMode === 'grid'}
+                  title="Kachelansicht"
                   className={cn(
-                    'p-1.5 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
+                    'min-w-[36px] min-h-[36px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-2 sm:p-1.5 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
                     viewMode === 'grid' ? 'bg-primary text-primary-foreground' : 'text-text-muted hover:text-text-primary'
                   )}
                 >
@@ -157,8 +168,9 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
                   onClick={() => onViewModeChange('list')}
                   aria-label="Listenansicht"
                   aria-pressed={viewMode === 'list'}
+                  title="Kompakte Listenansicht"
                   className={cn(
-                    'p-1.5 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
+                    'min-w-[36px] min-h-[36px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-2 sm:p-1.5 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
                     viewMode === 'list' ? 'bg-primary text-primary-foreground' : 'text-text-muted hover:text-text-primary'
                   )}
                 >
@@ -172,14 +184,16 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
                 onClick={onToggleSelectionMode}
                 aria-label="Mehrfachauswahl umschalten"
                 aria-pressed={selectionMode}
+                title="Mehrfachauswahl / Stapelbearbeitung"
                 className={cn(
-                  'p-2 rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
+                  'inline-flex items-center justify-center gap-1.5 min-w-[38px] min-h-[38px] sm:min-w-0 sm:min-h-0 p-2 sm:px-3 sm:py-1.5 rounded-full text-xs font-semibold border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
                   selectionMode
                     ? 'bg-accent text-accent-foreground border-primary'
                     : 'bg-surface text-text-muted hover:text-text-primary border-border'
                 )}
               >
                 <CheckSquare className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Auswahl</span>
               </button>
             )}
           </div>
@@ -187,14 +201,112 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
 
         {/* Unified Active Filter Chips */}
         <div className="flex items-center gap-2 flex-wrap">
+          {(filters.types || []).map((t) => (
+            <button
+              key={`type:${t}`}
+              type="button"
+              onClick={() => removeFromArray('types', t)}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-surface hover:bg-surfaceHover text-text-primary border border-border transition-colors"
+            >
+              <span>Typ: {t === 'movie' ? 'Filme' : t === 'show' ? 'Serien' : t === 'anime' ? 'Anime' : t === 'book' ? 'Bücher' : 'Videospiele'}</span>
+              <X className="w-3.5 h-3.5" />
+            </button>
+          ))}
+
+          {(filters.activity || []).map((act) => (
+            <button
+              key={`act:${act}`}
+              type="button"
+              onClick={() => removeFromArray('activity', act)}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-800 dark:text-amber-200 border border-amber-500/30 transition-colors"
+            >
+              <span>{act === 'has_playtime' ? 'Mit Spielzeit' : act === 'recent_activity' ? 'Kürzlich gespielt' : 'Unbespielt (0 Std.)'}</span>
+              <X className="w-3.5 h-3.5" />
+            </button>
+          ))}
+
+          {(filters.eras || []).map((era) => {
+            const eraLabel: Record<string, string> = {
+              '2020s': '2020er',
+              '2010s': '2010er',
+              '2000s': '2000er',
+              '1990s': '90er',
+              classic: 'Klassiker',
+            };
+            return (
+              <button
+                key={`era:${era}`}
+                type="button"
+                onClick={() => removeFromArray('eras', era)}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-surface hover:bg-surfaceHover text-text-primary border border-border transition-colors"
+              >
+                <span>Zeitraum: {eraLabel[era] || era}</span>
+                <X className="w-3.5 h-3.5" />
+              </button>
+            );
+          })}
+
+          {(filters.formats || []).map((fmt) => {
+            const fmtLabel: Record<string, string> = {
+              miniseries: 'Miniserie',
+              compact: '2 - 4 Staffeln',
+              longrunning: '5+ Staffeln',
+              anime_tv: 'TV-Serie',
+              anime_movie: 'Film',
+              anime_ova: 'OVA / Special',
+            };
+            return (
+              <button
+                key={`fmt:${fmt}`}
+                type="button"
+                onClick={() => removeFromArray('formats', fmt)}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-sky-500/15 hover:bg-sky-500/25 text-sky-800 dark:text-sky-200 border border-sky-500/30 transition-colors"
+              >
+                <span>Format: {fmtLabel[fmt] || fmt}</span>
+                <X className="w-3.5 h-3.5" />
+              </button>
+            );
+          })}
+
+          {(filters.bookFormats || []).map((bf) => {
+            const bfLabel: Record<string, string> = {
+              physical: 'Physisch',
+              ebook: 'E-Book',
+              audiobook: 'Hörbuch',
+            };
+            return (
+              <button
+                key={`bf:${bf}`}
+                type="button"
+                onClick={() => removeFromArray('bookFormats', bf)}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-orange-500/15 hover:bg-orange-500/25 text-orange-800 dark:text-orange-200 border border-orange-500/30 transition-colors"
+              >
+                <span>Buchformat: {bfLabel[bf] || bf}</span>
+                <X className="w-3.5 h-3.5" />
+              </button>
+            );
+          })}
+
+          {(filters.pageLengths || []).map((pl) => (
+            <button
+              key={`pl:${pl}`}
+              type="button"
+              onClick={() => removeFromArray('pageLengths', pl)}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-orange-500/15 hover:bg-orange-500/25 text-orange-800 dark:text-orange-200 border border-orange-500/30 transition-colors"
+            >
+              <span>Umfang: {pl === 'short' ? 'Kurz (<200 S.)' : pl === 'medium' ? 'Mittel (200–500 S.)' : 'Umfangreich (>500 S.)'}</span>
+              <X className="w-3.5 h-3.5" />
+            </button>
+          ))}
+
           {filters.platforms.map((p) => (
             <button
               key={`plat:${p}`}
               type="button"
               onClick={() => removeFromArray('platforms', p)}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-purple-100 hover:bg-purple-200 text-purple-900 border border-purple-300 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-purple-500/15 hover:bg-purple-500/25 text-purple-800 dark:text-purple-200 border border-purple-500/30 transition-colors"
             >
-              <Gamepad2 className="w-3.5 h-3.5 text-purple-700" />
+              <Gamepad2 className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
               <span>Plattform: {p === 'steam' ? 'Steam' : p === 'psn' ? 'PlayStation' : p === 'gog' ? 'GOG.com' : 'Andere'}</span>
               <X className="w-3.5 h-3.5" />
             </button>
@@ -205,7 +317,7 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
               key={`con:${c}`}
               type="button"
               onClick={() => removeFromArray('consoles', c)}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-100 hover:bg-blue-200 text-blue-900 border border-blue-300 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-500/15 hover:bg-blue-500/25 text-blue-800 dark:text-blue-200 border border-blue-500/30 transition-colors"
             >
               <span>System: {c}</span>
               <X className="w-3.5 h-3.5" />
@@ -229,9 +341,9 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
               key={`ow:${ow}`}
               type="button"
               onClick={() => removeFromArray('ownership', ow)}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-300 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-800 dark:text-emerald-200 border border-emerald-500/30 transition-colors"
             >
-              <PackageCheck className="w-3.5 h-3.5 text-emerald-700" />
+              <PackageCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
               <span>{ow === 'owned' ? 'Im Besitz' : 'Wunschliste'}</span>
               <X className="w-3.5 h-3.5" />
             </button>
@@ -242,7 +354,7 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
               key={`list:${listName}`}
               type="button"
               onClick={() => removeFromArray('customLists', listName)}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-sky-100 hover:bg-sky-200 text-sky-900 border border-sky-300 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-sky-500/15 hover:bg-sky-500/25 text-sky-800 dark:text-sky-200 border border-sky-500/30 transition-colors"
             >
               <ListChecks className="w-3.5 h-3.5" />
               <span>Liste: {listName}</span>
@@ -255,32 +367,42 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
               key={`tag:${tag}`}
               type="button"
               onClick={() => removeFromArray('tags', tag)}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-100 hover:bg-indigo-200 text-indigo-900 border border-indigo-300 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-800 dark:text-indigo-200 border border-indigo-500/30 transition-colors"
             >
               <span>Tag: {tag}</span>
               <X className="w-3.5 h-3.5" />
             </button>
           ))}
 
-          {filters.ratings.map((r) => (
-            <button
-              key={`rat:${r}`}
-              type="button"
-              onClick={() => removeFromArray('ratings', r)}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 transition-colors"
-            >
-              <span>Wertung: {r}</span>
-              <X className="w-3.5 h-3.5" />
-            </button>
-          ))}
+          {filters.ratings.map((r) => {
+            const ratingLabel: Record<string, string> = {
+              '90': '90+ Punkte',
+              '80': '80+ Punkte',
+              '70': '70+ Punkte',
+              stars5: '5 Sterne',
+              stars4: '4+ Sterne',
+              stars3: '3+ Sterne',
+            };
+            return (
+              <button
+                key={`rat:${r}`}
+                type="button"
+                onClick={() => removeFromArray('ratings', r)}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-800 dark:text-amber-200 border border-amber-500/30 transition-colors"
+              >
+                <span>Bewertung: {ratingLabel[r] || r}</span>
+                <X className="w-3.5 h-3.5" />
+              </button>
+            );
+          })}
 
           {groupBy !== 'none' && (
             <button
               type="button"
               onClick={() => onGroupChange('none')}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-purple-100 hover:bg-purple-200 text-purple-900 border border-purple-300 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-purple-500/15 hover:bg-purple-500/25 text-purple-800 dark:text-purple-200 border border-purple-500/30 transition-colors"
             >
-              <Layers className="w-3.5 h-3.5 text-purple-700" />
+              <Layers className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
               <span>Gruppiert: {groupLabel}</span>
               <X className="w-3.5 h-3.5" />
             </button>
@@ -303,9 +425,9 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
         <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
           {[
             { id: 'all' as const, label: 'Alle Plattformen', count: platformCounts.all, activeStyle: 'bg-primary border-primary text-primary-foreground' },
-            { id: 'steam' as const, label: 'Steam', count: platformCounts.steam, activeStyle: 'bg-sky-100 border-sky-400 text-sky-900' },
-            { id: 'psn' as const, label: 'PlayStation', count: platformCounts.psn, activeStyle: 'bg-blue-100 border-blue-400 text-blue-900' },
-            { id: 'gog' as const, label: 'GOG Galaxy', count: platformCounts.gog, activeStyle: 'bg-purple-100 border-purple-400 text-purple-900' },
+            { id: 'steam' as const, label: 'Steam', count: platformCounts.steam, activeStyle: 'bg-sky-500/15 border-sky-500/40 text-sky-800 dark:text-sky-200' },
+            { id: 'psn' as const, label: 'PlayStation', count: platformCounts.psn, activeStyle: 'bg-blue-500/15 border-blue-500/40 text-blue-800 dark:text-blue-200' },
+            { id: 'gog' as const, label: 'GOG Galaxy', count: platformCounts.gog, activeStyle: 'bg-purple-500/15 border-purple-500/40 text-purple-800 dark:text-purple-200' },
             { id: 'other' as const, label: 'Andere', count: platformCounts.other, activeStyle: 'bg-surfaceHover border-primary text-text-primary' },
           ].map((tab) => {
             const isAll = tab.id === 'all';
@@ -332,7 +454,7 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
                 )}
               >
                 <span>{tab.label}</span>
-                <span className={cn('text-[10px] px-1.5 py-0.2 rounded-full tabular-nums', isActive && tab.id === 'all' ? 'bg-white/20 text-white' : 'bg-background text-text-primary')}>{tab.count}</span>
+                <span className={cn('text-[10px] px-1.5 py-0.5 rounded-full tabular-nums', isActive && tab.id === 'all' ? 'bg-primary-foreground/15 text-primary-foreground' : 'bg-background text-text-primary')}>{tab.count}</span>
               </button>
             );
           })}
@@ -378,7 +500,7 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
                       e.target.value = '';
                     }
                   }}
-                  className="bg-background border border-border rounded-lg px-2.5 py-1 text-xs text-text-primary focus:outline-none focus:border-primary"
+                  className="bg-background border border-border rounded-lg px-2.5 py-1 text-xs text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 focus:border-primary"
                 >
                   <option value="" disabled>
                     Status setzen...
@@ -394,10 +516,18 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
                 <button
                   type="button"
                   onClick={() => onBulkOwned(true)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 text-emerald-900 text-xs font-semibold"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-800 dark:text-emerald-200 text-xs font-semibold transition-colors"
                 >
                   <PackageCheck className="w-3.5 h-3.5" />
                   <span>Im Besitz</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => onBulkOwned(false)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surfaceHover hover:bg-border border border-border text-text-primary text-xs font-semibold transition-colors"
+                >
+                  <span>Nicht im Besitz</span>
                 </button>
 
                 {customLists.length > 0 && (
@@ -425,10 +555,10 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
                 <button
                   type="button"
                   onClick={onBulkDelete}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 border border-rose-300 text-rose-900 text-xs font-semibold"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-800 dark:text-rose-200 text-xs font-semibold transition-colors"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
-                  <span>Löschen</span>
+                  <span>In den Papierkorb</span>
                 </button>
               </>
             )}

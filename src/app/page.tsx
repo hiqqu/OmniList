@@ -1,6 +1,8 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useDeferredValue } from 'react';
+import dynamic from 'next/dynamic';
+import Link from 'next/link';
 import {
   Plus,
   Search,
@@ -24,6 +26,9 @@ import {
   isAnyFilterActive,
 } from '@/lib/library-filters';
 import { resolveGamePlatform } from '@/lib/game-import';
+import { runViewTransition } from '@/lib/view-transitions';
+import { useFocusTrap } from '@/lib/use-focus-trap';
+import { safeGetItem, safeSetItem } from '@/lib/storage';
 import { Sidebar } from '@/components/Sidebar';
 import { Header } from '@/components/Header';
 import { MobileNav } from '@/components/MobileNav';
@@ -31,13 +36,36 @@ import { StatsBar } from '@/components/StatsBar';
 import { LibraryToolbar } from '@/components/LibraryToolbar';
 import { MediaCard } from '@/components/MediaCard';
 import { MediaListView } from '@/components/MediaListView';
-import { SequelRadarView } from '@/components/SequelRadarView';
-import { AddMediaDialog } from '@/components/AddMediaDialog';
-import { EditMediaModal } from '@/components/EditMediaModal';
-import { SyncModal } from '@/components/SyncModal';
-import { TrashModal } from '@/components/TrashModal';
-import { CommandPalette } from '@/components/CommandPalette';
 import { LegalFooter } from '@/components/LegalFooter';
+
+const SequelRadarView = dynamic(
+  () => import('@/components/SequelRadarView').then((m) => m.SequelRadarView),
+  { ssr: false }
+);
+const AddMediaDialog = dynamic(
+  () => import('@/components/AddMediaDialog').then((m) => m.AddMediaDialog),
+  { ssr: false }
+);
+const EditMediaModal = dynamic(
+  () => import('@/components/EditMediaModal').then((m) => m.EditMediaModal),
+  { ssr: false }
+);
+const SyncModal = dynamic(
+  () => import('@/components/SyncModal').then((m) => m.SyncModal),
+  { ssr: false }
+);
+const TrashModal = dynamic(
+  () => import('@/components/TrashModal').then((m) => m.TrashModal),
+  { ssr: false }
+);
+const CommandPalette = dynamic(
+  () => import('@/components/CommandPalette').then((m) => m.CommandPalette),
+  { ssr: false }
+);
+const HelpModal = dynamic(
+  () => import('@/components/HelpModal').then((m) => m.HelpModal),
+  { ssr: false }
+);
 
 const STORAGE_VIEW_MODE_KEY = 'omnilist_view_mode_v1';
 
@@ -52,10 +80,12 @@ export default function HomePage() {
     isCheckingSequels,
     isQuickGamingSyncing,
     addToast,
+    refreshFromStorage,
     addMedia,
     saveEdit,
     deleteMedia,
     quickIncrement,
+    quickDecrement,
     updateStatus,
     toggleOwned,
     toggleLiveService,
@@ -68,6 +98,7 @@ export default function HomePage() {
     bulkAssignList,
     bulkDeleteMedia,
     createCustomList,
+    deleteCustomList,
     acceptSequelItem,
     dismissSequelItem,
     dismissAllSequelItems,
@@ -105,37 +136,125 @@ export default function HomePage() {
   const [syncInitialTab, setSyncInitialTab] = useState<'cloud' | 'gaming' | 'file' | undefined>(undefined);
   const [isTrashModalOpen, setIsTrashModalOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+  const [isHelpModalOpen, setIsHelpModalOpen] = useState(false);
+  const [isResetModalOpen, setIsResetModalOpen] = useState(false);
+  const [isBulkDeleteModalOpen, setIsBulkDeleteModalOpen] = useState(false);
+  const resetModalTrapRef = useFocusTrap<HTMLDivElement>(isResetModalOpen);
+  const bulkDeleteModalTrapRef = useFocusTrap<HTMLDivElement>(isBulkDeleteModalOpen);
 
   // Persist ViewMode preference
   useEffect(() => {
-    const savedMode = localStorage.getItem(STORAGE_VIEW_MODE_KEY);
+    const savedMode = safeGetItem(STORAGE_VIEW_MODE_KEY);
     if (savedMode === 'grid' || savedMode === 'list') {
       setViewMode(savedMode);
     }
   }, []);
 
   const handleViewModeChange = useCallback((mode: ViewMode) => {
-    setViewMode(mode);
-    localStorage.setItem(STORAGE_VIEW_MODE_KEY, mode);
+    runViewTransition(() => {
+      setViewMode(mode);
+      safeSetItem(STORAGE_VIEW_MODE_KEY, mode);
+    });
   }, []);
 
-  // Global Ctrl+K / Cmd+K Command Palette Shortcut
+  // Global Ctrl+K / Cmd+K Command Palette & / Search Focus Shortcuts
   useEffect(() => {
     const handleGlobalKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setIsCommandPaletteOpen((prev) => !prev);
+        return;
+      }
+      if (e.key === 'Escape') {
+        if (
+          isCommandPaletteOpen ||
+          isAddModalOpen ||
+          Boolean(editingItem) ||
+          isSyncModalOpen ||
+          isTrashModalOpen ||
+          isHelpModalOpen ||
+          isMobileSidebarOpen
+        ) {
+          return;
+        }
+        if (isResetModalOpen) {
+          setIsResetModalOpen(false);
+          return;
+        }
+        if (isBulkDeleteModalOpen) {
+          setIsBulkDeleteModalOpen(false);
+          return;
+        }
+        if (selectionMode) {
+          setSelectionMode(false);
+          setSelectedIds(new Set());
+          return;
+        }
+      }
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      const isEditable =
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        Boolean(target?.isContentEditable);
+
+      if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey && !isEditable) {
+        e.preventDefault();
+        document.getElementById('omnilist-search-input')?.focus();
+        return;
+      }
+      if (
+        e.key.toLowerCase() === 'n' &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        !isEditable &&
+        !isCommandPaletteOpen &&
+        !isAddModalOpen &&
+        !editingItem &&
+        !isSyncModalOpen &&
+        !isTrashModalOpen &&
+        !isHelpModalOpen &&
+        !isResetModalOpen &&
+        !isBulkDeleteModalOpen
+      ) {
+        e.preventDefault();
+        setAddModalInitialQuery(undefined);
+        setIsAddModalOpen(true);
       }
     };
     window.addEventListener('keydown', handleGlobalKey);
     return () => window.removeEventListener('keydown', handleGlobalKey);
-  }, []);
+  }, [
+    isResetModalOpen,
+    isBulkDeleteModalOpen,
+    isCommandPaletteOpen,
+    isAddModalOpen,
+    editingItem,
+    isSyncModalOpen,
+    isTrashModalOpen,
+    isHelpModalOpen,
+    isMobileSidebarOpen,
+    selectionMode,
+  ]);
 
   // Switch category safely (resets game-only filters/sorts when leaving games)
   const handleSelectType = useCallback((type: MediaType | 'all') => {
     setSelectedType(type);
     setSelectedIds(new Set());
     if (type !== 'game') {
+      const hadGameFilters =
+        filters.platforms.length > 0 ||
+        filters.consoles.length > 0 ||
+        (filters.activity?.length || 0) > 0 ||
+        ['last_played', 'game_time', 'achievements', 'platform'].includes(sortBy) ||
+        groupBy === 'platform';
+
+      if (hadGameFilters) {
+        addToast('info', 'Filter angepasst', 'Spiel-spezifische Filter wurden beim Kategoriewechsel zurückgesetzt.');
+      }
+
       setSortBy((prev) =>
         ['last_played', 'game_time', 'achievements', 'platform'].includes(prev) ? 'date_added' : prev
       );
@@ -152,7 +271,7 @@ export default function HomePage() {
       eras: [],
       types: [],
     }));
-  }, []);
+  }, [filters.platforms.length, filters.consoles.length, filters.activity, sortBy, groupBy, addToast]);
 
   // Toggle status inside unified filters.statuses
   const handleToggleSidebarStatus = useCallback((status: MediaStatus | 'all') => {
@@ -193,6 +312,7 @@ export default function HomePage() {
   }, []);
 
   const handleResetAllFilters = useCallback(() => {
+    setSelectedType('all');
     setFilters(DEFAULT_FILTERS);
     setSearchQuery('');
     setGroupBy('none');
@@ -204,16 +324,18 @@ export default function HomePage() {
   );
 
   // Derived collections & facets
+  const deferredSearchQuery = useDeferredValue(searchQuery);
+
   const filteredAndSortedMedia = useMemo(
     () =>
       filterAndSortMedia(media, {
         selectedType,
-        searchQuery,
+        searchQuery: deferredSearchQuery,
         sortBy,
         sortDirection,
         filters,
       }),
-    [media, selectedType, searchQuery, sortBy, sortDirection, filters]
+    [media, selectedType, deferredSearchQuery, sortBy, sortDirection, filters]
   );
 
   const groupedSections = useMemo(
@@ -272,35 +394,45 @@ export default function HomePage() {
 
   const handleBulkStatus = (status: MediaStatus) => {
     bulkUpdateStatus(Array.from(selectedIds), status);
-    setSelectedIds(new Set());
-    setSelectionMode(false);
   };
 
   const handleBulkOwned = (owned: boolean) => {
     bulkSetOwned(Array.from(selectedIds), owned);
-    setSelectedIds(new Set());
-    setSelectionMode(false);
   };
 
   const handleBulkList = (listName: string) => {
     bulkAssignList(Array.from(selectedIds), listName);
-    setSelectedIds(new Set());
-    setSelectionMode(false);
   };
 
   const handleBulkDelete = () => {
     if (selectedIds.size === 0) return;
-    if (window.confirm(`${selectedIds.size} ausgewählte Einträge wirklich in den Papierkorb verschieben?`)) {
-      bulkDeleteMedia(Array.from(selectedIds));
-      setSelectedIds(new Set());
-      setSelectionMode(false);
-    }
+    setIsBulkDeleteModalOpen(true);
+  };
+
+  const confirmBulkDelete = () => {
+    bulkDeleteMedia(Array.from(selectedIds));
+    setSelectedIds(new Set());
+    setSelectionMode(false);
+    setIsBulkDeleteModalOpen(false);
   };
 
   const handleResetLibraryConfirm = () => {
-    if (window.confirm('Möchtest du die gesamte lokale Sammlung wirklich zurücksetzen?')) {
-      resetLibrary();
-    }
+    setIsResetModalOpen(true);
+  };
+
+  const handleDownloadBackupJson = () => {
+    const blob = new Blob([JSON.stringify({ media, sequels, customLists }, null, 2)], {
+      type: 'application/json',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `omnilist-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    addToast('success', 'JSON-Backup heruntergeladen', `${media.length} Einträge lokal gesichert.`);
   };
 
   const handleQuickGamingSyncTrigger = () => {
@@ -324,6 +456,12 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen bg-background text-text-primary flex">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-full focus:bg-primary focus:text-primary-foreground focus:text-xs focus:font-bold focus:shadow-xl"
+      >
+        Zum Hauptinhalt springen
+      </a>
       {/* Persistent Desktop Sidebar + Mobile Drawer */}
       <Sidebar
         currentView={currentView}
@@ -338,14 +476,14 @@ export default function HomePage() {
         activeCustomLists={filters.customLists || []}
         onToggleCustomList={handleToggleCustomListFilter}
         onCreateCustomList={createCustomList}
-        onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
+        onDeleteCustomList={deleteCustomList}
         sequelCount={unownedSequels.length}
         totalMediaCount={media.length}
         trashCount={trashCount}
         onOpenTrashModal={() => setIsTrashModalOpen(true)}
+        onOpenHelpModal={() => setIsHelpModalOpen(true)}
         isCheckingSequels={isCheckingSequels}
         onCheckSequels={checkSequels}
-        onResetLibrary={handleResetLibraryConfirm}
         onOpenSyncModal={() => {
           setSyncInitialTab(undefined);
           setIsSyncModalOpen(true);
@@ -373,77 +511,118 @@ export default function HomePage() {
           availableTags={availableTags}
           availableCustomLists={customLists}
           activeType={selectedType}
-          viewMode={viewMode}
-          onViewModeChange={handleViewModeChange}
-          selectionMode={selectionMode}
-          onToggleSelectionMode={() => {
-            setSelectionMode((prev) => !prev);
-            setSelectedIds(new Set());
-          }}
           onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
           onOpenAddModal={() => {
             setAddModalInitialQuery(undefined);
             setIsAddModalOpen(true);
           }}
-          onOpenAddModalWithQuery={(q) => {
-            setAddModalInitialQuery(q);
-            setIsAddModalOpen(true);
-          }}
-          onOpenMobileMenu={() => setIsMobileSidebarOpen(true)}
-          totalFilteredCount={filteredAndSortedMedia.length}
         />
 
-        <main className="flex-1 p-3 sm:p-4 md:p-6 lg:p-8 max-w-[1920px] w-full mx-auto pb-24 lg:pb-10">
+        <main id="main-content" className="flex-1 p-3 sm:p-4 md:p-6 lg:p-8 max-w-[1920px] w-full mx-auto pb-24 lg:pb-10">
           {currentView === 'dashboard' ? (
             <>
-              <StatsBar
-                media={media}
-                sequels={unownedSequels}
-                selectedType={selectedType}
-                activeStatuses={filters.statuses as MediaStatus[]}
-                onSelectStatus={handleToggleSidebarStatus}
-                onOpenSequelRadar={() => setCurrentView('sequel_radar')}
-              />
+              {media.length > 0 && (
+                <>
+                  <StatsBar
+                    media={media}
+                    sequels={unownedSequels}
+                    selectedType={selectedType}
+                    activeStatuses={filters.statuses as MediaStatus[]}
+                    onSelectStatus={handleToggleSidebarStatus}
+                    onOpenSequelRadar={() => setCurrentView('sequel_radar')}
+                  />
 
-              <LibraryToolbar
-                selectedType={selectedType}
-                filteredCount={filteredAndSortedMedia.length}
-                filters={filters}
-                onFilterChange={setFilters}
-                groupBy={groupBy}
-                onGroupChange={setGroupBy}
-                onResetAll={handleResetAllFilters}
-                isFilterActive={isFilterActive}
-                platformCounts={platformCounts}
-                viewMode={viewMode}
-                onViewModeChange={handleViewModeChange}
-                selectionMode={selectionMode}
-                onToggleSelectionMode={() => {
-                  setSelectionMode((prev) => !prev);
-                  setSelectedIds(new Set());
-                }}
-                selectedIds={selectedIds}
-                visibleIds={visibleIds}
-                customLists={customLists}
-                onSelectAllVisible={() => setSelectedIds(new Set(visibleIds))}
-                onClearSelection={() => setSelectedIds(new Set())}
-                onExitSelectionMode={() => {
-                  setSelectionMode(false);
-                  setSelectedIds(new Set());
-                }}
-                onBulkStatus={handleBulkStatus}
-                onBulkOwned={handleBulkOwned}
-                onBulkAssignList={handleBulkList}
-                onBulkDelete={handleBulkDelete}
-              />
+                  <LibraryToolbar
+                    selectedType={selectedType}
+                    filteredCount={filteredAndSortedMedia.length}
+                    filters={filters}
+                    onFilterChange={setFilters}
+                    groupBy={groupBy}
+                    onGroupChange={setGroupBy}
+                    onResetAll={handleResetAllFilters}
+                    isFilterActive={isFilterActive}
+                    platformCounts={platformCounts}
+                    viewMode={viewMode}
+                    onViewModeChange={handleViewModeChange}
+                    selectionMode={selectionMode}
+                    onToggleSelectionMode={() => {
+                      setSelectionMode((prev) => !prev);
+                      setSelectedIds(new Set());
+                    }}
+                    selectedIds={selectedIds}
+                    visibleIds={visibleIds}
+                    customLists={customLists}
+                    onSelectAllVisible={() => setSelectedIds(new Set(visibleIds))}
+                    onClearSelection={() => setSelectedIds(new Set())}
+                    onExitSelectionMode={() => {
+                      setSelectionMode(false);
+                      setSelectedIds(new Set());
+                    }}
+                    onBulkStatus={handleBulkStatus}
+                    onBulkOwned={handleBulkOwned}
+                    onBulkAssignList={handleBulkList}
+                    onBulkDelete={handleBulkDelete}
+                  />
+                  <div className="sr-only" aria-live="polite">
+                    {filteredAndSortedMedia.length} {filteredAndSortedMedia.length === 1 ? 'Eintrag' : 'Einträge'} angezeigt
+                  </div>
+                </>
+              )}
 
-              {filteredAndSortedMedia.length === 0 ? (
+              {media.length === 0 ? (
+                <div className="py-16 px-4 text-center rounded-3xl bg-surface border border-border space-y-5">
+                  <div className="w-12 h-12 rounded-2xl bg-[#0a0a0a] text-[#c8e636] border border-border flex items-center justify-center mx-auto">
+                    <Plus className="w-6 h-6" />
+                  </div>
+                  <div className="space-y-1.5 max-w-md mx-auto">
+                    <h1 className="font-display text-3xl font-extrabold uppercase tracking-tight text-text-primary">
+                      Starte deine Sammlung
+                    </h1>
+                    <p className="text-xs text-text-muted leading-relaxed">
+                      Verwalte Filme, Serien, Anime, Bücher und Spiele lokal im Browser oder importiere deine Listen direkt aus Letterboxd, AniList, Goodreads sowie Steam,{' '}
+                      <span className="whitespace-nowrap">PlayStation &amp; GOG.</span>
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAddModalInitialQuery(undefined);
+                        setIsAddModalOpen(true);
+                      }}
+                      className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Medium hinzufügen</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSyncInitialTab('file');
+                        setIsSyncModalOpen(true);
+                      }}
+                      className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-surfaceHover hover:bg-border text-text-primary text-xs font-bold border border-border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                    >
+                      <span>Sync &amp; Import starten</span>
+                    </button>
+                  </div>
+                  <div>
+                    <Link
+                      href="/welcome"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-text-muted hover:text-text-primary transition-colors"
+                    >
+                      <span>Kurze Einführung &amp; Überblick</span>
+                      <span aria-hidden="true">&rarr;</span>
+                    </Link>
+                  </div>
+                </div>
+              ) : filteredAndSortedMedia.length === 0 ? (
                 <div className="py-16 px-4 text-center rounded-3xl bg-surface border border-border space-y-4">
                   <div className="w-12 h-12 rounded-2xl bg-background border border-border flex items-center justify-center mx-auto text-text-muted">
                     <Search className="w-6 h-6" />
                   </div>
                   <div className="space-y-1">
-                    <h3 className="font-display text-xl font-extrabold uppercase tracking-tight text-text-primary">Keine passenden Einträge gefunden</h3>
+                    <h2 className="font-display text-xl font-extrabold uppercase tracking-tight text-text-primary">Keine passenden Einträge gefunden</h2>
                     <p className="text-xs text-text-muted">
                       {searchQuery.trim()
                         ? `Für "${searchQuery}" gibt es in deiner Sammlung aktuell keine Treffer.`
@@ -455,7 +634,7 @@ export default function HomePage() {
                       <button
                         type="button"
                         onClick={handleResetAllFilters}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-surfaceHover hover:bg-border text-text-primary text-xs font-bold border border-border"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-surfaceHover hover:bg-border text-text-primary text-xs font-bold border border-border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
                         <span>Filter zurücksetzen</span>
@@ -468,7 +647,7 @@ export default function HomePage() {
                           setAddModalInitialQuery(searchQuery);
                           setIsAddModalOpen(true);
                         }}
-                        className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-bold"
+                        className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                       >
                         <Plus className="w-3.5 h-3.5" />
                         <span>Im Online-Katalog suchen</span>
@@ -480,7 +659,7 @@ export default function HomePage() {
                           setAddModalInitialQuery(undefined);
                           setIsAddModalOpen(true);
                         }}
-                        className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-bold"
+                        className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                       >
                         <Plus className="w-3.5 h-3.5" />
                         <span>Medium hinzufügen</span>
@@ -495,7 +674,7 @@ export default function HomePage() {
                       {group.label && (
                         <div className="flex items-center gap-2 pb-2 border-b border-border">
                           <Layers className="w-4 h-4 text-text-primary" />
-                          <h3 className="font-display text-lg font-extrabold uppercase tracking-tight text-text-primary">{group.label}</h3>
+                          <h2 className="font-display text-lg font-extrabold uppercase tracking-tight text-text-primary">{group.label}</h2>
                           <span className="text-[11px] px-2 py-0.5 rounded-full bg-surface border border-border text-text-primary font-bold tabular-nums">
                             {group.items.length}
                           </span>
@@ -505,11 +684,11 @@ export default function HomePage() {
                       {viewMode === 'list' ? (
                         <MediaListView
                           items={group.items}
-                          onQuickIncrement={(id) => quickIncrement(id)}
-                          onUpdateStatus={(id, st) => updateStatus(id, st)}
-                          onSetRating={(id, r) => setRating(id, r)}
+                          onQuickIncrement={quickIncrement}
+                          onUpdateStatus={updateStatus}
+                          onSetRating={setRating}
                           onEdit={setEditingItem}
-                          onDelete={(id) => deleteMedia(id)}
+                          onDelete={deleteMedia}
                           selectionMode={selectionMode}
                           selectedIds={selectedIds}
                           onToggleSelect={handleToggleSelectId}
@@ -520,16 +699,17 @@ export default function HomePage() {
                             <MediaCard
                               key={item.id}
                               item={item}
-                              onQuickIncrement={(id) => quickIncrement(id)}
-                              onUpdateStatus={(id, st) => updateStatus(id, st)}
-                              onSetRating={(id, r) => setRating(id, r)}
-                              onToggleOwned={(id) => toggleOwned(id)}
-                              onToggleLiveService={(id) => toggleLiveService(id)}
-                              onToggleGameStory={(id) => toggleGameStory(id)}
-                              onToggleGame100={(id) => toggleGame100(id)}
-                              onToggleGameAchievements={(id) => toggleGameAchievements(id)}
+                              onQuickIncrement={quickIncrement}
+                              onQuickDecrement={quickDecrement}
+                              onUpdateStatus={updateStatus}
+                              onSetRating={setRating}
+                              onToggleOwned={toggleOwned}
+                              onToggleLiveService={toggleLiveService}
+                              onToggleGameStory={toggleGameStory}
+                              onToggleGame100={toggleGame100}
+                              onToggleGameAchievements={toggleGameAchievements}
                               onEdit={setEditingItem}
-                              onDelete={(id) => deleteMedia(id)}
+                              onDelete={deleteMedia}
                               selectionMode={selectionMode}
                               isSelected={selectedIds.has(item.id)}
                               onToggleSelect={handleToggleSelectId}
@@ -575,72 +755,188 @@ export default function HomePage() {
         isFilterActive={isFilterActive}
       />
 
-      {/* Modals & Palettes */}
-      <CommandPalette
-        isOpen={isCommandPaletteOpen}
-        onClose={() => setIsCommandPaletteOpen(false)}
-        media={media}
-        onSelectType={handleSelectType}
-        onSelectView={setCurrentView}
-        onOpenAddModal={(query) => {
-          setAddModalInitialQuery(query);
-          setIsAddModalOpen(true);
-        }}
-        onOpenSyncModal={() => {
-          setSyncInitialTab(undefined);
-          setIsSyncModalOpen(true);
-        }}
-        onOpenTrashModal={() => setIsTrashModalOpen(true)}
-      />
+      {/* Modals & Palettes (lazy-mounted on demand) */}
+      {isCommandPaletteOpen && (
+        <CommandPalette
+          isOpen={isCommandPaletteOpen}
+          onClose={() => setIsCommandPaletteOpen(false)}
+          media={media}
+          onSelectType={handleSelectType}
+          onSelectView={setCurrentView}
+          onOpenAddModal={(query) => {
+            setAddModalInitialQuery(query);
+            setIsAddModalOpen(true);
+          }}
+          onOpenSyncModal={() => {
+            setSyncInitialTab(undefined);
+            setIsSyncModalOpen(true);
+          }}
+          onOpenTrashModal={() => setIsTrashModalOpen(true)}
+          onOpenHelpModal={() => setIsHelpModalOpen(true)}
+        />
+      )}
 
-      <AddMediaDialog
-        isOpen={isAddModalOpen}
-        onClose={() => {
-          setIsAddModalOpen(false);
-          setAddModalInitialQuery(undefined);
-        }}
-        onAddMedia={addMedia}
-        existingExternalIds={existingExternalIds}
-        existingTitleKeys={existingTitleKeys}
-        initialTab={selectedType !== 'all' ? selectedType : undefined}
-        initialQuery={addModalInitialQuery}
-        onOpenGameImport={() => {
-          setIsAddModalOpen(false);
-          setSyncInitialTab('gaming');
-          setIsSyncModalOpen(true);
-        }}
-      />
+      {isAddModalOpen && (
+        <AddMediaDialog
+          isOpen={isAddModalOpen}
+          onClose={() => {
+            setIsAddModalOpen(false);
+            setAddModalInitialQuery(undefined);
+          }}
+          onAddMedia={addMedia}
+          existingExternalIds={existingExternalIds}
+          existingTitleKeys={existingTitleKeys}
+          initialTab={selectedType !== 'all' ? selectedType : undefined}
+          initialQuery={addModalInitialQuery}
+          onOpenGameImport={() => {
+            setIsAddModalOpen(false);
+            setSyncInitialTab('gaming');
+            setIsSyncModalOpen(true);
+          }}
+        />
+      )}
 
-      <EditMediaModal
-        item={editingItem}
-        isOpen={Boolean(editingItem)}
-        onClose={() => setEditingItem(null)}
-        onSave={saveEdit}
-        onDelete={(id) => deleteMedia(id)}
-        availableCustomLists={customLists}
-        onCreateCustomList={createCustomList}
-      />
+      {Boolean(editingItem) && (
+        <EditMediaModal
+          item={editingItem}
+          isOpen={Boolean(editingItem)}
+          onClose={() => setEditingItem(null)}
+          onSave={saveEdit}
+          onDelete={(id) => deleteMedia(id)}
+          availableCustomLists={customLists}
+          onCreateCustomList={createCustomList}
+        />
+      )}
 
-      <SyncModal
-        isOpen={isSyncModalOpen}
-        onClose={() => setIsSyncModalOpen(false)}
-        media={media}
-        sequels={sequels}
-        onApplySync={applySync}
-        addToast={addToast}
-        initialTab={syncInitialTab}
-      />
+      {isSyncModalOpen && (
+        <SyncModal
+          isOpen={isSyncModalOpen}
+          onClose={() => setIsSyncModalOpen(false)}
+          media={media}
+          sequels={sequels}
+          onApplySync={applySync}
+          addToast={addToast}
+          initialTab={syncInitialTab}
+          onResetLibrary={handleResetLibraryConfirm}
+        />
+      )}
 
-      <TrashModal
-        isOpen={isTrashModalOpen}
-        onClose={() => setIsTrashModalOpen(false)}
-        onItemRestored={() => handleItemRestored()}
-        onSequelRestored={() => handleSequelRestored()}
-        onAllRestored={() => handleAllRestored()}
-        addToast={(type, title, desc) =>
-          addToast(type === 'warning' ? 'info' : type, title, desc)
-        }
-      />
+      {isTrashModalOpen && (
+        <TrashModal
+          isOpen={isTrashModalOpen}
+          onClose={() => setIsTrashModalOpen(false)}
+          onItemRestored={() => handleItemRestored()}
+          onSequelRestored={() => handleSequelRestored()}
+          onAllRestored={() => handleAllRestored()}
+          onTrashChanged={refreshFromStorage}
+          addToast={(type, title, desc) =>
+            addToast(type === 'warning' ? 'info' : type, title, desc)
+          }
+        />
+      )}
+
+      {isHelpModalOpen && (
+        <HelpModal
+          isOpen={isHelpModalOpen}
+          onClose={() => setIsHelpModalOpen(false)}
+        />
+      )}
+
+      {isResetModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIsResetModalOpen(false);
+          }}
+        >
+          <div
+            ref={resetModalTrapRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="reset-modal-title"
+            className="dialog-morph-surface w-full max-w-md bg-surface border border-border rounded-2xl shadow-2xl p-5 space-y-4"
+          >
+            <div className="space-y-1">
+              <h2 id="reset-modal-title" className="font-display text-xl font-extrabold uppercase tracking-tight text-text-primary">
+                Sammlung zurücksetzen?
+              </h2>
+              <p className="text-xs text-text-muted leading-relaxed">
+                Dadurch werden alle <strong className="text-text-primary tabular-nums">{media.length}</strong> lokal gespeicherten Einträge, Bewertungen und Listen unwiderruflich entfernt.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleDownloadBackupJson}
+              className="w-full px-4 py-2 rounded-full bg-background hover:bg-surfaceHover border border-border text-xs font-bold text-text-primary transition-colors"
+            >
+              Vorher JSON-Backup herunterladen
+            </button>
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
+              <button
+                type="button"
+                onClick={() => setIsResetModalOpen(false)}
+                className="px-4 py-2 rounded-full bg-surfaceHover hover:bg-border text-xs font-bold text-text-primary transition-colors"
+              >
+                Abbrechen
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  resetLibrary();
+                  setIsResetModalOpen(false);
+                }}
+                className="px-4 py-2 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition-colors"
+              >
+                Endgültig zurücksetzen
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {isBulkDeleteModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIsBulkDeleteModalOpen(false);
+          }}
+        >
+          <div
+            ref={bulkDeleteModalTrapRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="bulk-delete-modal-title"
+            className="dialog-morph-surface w-full max-w-sm bg-surface border border-border rounded-2xl shadow-2xl p-5 space-y-4"
+          >
+            <div className="space-y-1">
+              <h2 id="bulk-delete-modal-title" className="font-display text-xl font-extrabold uppercase tracking-tight text-text-primary">
+                In den Papierkorb verschieben?
+              </h2>
+              <p className="text-xs text-text-muted leading-relaxed">
+                <strong className="text-text-primary tabular-nums">{selectedIds.size}</strong> ausgewählte Einträge werden in den Papierkorb verschoben und können dort wiederhergestellt werden.
+              </p>
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
+              <button
+                type="button"
+                onClick={() => setIsBulkDeleteModalOpen(false)}
+                className="px-4 py-2 rounded-full bg-surfaceHover hover:bg-border text-xs font-bold text-text-primary transition-colors"
+              >
+                Abbrechen
+              </button>
+              <button
+                type="button"
+                onClick={confirmBulkDelete}
+                className="px-4 py-2 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition-colors"
+              >
+                Verschieben ({selectedIds.size})
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

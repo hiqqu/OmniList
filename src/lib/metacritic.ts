@@ -833,7 +833,7 @@ export function getMetacriticBadgeStyle(score: number): {
   if (score >= 75) {
     return {
       bgClass: 'bg-emerald-500/15',
-      colorClass: 'text-emerald-300',
+      colorClass: 'text-emerald-700 dark:text-emerald-300',
       borderClass: 'border-emerald-500/30',
       badgeBg: 'bg-emerald-500',
     };
@@ -841,14 +841,14 @@ export function getMetacriticBadgeStyle(score: number): {
   if (score >= 50) {
     return {
       bgClass: 'bg-amber-500/15',
-      colorClass: 'text-amber-300',
+      colorClass: 'text-amber-800 dark:text-amber-300',
       borderClass: 'border-amber-500/30',
       badgeBg: 'bg-amber-500',
     };
   }
   return {
     bgClass: 'bg-rose-500/15',
-    colorClass: 'text-rose-300',
+    colorClass: 'text-rose-700 dark:text-rose-300',
     borderClass: 'border-rose-500/30',
     badgeBg: 'bg-rose-500',
   };

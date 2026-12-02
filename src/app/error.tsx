@@ -14,10 +14,10 @@ export default function Error({
   return (
     <div className="min-h-screen bg-background flex flex-col items-center justify-center text-center p-6 text-text-primary">
       <div className="max-w-md w-full rounded-2xl bg-surface border border-border p-8 shadow-2xl">
-        <div className="w-12 h-12 rounded-2xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center mx-auto mb-4 text-rose-400">
+        <div className="w-12 h-12 rounded-2xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center mx-auto mb-4 text-rose-700 dark:text-rose-400">
           <AlertTriangle className="w-6 h-6" />
         </div>
-        <h2 className="text-xl font-bold mb-2 text-rose-400">Ein Fehler ist aufgetreten</h2>
+        <h1 className="text-xl font-bold mb-2 text-rose-700 dark:text-rose-400">Ein Fehler ist aufgetreten</h1>
         <p className="text-xs text-text-muted mb-6 break-words">
           {error.message || 'Ein unerwarteter Fehler ist aufgetreten.'}
         </p>

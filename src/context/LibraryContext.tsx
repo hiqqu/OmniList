@@ -16,6 +16,9 @@ import {
   updateMediaItem,
   deleteMediaItem,
   getStoredTrash,
+  saveStoredTrash,
+  getDeletedGameKeys,
+  saveDeletedGameKeys,
   restoreTrashItem,
   addSequelToTrash,
   dismissSequel,
@@ -31,6 +34,8 @@ import {
   isSequelDismissed,
   normalizeSequelMatchKey,
   getDismissedSequelKeys,
+  addDismissedSequelKey,
+  clearDismissedSequels,
   cleanStaleSequels,
 } from '@/lib/sequels';
 import { getKnownSeriesInfo } from '@/lib/api-adapters/tmdb';
@@ -59,7 +64,7 @@ export interface LibraryContextValue {
   dismissToast: (id: string) => void;
   refreshFromStorage: () => void;
   addMedia: (item: Omit<MediaItem, 'id' | 'createdAt' | 'updatedAt'>) => MediaItem;
-  saveEdit: (id: string, updates: Partial<MediaItem>) => MediaItem | null;
+  saveEdit: (id: string, updates: Partial<MediaItem>, options?: { silent?: boolean }) => MediaItem | null;
   deleteMedia: (id: string, options?: { silent?: boolean }) => void;
   quickIncrement: (id: string, customAmount?: number, options?: { silent?: boolean }) => MediaItem | null;
   quickDecrement: (id: string, customAmount?: number) => MediaItem | null;
@@ -164,7 +169,7 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
       let updatedItem = item;
       if (item.type === 'game') {
         const isLive = isLiveServiceGame(item);
-        if (isLive && item.status !== 'planned' && item.status !== 'in_progress') {
+        if (isLive && item.status !== 'planned' && item.status !== 'in_progress' && item.status !== 'not_interested') {
           hasBackfill = true;
           updatedItem = { ...updatedItem, status: 'in_progress' };
         }
@@ -230,8 +235,12 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setSequels(cleanedSequels);
     setIsLoaded(true);
 
+    let cancelled = false;
+    const controller = new AbortController();
+
     // Silent background auto-sync for connected game accounts
     runBackgroundAutoSync(activeMedia, (syncedMedia, summary) => {
+      if (cancelled) return;
       setMedia(syncedMedia);
       addToast('info', 'Hintergrund-Sync', summary);
     });
@@ -249,9 +258,13 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
               title: g.title,
               ...(g.external_id ? { externalId: g.external_id } : {}),
             });
-            const res = await fetch(`/api/enrich?${query.toString()}`);
+            const res = await fetch(`/api/enrich?${query.toString()}`, {
+              signal: controller.signal,
+            });
+            if (cancelled) return;
             if (res.ok) {
               const data = await res.json();
+              if (cancelled) return;
               if (data?.metacritic || data?.communityRating) {
                 const updates: Partial<MediaItem> = {};
                 if (data.metacritic) updates.metacritic = data.metacritic;
@@ -260,17 +273,22 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
                   if (data.communityRatingsCount) updates.communityRatingsCount = data.communityRatingsCount;
                 }
                 const updated = updateMediaItem(g.id, updates);
-                if (updated) {
+                if (updated && !cancelled) {
                   setMedia((prev) => prev.map((item) => (item.id === g.id ? updated : item)));
                 }
               }
             }
           } catch {
-            // ignore optional background enrichment error
+            // ignore optional background enrichment error / abort
           }
         })
       );
     }
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
   }, [addToast]);
 
   const unownedSequels = useMemo(() => {
@@ -327,7 +345,7 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
   );
 
   const saveEdit = useCallback(
-    (id: string, updates: Partial<MediaItem>): MediaItem | null => {
+    (id: string, updates: Partial<MediaItem>, options?: { silent?: boolean }): MediaItem | null => {
       const updated = updateMediaItem(id, updates);
       if (updated) {
         setMedia((prev) => prev.map((m) => (m.id === id ? updated : m)));
@@ -338,7 +356,9 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
             saveStoredCustomLists(nextLists);
           }
         }
-        addToast('success', `Änderungen gespeichert: ${updated.title}`);
+        if (!options?.silent) {
+          addToast('success', `Änderungen gespeichert: ${updated.title}`);
+        }
       }
       return updated;
     },
@@ -368,7 +388,9 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
             onClick: () => {
               const restored = restoreTrashItem(target.id);
               if (restored) {
-                setMedia(getStoredMedia());
+                const restoredList = getStoredMedia();
+                setMedia(restoredList);
+                setSequels(getStoredSequels(restoredList));
                 setTrashCount(getStoredTrash().length);
                 addToast('success', 'Wiederhergestellt', `"${restored.title}" ist wieder in der Sammlung.`);
               }
@@ -397,7 +419,19 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
         if (updated) {
           setMedia((prev) => prev.map((m) => (m.id === id ? updated : m)));
           if (!options?.silent) {
-            addToast('success', `${item.title}: +${step} Std. Spielzeit`, `${nextHours} Std. insgesamt geloggt`);
+            addToast('success', `${item.title}: +${step} Std. Spielzeit`, `${nextHours} Std. insgesamt geloggt`, {
+              label: 'Rückgängig',
+              onClick: () => {
+                const reverted = updateMediaItem(id, {
+                  progress: item.progress,
+                  gameTracker: item.gameTracker,
+                  status: item.status,
+                });
+                if (reverted) {
+                  setMedia((prev) => prev.map((m) => (m.id === id ? reverted : m)));
+                }
+              },
+            });
           }
         }
         return updated;
@@ -432,7 +466,19 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
           addToast(
             'success',
             `${item.title}: ${customAmount ? `+${step}` : defaultInc.label}`,
-            isNowCompleted ? 'Status automatisch auf "Beendet" gesetzt!' : undefined
+            isNowCompleted ? 'Status automatisch auf "Beendet" gesetzt!' : undefined,
+            {
+              label: 'Rückgängig',
+              onClick: () => {
+                const reverted = updateMediaItem(id, {
+                  progress: item.progress,
+                  status: item.status,
+                });
+                if (reverted) {
+                  setMedia((prev) => prev.map((m) => (m.id === id ? reverted : m)));
+                }
+              },
+            }
           );
         }
       }
@@ -540,7 +586,8 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const item = media.find((m) => m.id === id);
       if (!item) return null;
       const nextIsLive = !isLiveServiceGame(item);
-      const newStatus: MediaStatus = item.status === 'planned' ? 'planned' : 'in_progress';
+      const newStatus: MediaStatus =
+        item.status === 'planned' || item.status === 'not_interested' ? item.status : 'in_progress';
       const updated = updateMediaItem(id, {
         isLiveService: nextIsLive,
         status: nextIsLive ? newStatus : item.status,
@@ -652,7 +699,7 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
     (id: string, ratingValue: number): MediaItem | null => {
       const item = media.find((m) => m.id === id);
       if (!item) return null;
-      const newRating = item.rating === ratingValue ? undefined : ratingValue;
+      const newRating = ratingValue <= 0 || item.rating === ratingValue ? undefined : ratingValue;
       const updated = updateMediaItem(id, { rating: newRating });
       if (updated) {
         setMedia((prev) => prev.map((m) => (m.id === id ? updated : m)));
@@ -674,6 +721,7 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const bulkUpdateStatus = useCallback(
     (ids: string[], newStatus: MediaStatus) => {
       if (ids.length === 0) return;
+      const previous = media;
       const idSet = new Set(ids);
       const next = media.map((m) => {
         if (!idSet.has(m.id)) return m;
@@ -688,7 +736,13 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
       });
       saveStoredMedia(next);
       setMedia(next);
-      addToast('success', `${ids.length} Einträge aktualisiert`, 'Status für Auswahl geändert.');
+      addToast('success', `${ids.length} Einträge aktualisiert`, 'Status für Auswahl geändert.', {
+        label: 'Rückgängig',
+        onClick: () => {
+          saveStoredMedia(previous);
+          setMedia(previous);
+        },
+      });
     },
     [media, addToast]
   );
@@ -696,13 +750,25 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const bulkSetOwned = useCallback(
     (ids: string[], isOwned: boolean) => {
       if (ids.length === 0) return;
+      const previous = media;
       const idSet = new Set(ids);
       const next = media.map((m) =>
         idSet.has(m.id) ? { ...m, isOwned, updatedAt: new Date().toISOString() } : m
       );
       saveStoredMedia(next);
       setMedia(next);
-      addToast('success', `${ids.length} Einträge aktualisiert`, isOwned ? 'Als "Im Besitz" markiert.' : 'Besitz entfernt.');
+      addToast(
+        'success',
+        `${ids.length} Einträge aktualisiert`,
+        isOwned ? 'Als "Im Besitz" markiert.' : 'Besitz entfernt.',
+        {
+          label: 'Rückgängig',
+          onClick: () => {
+            saveStoredMedia(previous);
+            setMedia(previous);
+          },
+        }
+      );
     },
     [media, addToast]
   );
@@ -711,6 +777,8 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
     (ids: string[], listName: string) => {
       const clean = listName.trim();
       if (!clean || ids.length === 0) return;
+      const previousMedia = media;
+      const previousLists = customLists;
       const idSet = new Set(ids);
       const next = media.map((m) => {
         if (!idSet.has(m.id)) return m;
@@ -725,7 +793,15 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
         setCustomLists(nextLists);
         saveStoredCustomLists(nextLists);
       }
-      addToast('success', `Liste "${clean}"`, `${ids.length} Einträge zur Liste hinzugefügt.`);
+      addToast('success', `Liste "${clean}"`, `${ids.length} Einträge zur Liste hinzugefügt.`, {
+        label: 'Rückgängig',
+        onClick: () => {
+          saveStoredMedia(previousMedia);
+          setMedia(previousMedia);
+          setCustomLists(previousLists);
+          saveStoredCustomLists(previousLists);
+        },
+      });
     },
     [media, customLists, addToast]
   );
@@ -733,6 +809,10 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const bulkDeleteMedia = useCallback(
     (ids: string[]) => {
       if (ids.length === 0) return;
+      const previousMedia = media;
+      const previousSequels = sequels;
+      const previousTrash = getStoredTrash();
+      const previousDeletedKeys = getDeletedGameKeys();
       for (const id of ids) {
         deleteMediaItem(id);
       }
@@ -740,9 +820,20 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
       setMedia(next);
       setSequels(getStoredSequels(next));
       setTrashCount(getStoredTrash().length);
-      addToast('info', 'In den Papierkorb verschoben', `${ids.length} Einträge wurden in den Papierkorb verschoben.`);
+      addToast('info', 'In den Papierkorb verschoben', `${ids.length} Einträge wurden in den Papierkorb verschoben.`, {
+        label: 'Rückgängig',
+        onClick: () => {
+          saveStoredMedia(previousMedia);
+          setMedia(previousMedia);
+          saveStoredSequels(previousSequels, previousMedia);
+          setSequels(previousSequels);
+          saveStoredTrash(previousTrash);
+          setTrashCount(previousTrash.length);
+          saveDeletedGameKeys(previousDeletedKeys);
+        },
+      });
     },
-    [addToast]
+    [media, sequels, addToast]
   );
 
   // Custom Lists
@@ -750,7 +841,10 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
     (name: string) => {
       const clean = name.trim();
       if (!clean) return;
-      if (customLists.includes(clean)) return;
+      if (customLists.includes(clean)) {
+        addToast('info', 'Liste existiert bereits', `Die Liste "${clean}" ist bereits vorhanden.`);
+        return;
+      }
       const next = [...customLists, clean];
       setCustomLists(next);
       saveStoredCustomLists(next);
@@ -761,6 +855,8 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const deleteCustomList = useCallback(
     (name: string) => {
+      const previousLists = customLists;
+      const previousMedia = media;
       const nextLists = customLists.filter((l) => l !== name);
       setCustomLists(nextLists);
       saveStoredCustomLists(nextLists);
@@ -771,7 +867,15 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
       );
       saveStoredMedia(nextMedia);
       setMedia(nextMedia);
-      addToast('info', 'Liste entfernt', `Liste "${name}" wurde gelöscht.`);
+      addToast('info', 'Liste entfernt', `Liste "${name}" wurde gelöscht.`, {
+        label: 'Rückgängig',
+        onClick: () => {
+          setCustomLists(previousLists);
+          saveStoredCustomLists(previousLists);
+          saveStoredMedia(previousMedia);
+          setMedia(previousMedia);
+        },
+      });
     },
     [customLists, media, addToast]
   );
@@ -858,6 +962,9 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const dismissAllSequelItems = useCallback(
     (list: SequelNotification[]) => {
       if (list.length === 0) return;
+      const previousSequels = sequels;
+      const previousTrash = getStoredTrash();
+      const previousDismissed = getDismissedSequelKeys();
       for (const s of list) {
         addSequelToTrash(s);
       }
@@ -865,9 +972,26 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
       setSequels([]);
       saveStoredSequels([], media);
       setTrashCount(getStoredTrash().length);
-      addToast('info', 'In den Papierkorb verschoben', `${list.length} Fortsetzungsvorschläge wurden in den Papierkorb verschoben.`);
+      addToast(
+        'info',
+        'In den Papierkorb verschoben',
+        `${list.length} Fortsetzungsvorschläge wurden in den Papierkorb verschoben.`,
+        {
+          label: 'Rückgängig',
+          onClick: () => {
+            saveStoredTrash(previousTrash);
+            setTrashCount(previousTrash.length);
+            clearDismissedSequels();
+            if (previousDismissed.length > 0) {
+              addDismissedSequelKey(previousDismissed);
+            }
+            saveStoredSequels(previousSequels, media);
+            setSequels(previousSequels);
+          },
+        }
+      );
     },
-    [media, addToast]
+    [sequels, media, addToast]
   );
 
   const checkSequels = useCallback(async () => {
@@ -975,14 +1099,12 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
   );
 
   const resetLibrary = useCallback(() => {
-    if (window.confirm('Möchtest du wirklich alle Einträge aus deiner Mediensammlung löschen?')) {
-      const reset = resetLibraryToDefault();
-      setMedia(reset.media);
-      setSequels(reset.sequels);
-      setCustomLists([]);
-      saveStoredCustomLists([]);
-      addToast('info', 'Sammlung geleert', 'Deine Mediensammlung wurde vollständig zurückgesetzt.');
-    }
+    const reset = resetLibraryToDefault();
+    setMedia(reset.media);
+    setSequels(reset.sequels);
+    setCustomLists([]);
+    saveStoredCustomLists([]);
+    addToast('info', 'Sammlung geleert', 'Deine Mediensammlung wurde vollständig zurückgesetzt.');
   }, [addToast]);
 
   const handleItemRestored = useCallback(() => {
@@ -1003,50 +1125,96 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setTrashCount(0);
   }, []);
 
-  const value: LibraryContextValue = {
-    media,
-    sequels,
-    unownedSequels,
-    trashCount,
-    customLists,
-    isLoaded,
-    isCheckingSequels,
-    isQuickGamingSyncing,
-    toasts,
-    addToast,
-    dismissToast,
-    refreshFromStorage,
-    addMedia,
-    saveEdit,
-    deleteMedia,
-    quickIncrement,
-    quickDecrement,
-    updateStatus,
-    toggleOwned,
-    toggleLiveService,
-    toggleGameStory,
-    toggleGame100,
-    toggleGameAchievements,
-    setRating,
-    saveNotes,
-    bulkUpdateStatus,
-    bulkSetOwned,
-    bulkAssignList,
-    bulkDeleteMedia,
-    createCustomList,
-    deleteCustomList,
-    toggleItemCustomList,
-    acceptSequelItem,
-    dismissSequelItem,
-    dismissAllSequelItems,
-    checkSequels,
-    quickGamingSync,
-    applySync,
-    resetLibrary,
-    handleItemRestored,
-    handleSequelRestored,
-    handleAllRestored,
-  };
+  const value = useMemo<LibraryContextValue>(
+    () => ({
+      media,
+      sequels,
+      unownedSequels,
+      trashCount,
+      customLists,
+      isLoaded,
+      isCheckingSequels,
+      isQuickGamingSyncing,
+      toasts,
+      addToast,
+      dismissToast,
+      refreshFromStorage,
+      addMedia,
+      saveEdit,
+      deleteMedia,
+      quickIncrement,
+      quickDecrement,
+      updateStatus,
+      toggleOwned,
+      toggleLiveService,
+      toggleGameStory,
+      toggleGame100,
+      toggleGameAchievements,
+      setRating,
+      saveNotes,
+      bulkUpdateStatus,
+      bulkSetOwned,
+      bulkAssignList,
+      bulkDeleteMedia,
+      createCustomList,
+      deleteCustomList,
+      toggleItemCustomList,
+      acceptSequelItem,
+      dismissSequelItem,
+      dismissAllSequelItems,
+      checkSequels,
+      quickGamingSync,
+      applySync,
+      resetLibrary,
+      handleItemRestored,
+      handleSequelRestored,
+      handleAllRestored,
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [
+      media,
+      sequels,
+      unownedSequels,
+      trashCount,
+      customLists,
+      isLoaded,
+      isCheckingSequels,
+      isQuickGamingSyncing,
+      addToast,
+      dismissToast,
+      refreshFromStorage,
+      addMedia,
+      saveEdit,
+      deleteMedia,
+      quickIncrement,
+      quickDecrement,
+      updateStatus,
+      toggleOwned,
+      toggleLiveService,
+      toggleGameStory,
+      toggleGame100,
+      toggleGameAchievements,
+      setRating,
+      saveNotes,
+      bulkUpdateStatus,
+      bulkSetOwned,
+      bulkAssignList,
+      bulkDeleteMedia,
+      createCustomList,
+      deleteCustomList,
+      toggleItemCustomList,
+      acceptSequelItem,
+      dismissSequelItem,
+      dismissAllSequelItems,
+      checkSequels,
+      quickGamingSync,
+      applySync,
+      resetLibrary,
+      handleItemRestored,
+      handleSequelRestored,
+      handleAllRestored,
+    ]
+  );
 
   return (
     <LibraryContext.Provider value={value}>

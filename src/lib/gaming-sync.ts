@@ -1,5 +1,5 @@
 import { MediaItem, SequelNotification } from '@/types/media';
-import { isGameDeleted, saveStoredMedia, saveStoredSequels } from './storage';
+import { isGameDeleted, saveStoredMedia, saveStoredSequels, safeGetItem } from './storage';
 import { getMediaMetacriticScore } from './metacritic';
 import { getKnownGamePresets } from './game-presets';
 import { isSequelInLibrary, isSequelDismissed } from './sequels';
@@ -12,10 +12,10 @@ export const STORAGE_GOG_TOKEN_KEY = 'omnilist_gog_token_v1';
 
 export function hasConnectedGamingAccounts(): boolean {
   if (typeof window === 'undefined') return false;
-  const steam = localStorage.getItem(STORAGE_STEAM_INPUT_KEY)?.trim();
-  const psn = localStorage.getItem(STORAGE_PSN_NPSSO_KEY)?.trim();
-  const gogUser = localStorage.getItem(STORAGE_GOG_USER_KEY)?.trim();
-  const gogToken = localStorage.getItem(STORAGE_GOG_TOKEN_KEY)?.trim();
+  const steam = safeGetItem(STORAGE_STEAM_INPUT_KEY)?.trim();
+  const psn = safeGetItem(STORAGE_PSN_NPSSO_KEY)?.trim();
+  const gogUser = safeGetItem(STORAGE_GOG_USER_KEY)?.trim();
+  const gogToken = safeGetItem(STORAGE_GOG_TOKEN_KEY)?.trim();
   return Boolean(steam || psn || (gogUser && gogToken));
 }
 
@@ -606,11 +606,11 @@ export async function runQuickGamingSync(
     };
   }
 
-  const steamInput = localStorage.getItem(STORAGE_STEAM_INPUT_KEY)?.trim();
-  const steamOnlyPlayed = localStorage.getItem(STORAGE_STEAM_ONLY_PLAYED_KEY) === 'true';
-  const psnNpsso = localStorage.getItem(STORAGE_PSN_NPSSO_KEY)?.trim();
-  const gogUsername = localStorage.getItem(STORAGE_GOG_USER_KEY)?.trim();
-  const gogToken = localStorage.getItem(STORAGE_GOG_TOKEN_KEY)?.trim();
+  const steamInput = safeGetItem(STORAGE_STEAM_INPUT_KEY)?.trim();
+  const steamOnlyPlayed = safeGetItem(STORAGE_STEAM_ONLY_PLAYED_KEY) === 'true';
+  const psnNpsso = safeGetItem(STORAGE_PSN_NPSSO_KEY)?.trim();
+  const gogUsername = safeGetItem(STORAGE_GOG_USER_KEY)?.trim();
+  const gogToken = safeGetItem(STORAGE_GOG_TOKEN_KEY)?.trim();
 
   if (!steamInput && !psnNpsso && !gogToken) {
     return {

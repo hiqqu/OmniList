@@ -4,52 +4,62 @@
 
 :root {
   color-scheme: light;
-  --bg-canvas: #f3f3f3;
-  --bg-surface: #ffffff;
-  --bg-surface-hover: #e7e7e7;
-  --border-subtle: #d4d4d4;
-  --text-primary: #000000;
-  --text-muted: #595959;
-  --color-primary: #000000;
-  --color-primary-hover: #1a1a1a;
+  --bg-canvas: 243 243 243;
+  --bg-surface: 255 255 255;
+  --bg-surface-hover: 231 231 231;
+  --border-subtle: 212 212 212;
+  --text-primary: 0 0 0;
+  --text-muted: 89 89 89;
+  --color-primary: 0 0 0;
+  --color-primary-hover: 26 26 26;
   --color-primary-glow: rgba(0, 0, 0, 0.12);
-  --color-primary-foreground: #ffffff;
-  --color-accent: #c8e636;
-  --color-accent-foreground: #000000;
+  --color-primary-foreground: 255 255 255;
+  --color-accent: 200 230 54;
+  --color-accent-foreground: 0 0 0;
 }
 
 html.dark {
   color-scheme: dark;
-  --bg-canvas: #0a0a0a;
-  --bg-surface: #141414;
-  --bg-surface-hover: #1f1f1f;
-  --border-subtle: #2a2a2a;
-  --text-primary: #f3f3f3;
-  --text-muted: #a3a3a3;
-  --color-primary: #f3f3f3;
-  --color-primary-hover: #ffffff;
+  --bg-canvas: 10 10 10;
+  --bg-surface: 20 20 20;
+  --bg-surface-hover: 31 31 31;
+  --border-subtle: 42 42 42;
+  --text-primary: 243 243 243;
+  --text-muted: 163 163 163;
+  --color-primary: 243 243 243;
+  --color-primary-hover: 255 255 255;
   --color-primary-glow: rgba(243, 243, 243, 0.14);
-  --color-primary-foreground: #0a0a0a;
-  --color-accent: #c8e636;
-  --color-accent-foreground: #0a0a0a;
+  --color-primary-foreground: 10 10 10;
+  --color-accent: 200 230 54;
+  --color-accent-foreground: 10 10 10;
 }
 
 body {
-  background-color: var(--bg-canvas);
-  color: var(--text-primary);
+  background-color: rgb(var(--bg-canvas));
+  color: rgb(var(--text-primary));
+  caret-color: rgb(var(--color-primary));
   font-family: "SuisseIntl", "IBM Plex Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
-h1, h2, h3, .font-display-dayos {
+a {
+  text-underline-offset: 0.2em;
+}
+
+:focus-visible {
+  outline: 2px solid rgb(var(--color-primary));
+  outline-offset: 2px;
+}
+
+.font-display, .font-display-dayos {
   font-family: "SuisseIntlCond", "Barlow Condensed", "Arial Narrow", sans-serif;
   letter-spacing: -0.02em;
   text-transform: uppercase;
 }
 
 ::selection {
-  background-color: var(--color-primary);
-  color: var(--color-primary-foreground);
+  background-color: rgb(var(--color-primary));
+  color: rgb(var(--color-primary-foreground));
 }
 
 /* Tabular numbers utility for stats, runtime, counters */
@@ -64,16 +74,16 @@ h1, h2, h3, .font-display-dayos {
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--bg-canvas);
+  background: rgb(var(--bg-canvas));
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--border-subtle);
+  background: rgb(var(--border-subtle));
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--color-primary);
+  background: rgb(var(--text-muted));
 }
 
 @keyframes fadeIn {
@@ -121,6 +131,55 @@ h1, h2, h3, .font-display-dayos {
   animation: slideRight 0.25s ease-out forwards;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .animate-fadeIn,
+  .animate-slideUp,
+  .animate-slideRight,
+  .animate-ping,
+  .animate-pulse,
+  .animate-spin {
+    animation: none !important;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+
+  .dialog-morph-surface {
+    transition: none !important;
+  }
+}
+
+/* Cinematic View Transitions */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 220ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+::view-transition-group(*) {
+  animation-duration: 340ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* @starting-style Dialog-Morph */
+.dialog-morph-surface {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition:
+    opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@starting-style {
+  .dialog-morph-surface {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+}
+
 /* Hide scrollbar for clean horizontal tab rows on mobile */
 .scrollbar-none::-webkit-scrollbar {
   display: none;
@@ -128,6 +187,12 @@ h1, h2, h3, .font-display-dayos {
 .scrollbar-none {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+/* Off-screen grid card optimization */
+.media-card-contain {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 360px;
 }
 
 /* Safe area support for mobile devices */

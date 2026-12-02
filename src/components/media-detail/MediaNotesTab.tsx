@@ -153,12 +153,12 @@ export const MediaNotesTab: React.FC<MediaNotesTabProps> = ({
             <div
               className={cn(
                 'p-5 rounded-2xl border transition-all space-y-3',
-                isGameStoryDone ? 'bg-purple-950/20 border-purple-500/40' : 'bg-surface border-border'
+                isGameStoryDone ? 'bg-purple-500/10 dark:bg-purple-950/20 border-purple-500/40' : 'bg-surface border-border'
               )}
             >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-text-muted uppercase tracking-wider">Hauptstory</span>
-                <span className="text-xs font-bold text-purple-300">{isGameStoryDone ? 'Beendet ✓' : 'Offen'}</span>
+                <span className="text-xs font-bold text-purple-800 dark:text-purple-300">{isGameStoryDone ? 'Beendet ✓' : 'Offen'}</span>
               </div>
               <button
                 type="button"
@@ -166,7 +166,7 @@ export const MediaNotesTab: React.FC<MediaNotesTabProps> = ({
                 className={cn(
                   'w-full py-2.5 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-2',
                   isGameStoryDone
-                    ? 'bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border border-purple-500/40'
+                    ? 'bg-purple-500/20 hover:bg-purple-500/30 text-purple-800 dark:text-purple-300 border border-purple-500/40'
                     : 'bg-purple-600 hover:bg-purple-500 text-white'
                 )}
               >
@@ -178,12 +178,12 @@ export const MediaNotesTab: React.FC<MediaNotesTabProps> = ({
             <div
               className={cn(
                 'p-5 rounded-2xl border transition-all space-y-3',
-                isGame100Done ? 'bg-amber-950/20 border-amber-500/40' : 'bg-surface border-border'
+                isGame100Done ? 'bg-amber-500/10 dark:bg-amber-950/20 border-amber-500/40' : 'bg-surface border-border'
               )}
             >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-text-muted uppercase tracking-wider">100% Meisterung</span>
-                <span className="text-xs font-bold text-amber-300">{isGame100Done ? 'Meister ✓' : 'Offen'}</span>
+                <span className="text-xs font-bold text-amber-800 dark:text-amber-300">{isGame100Done ? 'Meister ✓' : 'Offen'}</span>
               </div>
               <button
                 type="button"
@@ -191,8 +191,8 @@ export const MediaNotesTab: React.FC<MediaNotesTabProps> = ({
                 className={cn(
                   'w-full py-2.5 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-2',
                   isGame100Done
-                    ? 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40'
-                    : 'bg-amber-500 hover:bg-amber-400 text-zinc-950 font-extrabold'
+                    ? 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-800 dark:text-amber-300 border border-amber-500/40'
+                    : 'bg-amber-600 hover:bg-amber-500 text-white font-extrabold'
                 )}
               >
                 <Trophy className="w-4 h-4" />
@@ -203,10 +203,10 @@ export const MediaNotesTab: React.FC<MediaNotesTabProps> = ({
 
           <div className="p-5 rounded-2xl bg-surface border border-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h4 className="text-sm font-bold text-text-primary flex items-center gap-2">
-                <Trophy className="w-4 h-4 text-amber-400" />
+              <h3 className="text-sm font-bold text-text-primary flex items-center gap-2">
+                <Trophy className="w-4 h-4 text-amber-700 dark:text-amber-400" />
                 <span>{isPsn ? 'PlayStation Trophäen' : 'Erfolge & Trophäen'}</span>
-              </h4>
+              </h3>
               {achievements && achievements.total > 0 && (
                 <p className="text-xs text-text-muted mt-1 tabular-nums">
                   {achievements.current} von {achievements.total} ({Math.round((achievements.current / achievements.total) * 100)}%)
@@ -248,7 +248,7 @@ export const MediaNotesTab: React.FC<MediaNotesTabProps> = ({
               disabled={isCompleted}
               className={cn(
                 'flex items-center gap-1.5 px-4 py-2 rounded-full font-bold text-xs transition-all',
-                isCompleted ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-rose-500 hover:bg-rose-400 text-white'
+                isCompleted ? 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-500/30' : 'bg-rose-600 hover:bg-rose-500 text-white'
               )}
             >
               {isCompleted ? 'Film vollständig gesehen' : '+15 Minuten weiterschauen'}
@@ -276,12 +276,14 @@ export const MediaNotesTab: React.FC<MediaNotesTabProps> = ({
               {getProgressUnitLabel(item.type, item.progress.unit)}
             </span>
           </div>
-          <div className="w-full h-2.5 bg-background rounded-full overflow-hidden">
-            <div
-              className={cn('h-full rounded-full transition-all', isCompleted ? 'bg-emerald-400' : typeProgressBar[item.type])}
-              style={{ width: `${totalProgress > 0 ? percentage : Math.min(100, currentProgress * 5)}%` }}
-            />
-          </div>
+          {totalProgress > 0 && (
+            <div className="w-full h-2.5 bg-background rounded-full overflow-hidden">
+              <div
+                className={cn('h-full rounded-full transition-all', isCompleted ? 'bg-emerald-400' : typeProgressBar[item.type])}
+                style={{ width: `${percentage}%` }}
+              />
+            </div>
+          )}
           <div className="inline-flex items-center bg-background border border-border rounded-full p-1 shadow-md">
             <button
               type="button"
@@ -326,19 +328,35 @@ export const MediaNotesTab: React.FC<MediaNotesTabProps> = ({
       {/* Personal Rating */}
       <div className="p-6 rounded-2xl bg-surface border border-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h3 className="text-base font-bold text-text-primary flex items-center gap-2">
-            <Star className="w-4 h-4 text-amber-400 fill-amber-400" />
+          <h2 className="text-base font-bold text-text-primary flex items-center gap-2">
+            <Star className="w-4 h-4 text-amber-600 fill-amber-500 dark:text-amber-400 dark:fill-amber-400" />
             <span>Deine persönliche Wertung</span>
-          </h3>
+          </h2>
           <p className="text-xs text-text-muted mt-0.5">Vergib 1 bis 5 Sterne.</p>
         </div>
-        <div className="flex items-center gap-1.5">
+        <div
+          role="radiogroup"
+          aria-label="Deine persönliche Wertung"
+          onKeyDown={(e) => {
+            if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+            const stars = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]'));
+            const idx = stars.indexOf(document.activeElement as HTMLButtonElement);
+            if (idx < 0 || stars.length === 0) return;
+            e.preventDefault();
+            stars[(idx + (e.key === 'ArrowRight' ? 1 : stars.length - 1)) % stars.length]?.focus();
+          }}
+          className="flex items-center gap-1.5"
+        >
           {[1, 2, 3, 4, 5].map((starVal) => {
             const filled = hoverRating !== null ? hoverRating >= starVal : (item.rating || 0) >= starVal;
             return (
               <button
                 key={starVal}
                 type="button"
+                role="radio"
+                tabIndex={(item.rating ? item.rating === starVal : starVal === 1) ? 0 : -1}
+                aria-checked={item.rating === starVal}
+                aria-label={`${starVal} von 5 Sternen`}
                 onClick={() => onSetRating(item.rating === starVal ? 0 : starVal)}
                 onMouseEnter={() => onHoverRating(starVal)}
                 onMouseLeave={() => onHoverRating(null)}
@@ -348,7 +366,7 @@ export const MediaNotesTab: React.FC<MediaNotesTabProps> = ({
                 <Star
                   className={cn(
                     'w-6 h-6 transition-colors',
-                    filled ? 'fill-amber-400 text-amber-400' : 'text-zinc-600 hover:text-text-muted'
+                    filled ? 'fill-amber-500 text-amber-600 dark:fill-amber-400 dark:text-amber-400' : 'text-text-muted/50 hover:text-text-muted'
                   )}
                 />
               </button>
@@ -359,46 +377,49 @@ export const MediaNotesTab: React.FC<MediaNotesTabProps> = ({
 
       {/* Diary Dates & Custom Lists */}
       <div className="p-6 rounded-2xl bg-surface border border-border space-y-4">
-        <h3 className="text-base font-bold text-text-primary flex items-center gap-2">
-          <Calendar className="w-4 h-4 text-sky-400" />
+        <h2 className="text-base font-bold text-text-primary flex items-center gap-2">
+          <Calendar className="w-4 h-4 text-sky-700 dark:text-sky-400" />
           <span>Tagebuch &amp; Listen</span>
-        </h3>
+        </h2>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label className="text-xs text-text-muted block mb-1">Gestartet am</label>
+            <label htmlFor="notes-started-at" className="text-xs text-text-muted block mb-1">Gestartet am</label>
             <input
+              id="notes-started-at"
               type="date"
               value={item.startedAt ? item.startedAt.slice(0, 10) : ''}
               onChange={(e) => onUpdateDiary({ startedAt: e.target.value || undefined })}
-              className="w-full bg-background border border-border focus:border-sky-500 rounded-xl px-3 py-2 text-xs text-text-primary focus:outline-none"
+              className="w-full bg-background border border-border focus:border-primary rounded-xl px-3 py-2 text-xs text-text-primary focus-visible:outline-none"
             />
           </div>
           <div>
-            <label className="text-xs text-text-muted block mb-1">Beendet am</label>
+            <label htmlFor="notes-finished-at" className="text-xs text-text-muted block mb-1">Beendet am</label>
             <input
+              id="notes-finished-at"
               type="date"
               value={item.finishedAt ? item.finishedAt.slice(0, 10) : ''}
               onChange={(e) => onUpdateDiary({ finishedAt: e.target.value || undefined })}
-              className="w-full bg-background border border-border focus:border-emerald-500 rounded-xl px-3 py-2 text-xs text-text-primary focus:outline-none"
+              className="w-full bg-background border border-border focus:border-primary rounded-xl px-3 py-2 text-xs text-text-primary focus-visible:outline-none"
             />
           </div>
           <div>
-            <label className="text-xs text-text-muted block mb-1">Wiederholungen</label>
+            <label htmlFor="notes-rewatch-count" className="text-xs text-text-muted block mb-1">Wiederholungen</label>
             <input
+              id="notes-rewatch-count"
               type="number"
               min="0"
               value={item.rewatchCount || 0}
               onChange={(e) =>
                 onUpdateDiary({ rewatchCount: Math.max(0, parseInt(e.target.value, 10) || 0) || undefined })
               }
-              className="w-full bg-background border border-border focus:border-zinc-500 rounded-xl px-3 py-2 text-xs text-text-primary focus:outline-none"
+              className="w-full bg-background border border-border focus:border-primary rounded-xl px-3 py-2 text-xs text-text-primary focus-visible:outline-none"
             />
           </div>
         </div>
 
         <div className="pt-3 border-t border-border space-y-2">
           <span className="text-xs font-bold text-text-primary flex items-center gap-1.5">
-            <ListChecks className="w-3.5 h-3.5 text-sky-400" />
+            <ListChecks className="w-3.5 h-3.5 text-text-primary" />
             <span>Eigene Listen</span>
           </span>
           <div className="flex flex-wrap gap-1.5">
@@ -408,11 +429,12 @@ export const MediaNotesTab: React.FC<MediaNotesTabProps> = ({
                 <button
                   key={listName}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => onToggleCustomList(listName)}
                   className={cn(
                     'px-3 py-1 rounded-full text-xs font-semibold border transition-colors',
                     active
-                      ? 'bg-sky-500/20 text-sky-300 border-sky-500/40'
+                      ? 'bg-accent/40 text-text-primary border-primary'
                       : 'bg-background text-text-muted border-border hover:text-text-primary'
                   )}
                 >
@@ -435,14 +457,15 @@ export const MediaNotesTab: React.FC<MediaNotesTabProps> = ({
           >
             <input
               type="text"
+              aria-label="Neue Liste anlegen"
               value={newListName}
               onChange={(e) => setNewListName(e.target.value)}
               placeholder="Neue Liste anlegen..."
-              className="flex-1 bg-background border border-border focus:border-sky-500 rounded-xl px-3 py-1.5 text-xs text-text-primary focus:outline-none"
+              className="flex-1 bg-background border border-border focus:border-primary rounded-xl px-3 py-1.5 text-xs text-text-primary focus-visible:outline-none"
             />
             <button
               type="submit"
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold"
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-bold"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Hinzufügen</span>
@@ -454,23 +477,26 @@ export const MediaNotesTab: React.FC<MediaNotesTabProps> = ({
       {/* Personal Notes */}
       <div className="p-6 rounded-2xl bg-surface border border-border space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="text-base font-bold text-text-primary">Persönliche Notizen &amp; Review</h3>
+          <label htmlFor="notes-textarea" className="text-base font-bold text-text-primary">
+            Persönliche Notizen &amp; Review
+          </label>
           {notesSavedFeedback && (
-            <span className="text-xs font-semibold text-emerald-400 animate-fadeIn">Gespeichert ✓</span>
+            <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 animate-fadeIn">Gespeichert ✓</span>
           )}
         </div>
         <textarea
+          id="notes-textarea"
           rows={5}
           value={personalNotes}
           onChange={(e) => onNotesChange(e.target.value)}
           placeholder="Eigene Gedanken, Zitate, Tipps oder Fazit..."
-          className="w-full bg-background border border-border focus:border-zinc-500 rounded-xl p-3.5 text-sm text-text-primary focus:outline-none resize-y"
+          className="w-full bg-background border border-border focus:border-primary rounded-xl p-3.5 text-sm text-text-primary focus-visible:outline-none resize-y"
         />
         <div className="flex justify-end">
           <button
             type="button"
             onClick={onSaveNotes}
-            className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-zinc-100 hover:bg-white text-zinc-950 font-bold text-xs shadow transition-all active:scale-95"
+            className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground font-bold text-xs shadow-sm transition-all active:scale-95"
           >
             <Save className="w-3.5 h-3.5" />
             <span>Notizen speichern</span>

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import { safeGetItem, safeSetItem } from '@/lib/storage';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 export type ResolvedTheme = 'light' | 'dark';
@@ -41,7 +42,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>('light');
 
   useEffect(() => {
-    const saved = localStorage.getItem(STORAGE_KEY) as ThemeMode | null;
+    const saved = safeGetItem(STORAGE_KEY) as ThemeMode | null;
     const initialMode: ThemeMode =
       saved === 'light' || saved === 'dark' || saved === 'system' ? saved : 'light';
     setModeState(initialMode);
@@ -65,7 +66,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   const setMode = useCallback((nextMode: ThemeMode) => {
     setModeState(nextMode);
-    localStorage.setItem(STORAGE_KEY, nextMode);
+    safeSetItem(STORAGE_KEY, nextMode);
     const resolved = nextMode === 'system' ? getSystemTheme() : nextMode;
     setResolvedTheme(resolved);
     applyThemeToDom(resolved);

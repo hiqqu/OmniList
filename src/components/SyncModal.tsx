@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { MediaItem, SequelNotification } from '@/types/media';
 import { cn } from '@/lib/utils';
+import { useFocusTrap } from '@/lib/use-focus-trap';
 import { CloudSyncTab } from './sync/CloudSyncTab';
 import { GamingSyncTab } from './sync/GamingSyncTab';
 import { BackupImportTab } from './sync/BackupImportTab';
@@ -25,6 +26,7 @@ interface SyncModalProps {
   addToast: (type: 'success' | 'error' | 'info', title: string, message?: string) => void;
   initialTab?: 'cloud' | 'gaming' | 'file';
   initialGamingSubTab?: 'steam' | 'psn' | 'gog';
+  onResetLibrary?: () => void;
 }
 
 export const SyncModal: React.FC<SyncModalProps> = ({
@@ -36,9 +38,11 @@ export const SyncModal: React.FC<SyncModalProps> = ({
   addToast,
   initialTab,
   initialGamingSubTab,
+  onResetLibrary,
 }) => {
   const [activeTab, setActiveTab] = useState<'cloud' | 'gaming' | 'file'>('cloud');
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error' | 'info'; message: string } | null>(null);
+  const dialogTrapRef = useFocusTrap<HTMLDivElement>(isOpen);
 
   useEffect(() => {
     if (isOpen) {
@@ -66,21 +70,23 @@ export const SyncModal: React.FC<SyncModalProps> = ({
       }}
     >
       <div
+        ref={dialogTrapRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="sync-modal-title"
-        className="w-full max-w-xl bg-surface border border-border rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]"
+        className="dialog-morph-surface w-full max-w-xl bg-surface border border-border rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]"
       >
         {/* Header */}
         <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-border flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-full bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+            <div className="w-8 h-8 rounded-full bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-700 dark:text-emerald-400 shrink-0">
               <Cloud className="w-4 h-4" />
             </div>
             <div>
-              <h3 id="sync-modal-title" className="font-bold text-text-primary text-sm sm:text-base">
+              <h2 id="sync-modal-title" className="font-bold text-text-primary text-sm sm:text-base">
                 Geräte-Sync &amp; Import
-              </h3>
+              </h2>
               <p className="text-[10px] sm:text-[11px] text-text-muted">
                 Cloud-Backup, Spiele-Accounts (Steam, PSN, GOG) &amp; CSV/JSON-Import
               </p>
@@ -90,22 +96,42 @@ export const SyncModal: React.FC<SyncModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Dialog schließen"
-            className="w-7 h-7 rounded-full bg-surfaceHover hover:bg-border text-text-muted hover:text-text-primary flex items-center justify-center transition-colors shrink-0"
+            className="w-9 h-9 rounded-full bg-surfaceHover hover:bg-border text-text-muted hover:text-text-primary flex items-center justify-center transition-colors shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Tab Switcher */}
-        <div className="flex border-b border-border bg-background/40 px-3 sm:px-4 pt-2 gap-2 overflow-x-auto scrollbar-none shrink-0">
+        <div
+          role="tablist"
+          aria-label="Sync-Bereiche"
+          onKeyDown={(e) => {
+            const tabs: ('cloud' | 'gaming' | 'file')[] = ['cloud', 'gaming', 'file'];
+            const idx = tabs.indexOf(activeTab);
+            if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+              e.preventDefault();
+              const nextTab = tabs[(idx + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+              setActiveTab(nextTab);
+              setFeedback(null);
+              requestAnimationFrame(() => document.getElementById(`sync-tab-${nextTab}`)?.focus());
+            }
+          }}
+          className="flex border-b border-border bg-background/40 px-3 sm:px-4 py-2 gap-2 overflow-x-auto scrollbar-none shrink-0"
+        >
           <button
+            id="sync-tab-cloud"
             type="button"
+            role="tab"
+            tabIndex={activeTab === 'cloud' ? 0 : -1}
+            aria-selected={activeTab === 'cloud'}
+            aria-controls="sync-panel-content"
             onClick={() => { setActiveTab('cloud'); setFeedback(null); }}
             className={cn(
-              'flex items-center gap-2 px-3.5 py-2 text-xs font-bold rounded-t-xl transition-all border-b-2 whitespace-nowrap',
+              'flex items-center gap-2 px-3.5 py-1.5 text-xs font-bold rounded-full border transition-all whitespace-nowrap',
               activeTab === 'cloud'
-                ? 'border-emerald-500 text-emerald-300 bg-surface'
-                : 'border-transparent text-text-muted hover:text-text-primary'
+                ? 'border-emerald-600 bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 shadow-sm'
+                : 'border-border bg-surface text-text-muted hover:text-text-primary'
             )}
           >
             <Cloud className="w-3.5 h-3.5" />
@@ -113,48 +139,65 @@ export const SyncModal: React.FC<SyncModalProps> = ({
           </button>
 
           <button
+            id="sync-tab-gaming"
             type="button"
+            role="tab"
+            tabIndex={activeTab === 'gaming' ? 0 : -1}
+            aria-selected={activeTab === 'gaming'}
+            aria-controls="sync-panel-content"
             onClick={() => { setActiveTab('gaming'); setFeedback(null); }}
             className={cn(
-              'flex items-center gap-2 px-3.5 py-2 text-xs font-bold rounded-t-xl transition-all border-b-2 whitespace-nowrap',
+              'flex items-center gap-2 px-3.5 py-1.5 text-xs font-bold rounded-full border transition-all whitespace-nowrap',
               activeTab === 'gaming'
-                ? 'border-blue-500 text-blue-300 bg-surface'
-                : 'border-transparent text-text-muted hover:text-text-primary'
+                ? 'border-blue-600 bg-blue-500/15 text-blue-800 dark:text-blue-300 shadow-sm'
+                : 'border-border bg-surface text-text-muted hover:text-text-primary'
             )}
           >
-            <Gamepad2 className="w-3.5 h-3.5 text-blue-400" />
+            <Gamepad2 className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400" />
             <span>Gaming-Accounts</span>
           </button>
 
           <button
+            id="sync-tab-file"
             type="button"
+            role="tab"
+            tabIndex={activeTab === 'file' ? 0 : -1}
+            aria-selected={activeTab === 'file'}
+            aria-controls="sync-panel-content"
             onClick={() => { setActiveTab('file'); setFeedback(null); }}
             className={cn(
-              'flex items-center gap-2 px-3.5 py-2 text-xs font-bold rounded-t-xl transition-all border-b-2 whitespace-nowrap',
+              'flex items-center gap-2 px-3.5 py-1.5 text-xs font-bold rounded-full border transition-all whitespace-nowrap',
               activeTab === 'file'
-                ? 'border-sky-500 text-sky-300 bg-surface'
-                : 'border-transparent text-text-muted hover:text-text-primary'
+                ? 'border-sky-600 bg-sky-500/15 text-sky-800 dark:text-sky-300 shadow-sm'
+                : 'border-border bg-surface text-text-muted hover:text-text-primary'
             )}
           >
-            <HardDrive className="w-3.5 h-3.5 text-sky-400" />
+            <HardDrive className="w-3.5 h-3.5 text-sky-700 dark:text-sky-400" />
             <span>Backup &amp; Import</span>
           </button>
         </div>
 
         {/* Body Content */}
-        <div className="p-4 sm:p-5 space-y-4 overflow-y-auto flex-1">
+        <div
+          id="sync-panel-content"
+          role="tabpanel"
+          aria-labelledby={`sync-tab-${activeTab}`}
+          className="p-4 sm:p-5 space-y-4 overflow-y-auto flex-1"
+        >
           {feedback && (
             <div
+              role={feedback.type === 'error' ? 'alert' : 'status'}
+              aria-live="polite"
               className={cn(
                 'p-3.5 rounded-2xl text-xs flex items-start gap-2.5 leading-relaxed animate-fadeIn border',
-                feedback.type === 'success' && 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
-                feedback.type === 'error' && 'bg-rose-500/15 text-rose-300 border-rose-500/30',
-                feedback.type === 'info' && 'bg-sky-500/15 text-sky-300 border-sky-500/30'
+                feedback.type === 'success' && 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/30',
+                feedback.type === 'error' && 'bg-rose-500/15 text-rose-800 dark:text-rose-300 border-rose-500/30',
+                feedback.type === 'info' && 'bg-sky-500/15 text-sky-800 dark:text-sky-300 border-sky-500/30'
               )}
             >
-              {feedback.type === 'success' && <CheckCircle2 className="w-4 h-4 flex-shrink-0 mt-0.5 text-emerald-400" />}
-              {feedback.type === 'error' && <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5 text-rose-400" />}
-              {feedback.type === 'info' && <Info className="w-4 h-4 flex-shrink-0 mt-0.5 text-sky-400" />}
+              {feedback.type === 'success' && <CheckCircle2 className="w-4 h-4 flex-shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-400" />}
+              {feedback.type === 'error' && <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5 text-rose-600 dark:text-rose-400" />}
+              {feedback.type === 'info' && <Info className="w-4 h-4 flex-shrink-0 mt-0.5 text-sky-600 dark:text-sky-400" />}
               <div>{feedback.message}</div>
             </div>
           )}
@@ -181,13 +224,40 @@ export const SyncModal: React.FC<SyncModalProps> = ({
           )}
 
           {activeTab === 'file' && (
-            <BackupImportTab
-              media={media}
-              sequels={sequels}
-              onApplySync={onApplySync}
-              setFeedback={setFeedback}
-              addToast={addToast}
-            />
+            <>
+              <BackupImportTab
+                media={media}
+                sequels={sequels}
+                onApplySync={onApplySync}
+                setFeedback={setFeedback}
+                addToast={addToast}
+              />
+
+              {onResetLibrary && (
+                <div className="mt-4 pt-4 border-t border-border">
+                  <div className="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <h3 className="text-xs font-bold text-rose-800 dark:text-rose-200">
+                        Gefahrenbereich: Sammlung zurücksetzen
+                      </h3>
+                      <p className="text-[11px] text-text-muted mt-0.5">
+                        Löscht alle lokal gespeicherten Einträge und Listen (mit vorheriger Backup-Option).
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        onResetLibrary();
+                      }}
+                      className="px-3.5 py-1.5 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition-colors shrink-0"
+                    >
+                      Zurücksetzen
+                    </button>
+                  </div>
+                </div>
+              )}
+            </>
           )}
         </div>
       </div>

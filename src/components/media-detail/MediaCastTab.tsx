@@ -12,11 +12,11 @@ interface MediaCastTabProps {
 }
 
 const AVATAR_TONES = [
-  'bg-rose-500/15 text-rose-300 border-rose-500/30',
-  'bg-amber-500/15 text-amber-300 border-amber-500/30',
-  'bg-sky-500/15 text-sky-300 border-sky-500/30',
-  'bg-purple-500/15 text-purple-300 border-purple-500/30',
-  'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+  'bg-rose-500/15 text-rose-800 dark:text-rose-300 border-rose-500/30',
+  'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30',
+  'bg-sky-500/15 text-sky-800 dark:text-sky-300 border-sky-500/30',
+  'bg-purple-500/15 text-purple-800 dark:text-purple-300 border-purple-500/30',
+  'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/30',
 ];
 
 function extractInitials(name: string): string {
@@ -34,7 +34,7 @@ export const MediaCastTab: React.FC<MediaCastTabProps> = ({ item, details }) => 
   return (
     <div className="space-y-6">
       <div>
-        <h3 className="text-lg font-bold text-text-primary">
+        <h2 className="text-lg font-bold text-text-primary">
           {item.type === 'anime'
             ? 'Charaktere & Synchronsprecher (Seiyuu)'
             : item.type === 'book'
@@ -42,7 +42,7 @@ export const MediaCastTab: React.FC<MediaCastTabProps> = ({ item, details }) => 
             : item.type === 'game'
             ? 'Besetzung, Sprecher & Game Director'
             : 'Schauspieler & Rollenbesetzung'}
-        </h3>
+        </h2>
         <p className="text-xs text-text-muted mt-0.5">
           {item.type === 'book'
             ? 'Schriftsteller, Verfasser und Übersetzung'
@@ -56,7 +56,7 @@ export const MediaCastTab: React.FC<MediaCastTabProps> = ({ item, details }) => 
 
       {details.cast.length === 0 ? (
         <div className="p-8 rounded-2xl bg-surface border border-border text-center space-y-2">
-          <Users className="w-8 h-8 text-zinc-600 mx-auto" />
+          <Users className="w-8 h-8 text-text-muted mx-auto" />
           <p className="text-sm font-semibold text-text-primary">
             Keine Besetzungs- oder Mitwirkenden-Daten hinterlegt
           </p>
@@ -89,16 +89,16 @@ export const MediaCastTab: React.FC<MediaCastTabProps> = ({ item, details }) => 
                 </div>
 
                 <div className="min-w-0 flex-1">
-                  <h4 className="font-bold text-sm text-text-primary truncate">{c.name}</h4>
+                  <h3 className="font-bold text-sm text-text-primary truncate">{c.name}</h3>
                   <p className="text-xs text-text-muted font-medium truncate">{c.role}</p>
 
                   {c.voiceActorJp && (
-                    <div className="mt-2 text-[11px] text-sky-300 bg-sky-950/30 border border-sky-900/40 rounded px-2 py-0.5 truncate">
+                    <div className="mt-2 text-[11px] text-sky-800 dark:text-sky-300 bg-sky-500/10 dark:bg-sky-950/30 border border-sky-500/30 dark:border-sky-900/40 rounded px-2 py-0.5 truncate">
                       JP: {c.voiceActorJp}
                     </div>
                   )}
                   {c.voiceActorDe && (
-                    <div className="mt-1 text-[11px] text-amber-300 bg-amber-950/30 border border-amber-900/40 rounded px-2 py-0.5 truncate">
+                    <div className="mt-1 text-[11px] text-amber-800 dark:text-amber-300 bg-amber-500/10 dark:bg-amber-950/30 border border-amber-500/30 dark:border-amber-900/40 rounded px-2 py-0.5 truncate">
                       DE: {c.voiceActorDe}
                     </div>
                   )}

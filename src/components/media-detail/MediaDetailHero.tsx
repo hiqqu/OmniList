@@ -22,6 +22,7 @@ import { getMediaCoverFallback } from '@/lib/book-cover';
 import { getMediaMetacriticScore, getMetacriticBadgeStyle } from '@/lib/metacritic';
 import { getGamePlatformBadgeInfo } from '@/lib/game-import';
 import { isLiveServiceGame } from '@/lib/live-service';
+import { getPosterTransitionName } from '@/lib/view-transitions';
 
 interface MediaDetailHeroProps {
   item: MediaItem;
@@ -125,6 +126,7 @@ export const MediaDetailHero: React.FC<MediaDetailHeroProps> = ({
         <div className="flex flex-col md:flex-row items-center md:items-start gap-6 sm:gap-8">
           {/* Poster Card */}
           <div
+            style={{ viewTransitionName: getPosterTransitionName(item.id) }}
             className={cn(
               'w-48 sm:w-56 md:w-64 aspect-poster rounded-2xl overflow-hidden bg-surface border-2 shadow-2xl flex-shrink-0 relative group transition-transform duration-300',
               typeAccentBorder[item.type]
@@ -190,8 +192,8 @@ export const MediaDetailHero: React.FC<MediaDetailHeroProps> = ({
               )}
 
               {item.isOwned && (
-                <span className="text-xs font-bold px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex items-center gap-1.5 shadow-sm whitespace-nowrap shrink-0">
-                  <PackageCheck className="w-3.5 h-3.5 text-emerald-400" />
+                <span className="text-xs font-bold px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/30 flex items-center gap-1.5 shadow-sm whitespace-nowrap shrink-0">
+                  <PackageCheck className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
                   <span>Im Besitz</span>
                 </span>
               )}
@@ -206,7 +208,7 @@ export const MediaDetailHero: React.FC<MediaDetailHeroProps> = ({
                 item.customLists.map((listName) => (
                   <span
                     key={listName}
-                    className="text-xs font-semibold px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30 flex items-center gap-1"
+                    className="text-xs font-semibold px-2.5 py-1 rounded-full bg-accent/30 text-text-primary border border-primary/30 flex items-center gap-1"
                   >
                     <ListChecks className="w-3 h-3" />
                     {listName}
@@ -258,11 +260,11 @@ export const MediaDetailHero: React.FC<MediaDetailHeroProps> = ({
                   className={cn(
                     'text-xs font-bold px-3 py-1 rounded-full border flex items-center gap-1.5 shadow-sm whitespace-nowrap shrink-0 tabular-nums',
                     isGameAchievementsDone
-                      ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+                      ? 'bg-amber-500/20 text-amber-800 dark:text-amber-300 border-amber-500/40'
                       : 'bg-surfaceHover text-text-primary border-border'
                   )}
                 >
-                  <Trophy className={cn('w-3.5 h-3.5', isGameAchievementsDone ? 'text-amber-400' : 'text-text-muted')} />
+                  <Trophy className={cn('w-3.5 h-3.5', isGameAchievementsDone ? 'text-amber-700 dark:text-amber-400' : 'text-text-muted')} />
                   <span>
                     {achievements && achievements.total > 0
                       ? `${isPsn ? 'Trophäen' : 'Erfolge'}: ${achievements.current}/${achievements.total}`
@@ -305,19 +307,34 @@ export const MediaDetailHero: React.FC<MediaDetailHeroProps> = ({
                     <button
                       type="button"
                       onClick={() => onSetRating(0)}
-                      className="text-[10px] text-text-muted hover:text-rose-400 transition-colors opacity-0 group-hover/rating:opacity-100"
+                      className="text-[10px] text-text-muted hover:text-rose-700 dark:hover:text-rose-400 transition-colors opacity-80 hover:opacity-100"
                     >
                       Löschen
                     </button>
                   )}
                 </div>
-                <div className="flex items-center justify-center md:justify-start gap-0.5 mt-1">
+                <div
+                  role="radiogroup"
+                  aria-label="Eigene Wertung"
+                  onKeyDown={(e) => {
+                    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+                    const stars = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]'));
+                    const idx = stars.indexOf(document.activeElement as HTMLButtonElement);
+                    if (idx < 0 || stars.length === 0) return;
+                    e.preventDefault();
+                    stars[(idx + (e.key === 'ArrowRight' ? 1 : stars.length - 1)) % stars.length]?.focus();
+                  }}
+                  className="flex items-center justify-center md:justify-start gap-0.5 mt-1"
+                >
                   {[1, 2, 3, 4, 5].map((starVal) => {
                     const filled = hoverRating !== null ? hoverRating >= starVal : (item.rating || 0) >= starVal;
                     return (
                       <button
                         key={starVal}
                         type="button"
+                        role="radio"
+                        aria-checked={item.rating === starVal}
+                        aria-label={`${starVal} von 5 Sternen`}
                         onClick={() => onSetRating(item.rating === starVal ? 0 : starVal)}
                         onMouseEnter={() => onHoverRating(starVal)}
                         onMouseLeave={() => onHoverRating(null)}
@@ -327,7 +344,7 @@ export const MediaDetailHero: React.FC<MediaDetailHeroProps> = ({
                         <Star
                           className={cn(
                             'w-4 h-4 transition-colors',
-                            filled ? 'fill-amber-400 text-amber-400' : 'text-zinc-600 hover:text-text-muted'
+                            filled ? 'fill-amber-500 text-amber-600 dark:fill-amber-400 dark:text-amber-400' : 'text-text-muted/50 hover:text-text-muted'
                           )}
                         />
                       </button>
@@ -348,7 +365,7 @@ export const MediaDetailHero: React.FC<MediaDetailHeroProps> = ({
                   <span className="text-[10px] uppercase font-bold text-text-muted block truncate">
                     {details.scores.criticsLabel || 'Kritiker-Score'}
                   </span>
-                  <span className="text-base font-bold text-amber-400 block mt-0.5 tabular-nums">
+                  <span className="text-base font-bold text-amber-700 dark:text-amber-400 block mt-0.5 tabular-nums">
                     {details.scores.critics}
                   </span>
                 </div>
@@ -359,7 +376,7 @@ export const MediaDetailHero: React.FC<MediaDetailHeroProps> = ({
                   <span className="text-[10px] uppercase font-bold text-text-muted block truncate">
                     {details.scores.audienceLabel || 'Publikum'}
                   </span>
-                  <span className="text-base font-bold text-sky-400 block mt-0.5 tabular-nums">
+                  <span className="text-base font-bold text-sky-700 dark:text-sky-400 block mt-0.5 tabular-nums">
                     {details.scores.audience}
                   </span>
                 </div>
@@ -372,8 +389,8 @@ export const MediaDetailHero: React.FC<MediaDetailHeroProps> = ({
                 <>
                   <div className="inline-flex items-center bg-surface border border-border rounded-full p-1 shadow-lg">
                     <div className="px-3 py-1 text-xs font-bold text-text-primary flex items-center gap-1.5 tabular-nums">
-                      <Clock className="w-3.5 h-3.5 text-purple-400" />
-                      <span className="text-white font-extrabold">{gamePlaytime}</span>
+                      <Clock className="w-3.5 h-3.5 text-purple-700 dark:text-purple-400" />
+                      <span className="text-text-primary font-extrabold">{gamePlaytime}</span>
                       <span className="text-text-muted font-medium">Std.</span>
                     </div>
                     <div className="w-px h-4 bg-border" />
@@ -404,7 +421,7 @@ export const MediaDetailHero: React.FC<MediaDetailHeroProps> = ({
                     <button
                       type="button"
                       onClick={() => onIncrement(10)}
-                      className="px-2.5 py-1 rounded-full text-xs font-bold bg-purple-500 hover:bg-purple-400 text-white"
+                      className="px-2.5 py-1 rounded-full text-xs font-bold bg-purple-600 hover:bg-purple-500 text-white"
                     >
                       +10
                     </button>
@@ -417,7 +434,7 @@ export const MediaDetailHero: React.FC<MediaDetailHeroProps> = ({
                       className={cn(
                         'flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold border transition-all active:scale-95',
                         isGameStoryDone
-                          ? 'bg-purple-500/20 text-purple-300 border-purple-500/40'
+                          ? 'bg-purple-500/20 text-purple-800 dark:text-purple-300 border-purple-500/40'
                           : 'bg-surface text-text-muted hover:text-text-primary border-border'
                       )}
                     >
@@ -432,7 +449,7 @@ export const MediaDetailHero: React.FC<MediaDetailHeroProps> = ({
                     className={cn(
                       'flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold border transition-all active:scale-95',
                       isGame100Done
-                        ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+                        ? 'bg-amber-500/20 text-amber-800 dark:text-amber-300 border-amber-500/40'
                         : 'bg-surface text-text-muted hover:text-text-primary border-border'
                     )}
                   >
@@ -446,7 +463,7 @@ export const MediaDetailHero: React.FC<MediaDetailHeroProps> = ({
                     className={cn(
                       'flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold border transition-all active:scale-95',
                       isGameAchievementsDone
-                        ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+                        ? 'bg-amber-500/20 text-amber-800 dark:text-amber-300 border-amber-500/40'
                         : 'bg-surface text-text-muted hover:text-text-primary border-border'
                     )}
                   >
@@ -457,7 +474,7 @@ export const MediaDetailHero: React.FC<MediaDetailHeroProps> = ({
               ) : isMovie ? (
                 <div className="inline-flex items-center bg-surface border border-border rounded-full p-1 shadow-lg">
                   <div className="px-3 py-1 text-xs font-bold text-text-primary tabular-nums">
-                    <span className="text-white font-extrabold">{currentProgress}</span>
+                    <span className="text-text-primary font-extrabold">{currentProgress}</span>
                     {totalProgress > 0 && <span className="text-text-muted"> / {totalProgress}</span>}{' '}
                     <span className="text-text-muted font-medium">Min.</span>
                   </div>
@@ -487,8 +504,8 @@ export const MediaDetailHero: React.FC<MediaDetailHeroProps> = ({
               ) : (
                 <>
                   {item.type === 'show' && item.progress.totalSeasons && (
-                    <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 text-xs font-bold shadow-sm">
-                      <Film className="w-3.5 h-3.5 text-amber-400" />
+                    <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30 text-xs font-bold shadow-sm">
+                      <Film className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" />
                       <span>
                         Staffel {item.progress.currentSeason || 1} von {item.progress.totalSeasons}
                       </span>
@@ -497,7 +514,7 @@ export const MediaDetailHero: React.FC<MediaDetailHeroProps> = ({
 
                   <div className="inline-flex items-center bg-surface border border-border rounded-full p-1 shadow-lg">
                     <div className="px-3 py-1 text-xs font-bold text-text-primary tabular-nums">
-                      <span className="text-white font-extrabold">{currentProgress}</span>
+                      <span className="text-text-primary font-extrabold">{currentProgress}</span>
                       {totalProgress > 0 && <span className="text-text-muted"> / {totalProgress}</span>}{' '}
                       <span className="text-text-muted font-medium">
                         {getProgressUnitLabel(item.type, item.progress.unit)}
@@ -579,11 +596,11 @@ export const MediaDetailHero: React.FC<MediaDetailHeroProps> = ({
                   className={cn(
                     'flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold border transition-all active:scale-95',
                     isLiveService
-                      ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40'
+                      ? 'bg-cyan-500/20 text-cyan-800 dark:text-cyan-300 border-cyan-500/40'
                       : 'bg-surface text-text-muted hover:text-text-primary border-border'
                   )}
                 >
-                  <Infinity className={cn('w-4 h-4', isLiveService ? 'text-cyan-400' : 'text-text-muted')} />
+                  <Infinity className={cn('w-4 h-4', isLiveService ? 'text-cyan-700 dark:text-cyan-400' : 'text-text-muted')} />
                   <span>{isLiveService ? 'Live-Service (Aktiv)' : 'Live-Service'}</span>
                 </button>
               )}
@@ -594,11 +611,11 @@ export const MediaDetailHero: React.FC<MediaDetailHeroProps> = ({
                 className={cn(
                   'flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold border transition-all active:scale-95',
                   item.isOwned
-                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 shadow-sm'
+                    ? 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border-emerald-500/40 shadow-sm'
                     : 'bg-surface text-text-muted hover:text-text-primary border-border'
                 )}
               >
-                <PackageCheck className={cn('w-4 h-4', item.isOwned ? 'text-emerald-400' : 'text-text-muted')} />
+                <PackageCheck className={cn('w-4 h-4', item.isOwned ? 'text-emerald-700 dark:text-emerald-400' : 'text-text-muted')} />
                 <span>{item.isOwned ? 'Im Besitz' : 'Im Besitz markieren'}</span>
               </button>
             </div>

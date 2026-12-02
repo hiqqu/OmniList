@@ -150,7 +150,6 @@ export function resolveGamePlatform(item: MediaItem): GalaxyPlatformFilter {
   const service = getItemPlatform(item);
   if (service) return service;
 
-  const ext = (item.external_id || '').toLowerCase();
   const pub = (item.publisher || '').toLowerCase();
 
   if (pub === 'steam') return 'steam';
@@ -225,7 +224,7 @@ export function getGamePlatformBadgeInfo(item: MediaItem): GamePlatformBadgeInfo
       label: consoleName,
       service: 'psn',
       bgClass: 'bg-blue-500/15',
-      colorClass: 'text-blue-300',
+      colorClass: 'text-blue-700 dark:text-blue-300',
       borderClass: 'border-blue-500/30',
       tooltip: `Plattform: ${consoleName} (PlayStation)`,
     };
@@ -236,7 +235,7 @@ export function getGamePlatformBadgeInfo(item: MediaItem): GamePlatformBadgeInfo
       label: 'Steam',
       service: 'steam',
       bgClass: 'bg-sky-500/15',
-      colorClass: 'text-sky-300',
+      colorClass: 'text-sky-700 dark:text-sky-300',
       borderClass: 'border-sky-500/30',
       tooltip: 'Verknüpft mit Steam',
     };
@@ -247,7 +246,7 @@ export function getGamePlatformBadgeInfo(item: MediaItem): GamePlatformBadgeInfo
       label: 'GOG',
       service: 'gog',
       bgClass: 'bg-purple-500/15',
-      colorClass: 'text-purple-300',
+      colorClass: 'text-purple-700 dark:text-purple-300',
       borderClass: 'border-purple-500/30',
       tooltip: 'Verknüpft mit GOG Galaxy',
     };

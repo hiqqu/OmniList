@@ -32,7 +32,17 @@ function emitStorageError(message: string): void {
   }
 }
 
-function safeSetItem(key: string, value: string): boolean {
+export function safeGetItem(key: string): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return localStorage.getItem(key);
+  } catch (e) {
+    console.error(`Failed to read localStorage key "${key}":`, e);
+    return null;
+  }
+}
+
+export function safeSetItem(key: string, value: string): boolean {
   if (typeof window === 'undefined') return false;
   try {
     localStorage.setItem(key, value);
@@ -603,6 +613,11 @@ export function getDeletedGameKeys(): string[] {
   } catch {
     return [];
   }
+}
+
+export function saveDeletedGameKeys(keys: string[]): void {
+  if (typeof window === 'undefined') return;
+  safeSetItem(DELETED_GAMES_STORAGE_KEY, JSON.stringify(Array.from(new Set(keys))));
 }
 
 export function addDeletedGameKey(key: string): void {

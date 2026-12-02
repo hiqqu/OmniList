@@ -15,19 +15,27 @@ import {
   Trophy,
   CheckCircle2,
   PackageCheck,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { useLibrary } from '@/context/LibraryContext';
+import { useTheme } from '@/context/ThemeContext';
 import { computeLibraryStats } from '@/lib/library-filters';
 import { getMediaTypeBadge, cn } from '@/lib/utils';
 
 export default function StatsPage() {
   const { media, isLoaded } = useLibrary();
+  const { resolvedTheme, toggleTheme } = useTheme();
 
   const stats = useMemo(() => computeLibraryStats(media), [media]);
 
   if (!isLoaded) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
+      <div
+        role="status"
+        aria-label="Statistiken werden geladen"
+        className="min-h-screen bg-background flex items-center justify-center"
+      >
         <div className="w-8 h-8 border-2 border-zinc-400 border-t-transparent rounded-full animate-spin" />
       </div>
     );
@@ -50,9 +58,17 @@ export default function StatsPage() {
             <span>Zurück zur Sammlung</span>
           </Link>
 
-          <div className="flex items-center gap-2 text-sm font-bold text-text-primary">
-            <BarChart3 className="w-4 h-4 text-sky-400" />
-            <span>Statistiken &amp; Auswertung</span>
+          <div className="flex items-center gap-2.5 text-sm font-bold text-text-primary">
+            <BarChart3 className="w-4 h-4 text-sky-700 dark:text-sky-400" />
+            <span className="hidden sm:inline">Statistiken &amp; Auswertung</span>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={resolvedTheme === 'dark' ? 'Zum Light Mode wechseln' : 'Zum Dark Mode wechseln'}
+              className="p-2 rounded-full bg-surface hover:bg-surfaceHover text-text-muted hover:text-text-primary border border-border transition-colors"
+            >
+              {resolvedTheme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
           </div>
         </div>
       </header>
@@ -72,10 +88,10 @@ export default function StatsPage() {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             <div className="p-4 rounded-2xl bg-background/85 border border-border space-y-1">
               <div className="flex items-center gap-2 text-xs text-text-muted font-semibold">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
                 <span>Abschlussquote</span>
               </div>
-              <div className="text-2xl font-black text-emerald-400 tabular-nums">
+              <div className="font-display text-3xl font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums leading-none">
                 {stats.completionRate}%
               </div>
               <div className="text-[11px] text-text-muted tabular-nums">
@@ -85,10 +101,10 @@ export default function StatsPage() {
 
             <div className="p-4 rounded-2xl bg-background/85 border border-border space-y-1">
               <div className="flex items-center gap-2 text-xs text-text-muted font-semibold">
-                <Star className="w-4 h-4 text-amber-400 fill-amber-400" />
+                <Star className="w-4 h-4 text-amber-600 fill-amber-500 dark:text-amber-400 dark:fill-amber-400" />
                 <span>Ø Eigene Wertung</span>
               </div>
-              <div className="text-2xl font-black text-amber-400 tabular-nums">
+              <div className="font-display text-3xl font-extrabold text-amber-700 dark:text-amber-400 tabular-nums leading-none">
                 {stats.averageUserRating > 0 ? stats.averageUserRating.toFixed(1) : '—'}
               </div>
               <div className="text-[11px] text-text-muted tabular-nums">
@@ -102,7 +118,8 @@ export default function StatsPage() {
                 <span>Gaming-Spielzeit</span>
               </div>
               <div className="font-display text-3xl font-extrabold text-text-primary tabular-nums leading-none">
-                {stats.totalGameHours.toLocaleString('de-DE')} Std.
+                {stats.totalGameHours.toLocaleString('de-DE')}
+                <span className="font-sans text-sm font-bold text-text-muted ml-1 normal-case">Std.</span>
               </div>
               <div className="text-[11px] text-text-muted tabular-nums">
                 {totalMovieHours} Std. Filme zusätzlich
@@ -111,10 +128,10 @@ export default function StatsPage() {
 
             <div className="p-4 rounded-2xl bg-background/85 border border-border space-y-1">
               <div className="flex items-center gap-2 text-xs text-text-muted font-semibold">
-                <PackageCheck className="w-4 h-4 text-emerald-700" />
+                <PackageCheck className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
                 <span>Im Besitz</span>
               </div>
-              <div className="font-display text-3xl font-extrabold text-emerald-700 tabular-nums leading-none">
+              <div className="font-display text-3xl font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums leading-none">
                 {stats.ownedCount}
               </div>
               <div className="text-[11px] text-text-muted tabular-nums">
@@ -148,11 +165,11 @@ export default function StatsPage() {
                     >
                       {badge.label}
                     </span>
-                    {type === 'movie' && <Film className="w-4 h-4 text-rose-400" />}
-                    {type === 'show' && <Tv className="w-4 h-4 text-amber-400" />}
-                    {type === 'anime' && <Sparkles className="w-4 h-4 text-sky-400" />}
-                    {type === 'book' && <BookOpen className="w-4 h-4 text-orange-400" />}
-                    {type === 'game' && <Gamepad2 className="w-4 h-4 text-purple-400" />}
+                    {type === 'movie' && <Film className="w-4 h-4 text-rose-700 dark:text-rose-400" />}
+                    {type === 'show' && <Tv className="w-4 h-4 text-amber-700 dark:text-amber-400" />}
+                    {type === 'anime' && <Sparkles className="w-4 h-4 text-sky-700 dark:text-sky-400" />}
+                    {type === 'book' && <BookOpen className="w-4 h-4 text-orange-700 dark:text-orange-400" />}
+                    {type === 'game' && <Gamepad2 className="w-4 h-4 text-purple-700 dark:text-purple-400" />}
                   </div>
 
                   <div>
@@ -164,7 +181,7 @@ export default function StatsPage() {
                   </div>
 
                   <div className="w-full h-1.5 bg-background rounded-full overflow-hidden">
-                    <div className="h-full bg-emerald-400 rounded-full" style={{ width: `${pct}%` }} />
+                    <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${pct}%` }} />
                   </div>
                 </div>
               );
@@ -201,14 +218,14 @@ export default function StatsPage() {
           <div className="space-y-6">
             <div className="p-6 rounded-2xl bg-surface border border-border space-y-4">
               <h3 className="text-base font-bold text-text-primary flex items-center gap-2">
-                <Trophy className="w-4 h-4 text-purple-400" />
+                <Trophy className="w-4 h-4 text-purple-700 dark:text-purple-400" />
                 <span>Spiele-Plattformen</span>
               </h3>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 {[
-                  { label: 'Steam', count: stats.byPlatform.steam, tone: 'text-sky-300 border-sky-500/30 bg-sky-500/10' },
-                  { label: 'PlayStation', count: stats.byPlatform.psn, tone: 'text-blue-300 border-blue-500/30 bg-blue-500/10' },
-                  { label: 'GOG', count: stats.byPlatform.gog, tone: 'text-purple-300 border-purple-500/30 bg-purple-500/10' },
+                  { label: 'Steam', count: stats.byPlatform.steam, tone: 'text-sky-800 dark:text-sky-300 border-sky-500/35 bg-sky-500/10' },
+                  { label: 'PlayStation', count: stats.byPlatform.psn, tone: 'text-blue-800 dark:text-blue-300 border-blue-500/35 bg-blue-500/10' },
+                  { label: 'GOG', count: stats.byPlatform.gog, tone: 'text-purple-800 dark:text-purple-300 border-purple-500/35 bg-purple-500/10' },
                   { label: 'Sonstige', count: stats.byPlatform.other, tone: 'text-text-primary border-border bg-surfaceHover/40' },
                 ].map((p) => (
                   <div key={p.label} className={cn('p-3 rounded-xl border text-center', p.tone)}>
@@ -232,11 +249,11 @@ export default function StatsPage() {
                       <span className="w-12 font-mono font-bold text-text-muted">{y.year}</span>
                       <div className="flex-1 h-2.5 bg-background rounded-full overflow-hidden">
                         <div
-                          className="h-full bg-emerald-400 rounded-full"
+                          className="h-full bg-emerald-500 rounded-full"
                           style={{ width: `${Math.round((y.count / maxYearCount) * 100)}%` }}
                         />
                       </div>
-                      <span className="w-10 text-right font-bold text-emerald-300 tabular-nums">{y.count}</span>
+                      <span className="w-10 text-right font-bold text-emerald-700 dark:text-emerald-300 tabular-nums">{y.count}</span>
                     </div>
                   ))}
                 </div>

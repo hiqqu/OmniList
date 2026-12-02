@@ -17,9 +17,15 @@ import {
   Sparkles,
   BookOpen,
   Gamepad2,
+  Sun,
+  Moon,
+  HelpCircle,
 } from 'lucide-react';
 import { MediaItem, MediaType } from '@/types/media';
 import { getMediaTypeBadge, cn } from '@/lib/utils';
+import { navigateWithViewTransition } from '@/lib/view-transitions';
+import { useFocusTrap } from '@/lib/use-focus-trap';
+import { useTheme } from '@/context/ThemeContext';
 
 interface CommandPaletteProps {
   isOpen: boolean;
@@ -30,6 +36,7 @@ interface CommandPaletteProps {
   onOpenAddModal: (query?: string) => void;
   onOpenSyncModal: () => void;
   onOpenTrashModal: () => void;
+  onOpenHelpModal?: () => void;
 }
 
 interface CommandAction {
@@ -50,11 +57,14 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   onOpenAddModal,
   onOpenSyncModal,
   onOpenTrashModal,
+  onOpenHelpModal,
 }) => {
   const router = useRouter();
+  const { resolvedTheme, toggleTheme } = useTheme();
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const dialogTrapRef = useFocusTrap<HTMLDivElement>(isOpen);
 
   useEffect(() => {
     if (isOpen) {
@@ -91,7 +101,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         icon: <ArrowRight className="w-4 h-4 text-text-muted" />,
         run: () => {
           onClose();
-          router.push(`/media/${encodeURIComponent(item.id)}`);
+          navigateWithViewTransition(router, `/media/${encodeURIComponent(item.id)}`);
         },
       });
     }
@@ -102,7 +112,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         id: 'action:catalog-search',
         label: `Im Online-Katalog nach "${query.trim()}" suchen`,
         subtitle: 'Neues Medium aus API/Katalog hinzufügen',
-        icon: <Plus className="w-4 h-4 text-purple-400" />,
+        icon: <Plus className="w-4 h-4 text-purple-600 dark:text-purple-400" />,
         run: () => {
           const text = query.trim();
           onClose();
@@ -117,7 +127,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         id: 'nav:add',
         label: 'Neues Medium hinzufügen',
         subtitle: 'Katalogsuche öffnen',
-        icon: <Plus className="w-4 h-4 text-emerald-400" />,
+        icon: <Plus className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />,
         run: () => {
           onClose();
           onOpenAddModal();
@@ -127,7 +137,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         id: 'nav:stats',
         label: 'Statistiken & Auswertung öffnen',
         subtitle: 'Spielzeit, Seiten, Abschlussquote & Top-Genres',
-        icon: <BarChart3 className="w-4 h-4 text-sky-400" />,
+        icon: <BarChart3 className="w-4 h-4 text-sky-600 dark:text-sky-400" />,
         run: () => {
           onClose();
           router.push('/stats');
@@ -137,7 +147,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         id: 'nav:radar',
         label: 'Sequel Radar anzeigen',
         subtitle: 'Neue Fortsetzungen & Staffeln prüfen',
-        icon: <Radar className="w-4 h-4 text-rose-400" />,
+        icon: <Radar className="w-4 h-4 text-rose-600 dark:text-rose-400" />,
         run: () => {
           onClose();
           onSelectView('sequel_radar');
@@ -147,7 +157,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         id: 'nav:sync',
         label: 'Geräte-Sync, Gaming & Import',
         subtitle: 'Cloud-Backup, Steam/PSN/GOG, Letterboxd/IMDb/Goodreads',
-        icon: <Cloud className="w-4 h-4 text-emerald-400" />,
+        icon: <Cloud className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />,
         run: () => {
           onClose();
           onOpenSyncModal();
@@ -176,7 +186,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       {
         id: 'filter:movie',
         label: 'Kategorie: Filme',
-        icon: <Film className="w-4 h-4 text-rose-400" />,
+        icon: <Film className="w-4 h-4 text-rose-600 dark:text-rose-400" />,
         run: () => {
           onClose();
           onSelectView('dashboard');
@@ -186,7 +196,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       {
         id: 'filter:show',
         label: 'Kategorie: Serien',
-        icon: <Tv className="w-4 h-4 text-amber-400" />,
+        icon: <Tv className="w-4 h-4 text-amber-600 dark:text-amber-400" />,
         run: () => {
           onClose();
           onSelectView('dashboard');
@@ -196,7 +206,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       {
         id: 'filter:anime',
         label: 'Kategorie: Anime',
-        icon: <Sparkles className="w-4 h-4 text-sky-400" />,
+        icon: <Sparkles className="w-4 h-4 text-sky-600 dark:text-sky-400" />,
         run: () => {
           onClose();
           onSelectView('dashboard');
@@ -206,7 +216,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       {
         id: 'filter:book',
         label: 'Kategorie: Bücher',
-        icon: <BookOpen className="w-4 h-4 text-orange-400" />,
+        icon: <BookOpen className="w-4 h-4 text-orange-600 dark:text-orange-400" />,
         run: () => {
           onClose();
           onSelectView('dashboard');
@@ -216,11 +226,35 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       {
         id: 'filter:game',
         label: 'Kategorie: Videospiele',
-        icon: <Gamepad2 className="w-4 h-4 text-purple-400" />,
+        icon: <Gamepad2 className="w-4 h-4 text-purple-600 dark:text-purple-400" />,
         run: () => {
           onClose();
           onSelectView('dashboard');
           onSelectType('game');
+        },
+      },
+      {
+        id: 'action:theme',
+        label: resolvedTheme === 'dark' ? 'Zum Light Mode wechseln' : 'Zum Dark Mode wechseln',
+        subtitle: 'Erscheinungsbild umschalten',
+        icon: resolvedTheme === 'dark' ? <Sun className="w-4 h-4 text-amber-600 dark:text-amber-400" /> : <Moon className="w-4 h-4 text-text-primary" />,
+        run: () => {
+          toggleTheme();
+          onClose();
+        },
+      },
+      {
+        id: 'nav:help',
+        label: 'Hilfe & Tastenkürzel',
+        subtitle: 'Tastenkürzel, Sequel Radar, Live-Service & Sync-Codes erklärt',
+        icon: <HelpCircle className="w-4 h-4 text-text-muted" />,
+        run: () => {
+          onClose();
+          if (onOpenHelpModal) {
+            onOpenHelpModal();
+          } else {
+            router.push('/welcome');
+          }
         },
       },
     ];
@@ -236,7 +270,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     }
 
     return list;
-  }, [query, media, onClose, router, onOpenAddModal, onOpenSyncModal, onOpenTrashModal, onSelectType, onSelectView]);
+  }, [query, media, onClose, router, onOpenAddModal, onOpenSyncModal, onOpenTrashModal, onSelectType, onSelectView, resolvedTheme, toggleTheme]);
 
   useEffect(() => {
     setSelectedIndex(0);
@@ -273,39 +307,57 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       }}
     >
       <div
+        ref={dialogTrapRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label="Schnellbefehle und Navigation"
-        className="w-full max-w-xl bg-surface border border-border rounded-2xl shadow-2xl overflow-hidden flex flex-col"
+        className="dialog-morph-surface w-full max-w-xl bg-surface border border-border rounded-2xl shadow-2xl overflow-hidden flex flex-col"
       >
         <div className="flex items-center gap-3 px-4 py-3 border-b border-border bg-background">
           <Search className="w-4 h-4 text-text-muted shrink-0" />
           <input
             ref={inputRef}
             type="text"
+            role="combobox"
+            aria-expanded={isOpen}
+            aria-controls="command-palette-listbox"
+            aria-activedescendant={
+              commands[selectedIndex] ? `cmd-opt-${commands[selectedIndex].id}` : undefined
+            }
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Suche Medien, Listen, Statistiken oder Befehle..."
-            className="flex-1 bg-transparent text-sm text-text-primary placeholder:text-text-muted focus:outline-none"
+            aria-label="Schnellbefehle durchsuchen"
+            className="flex-1 bg-transparent text-sm text-text-primary placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 rounded-md px-1"
           />
           <button
             type="button"
             onClick={onClose}
             aria-label="Schließen"
-            className="p-1 rounded-lg text-text-muted hover:text-text-primary hover:bg-surfaceHover transition-colors"
+            className="p-2 rounded-lg text-text-muted hover:text-text-primary hover:bg-surfaceHover transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="max-h-[380px] overflow-y-auto p-2 space-y-0.5">
+        <div
+          id="command-palette-listbox"
+          role="listbox"
+          aria-label="Befehle und Treffer"
+          className="max-h-[380px] overflow-y-auto p-2 space-y-0.5"
+        >
           {commands.length === 0 ? (
             <div className="p-6 text-center text-xs text-text-muted">Keine passenden Befehle gefunden.</div>
           ) : (
             commands.map((cmd, idx) => (
               <button
+                id={`cmd-opt-${cmd.id}`}
                 key={cmd.id}
                 type="button"
+                tabIndex={-1}
+                role="option"
+                aria-selected={idx === selectedIndex}
                 onClick={cmd.run}
                 onMouseEnter={() => setSelectedIndex(idx)}
                 className={cn(
@@ -319,7 +371,16 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                   </div>
                   <div className="min-w-0">
                     <div className="text-xs font-semibold truncate">{cmd.label}</div>
-                    {cmd.subtitle && <div className="text-[11px] text-text-muted truncate">{cmd.subtitle}</div>}
+                    {cmd.subtitle && (
+                      <div
+                        className={cn(
+                          'text-[11px] truncate',
+                          idx === selectedIndex ? 'text-primary-foreground/80' : 'text-text-muted'
+                        )}
+                      >
+                        {cmd.subtitle}
+                      </div>
+                    )}
                   </div>
                 </div>
                 {cmd.badge && (
@@ -332,9 +393,9 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           )}
         </div>
 
-        <div className="px-4 py-2 border-t border-border bg-background flex items-center justify-between text-[10px] text-text-muted">
+        <div className="px-4 py-2 border-t border-border bg-background flex items-center justify-between text-[10px] text-text-muted gap-2">
           <span>↑↓ navigieren • Enter öffnen • Esc schließen</span>
-          <span className="font-mono">Strg+K</span>
+          <span className="font-mono shrink-0">/ Suche • Strg+K Palette</span>
         </div>
       </div>
     </div>

@@ -27,13 +27,13 @@ export default function ImpressumPage() {
             <Scale className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-text-primary">Impressum</h1>
+            <h1 className="font-display text-2xl sm:text-3xl font-extrabold uppercase tracking-tight text-text-primary">Impressum</h1>
             <p className="text-xs text-text-muted">Angaben gemäß § 5 DDG (Digitale-Dienste-Gesetz)</p>
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-3 text-xs text-amber-200 leading-relaxed">
-          <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+        <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-3 text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
+          <AlertCircle className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
           <div>
             <strong>Hinweis vor Veröffentlichung:</strong> Bitte ersetze alle Angaben in eckigen Klammern (
             <code className="font-mono">[...]</code>) in{' '}

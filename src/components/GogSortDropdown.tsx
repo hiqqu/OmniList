@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { GalaxySortKey, GalaxyGroupKey, MediaType } from '@/types/media';
 import { cn } from '@/lib/utils';
+import { useFocusTrap } from '@/lib/use-focus-trap';
 
 interface GogSortDropdownProps {
   sortBy: GalaxySortKey;
@@ -58,6 +59,8 @@ export const GogSortDropdown: React.FC<GogSortDropdownProps> = ({
   const [isOpen, setIsOpen] = useState(false);
   const [activeSubmenu, setActiveSubmenu] = useState<'sort' | 'group'>('sort');
   const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuTrapRef = useFocusTrap<HTMLDivElement>(isOpen, { trapTab: false });
 
   useEffect(() => {
     if (!isOpen) return;
@@ -66,16 +69,39 @@ export const GogSortDropdown: React.FC<GogSortDropdownProps> = ({
         setIsOpen(false);
       }
     };
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIsOpen(false);
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        setIsOpen(false);
+        requestAnimationFrame(() => triggerRef.current?.focus());
+        return;
+      }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        const items = Array.from(
+          menuTrapRef.current?.querySelectorAll<HTMLElement>('[role="menuitemradio"], [role="menuitem"]') || []
+        );
+        if (items.length === 0) return;
+        e.preventDefault();
+        const idx = items.indexOf(document.activeElement as HTMLElement);
+        const nextIdx =
+          e.key === 'ArrowDown'
+            ? idx < 0
+              ? 0
+              : (idx + 1) % items.length
+            : idx <= 0
+            ? items.length - 1
+            : idx - 1;
+        items[nextIdx]?.focus();
+      }
     };
     document.addEventListener('mousedown', handleOutsideClick);
-    window.addEventListener('keydown', handleEscape);
+    window.addEventListener('keydown', handleKey);
     return () => {
       document.removeEventListener('mousedown', handleOutsideClick);
-      window.removeEventListener('keydown', handleEscape);
+      window.removeEventListener('keydown', handleKey);
     };
-  }, [isOpen]);
+  }, [isOpen, menuTrapRef]);
 
   const isGameActive = activeType === 'game';
   const sortOptions = isGameActive
@@ -91,8 +117,9 @@ export const GogSortDropdown: React.FC<GogSortDropdownProps> = ({
   return (
     <div className={cn('relative inline-block text-left', className)} ref={containerRef}>
       {/* Trigger Button */}
-      <div className="flex items-center bg-surface border border-border hover:border-border rounded-full text-xs text-text-primary transition-all shadow-sm">
+      <div className="flex items-center bg-surface border border-border hover:border-primary rounded-full text-xs text-text-primary transition-all shadow-sm">
         <button
+          ref={triggerRef}
           type="button"
           onClick={() => {
             setIsOpen((prev) => !prev);
@@ -100,14 +127,14 @@ export const GogSortDropdown: React.FC<GogSortDropdownProps> = ({
           }}
           aria-expanded={isOpen}
           aria-haspopup="menu"
-          className="flex items-center gap-1.5 px-3 py-1.5 hover:text-text-primary transition-colors"
+          className="flex items-center gap-1.5 px-3 min-h-[38px] sm:min-h-0 py-1.5 hover:text-text-primary transition-colors"
           title="Sortier- und Gruppierungsmenü öffnen"
         >
           <ArrowUpDown className="w-3.5 h-3.5 text-text-muted shrink-0" />
           <span className="text-text-muted hidden sm:inline">Sortierung:</span>
           <span className="font-semibold text-text-primary truncate max-w-[110px] sm:max-w-none">{currentSortLabel}</span>
           {groupBy !== 'none' && (
-            <span className="hidden lg:inline text-[10px] px-1.5 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">
+            <span className="hidden lg:inline text-[10px] px-1.5 py-0.5 rounded-full bg-accent/30 text-text-primary border border-primary/30">
               {currentGroupLabel}
             </span>
           )}
@@ -118,7 +145,7 @@ export const GogSortDropdown: React.FC<GogSortDropdownProps> = ({
         <button
           type="button"
           onClick={onDirectionToggle}
-          className="px-2 py-1.5 hover:text-text-primary text-text-muted transition-colors"
+          className="px-2.5 min-h-[38px] sm:min-h-0 py-1.5 hover:text-text-primary text-text-muted transition-colors"
           title={sortDirection === 'asc' ? 'Aufsteigend' : 'Absteigend'}
           aria-label={`Sortierrichtung: ${sortDirection === 'asc' ? 'Aufsteigend' : 'Absteigend'}`}
         >
@@ -133,24 +160,17 @@ export const GogSortDropdown: React.FC<GogSortDropdownProps> = ({
       {/* Responsive Popover */}
       {isOpen && (
         <div
+          ref={menuTrapRef}
           role="menu"
           className="absolute right-0 top-full mt-1.5 z-50 flex flex-col-reverse sm:flex-row sm:items-start gap-1.5 w-[calc(100vw-1.5rem)] max-w-[300px] sm:w-auto sm:max-w-none animate-fadeIn"
         >
           {/* Submenu pane */}
           {activeSubmenu === 'sort' && (
-            <div className="w-full sm:w-52 bg-surface border border-border rounded-xl shadow-2xl py-1.5 overflow-hidden animate-fadeIn">
-              <div className="px-3 py-1 text-[10px] font-bold text-text-muted uppercase tracking-wider border-b border-border/60 mb-1 flex items-center justify-between">
+            <div className="w-full sm:w-56 bg-surface border border-border rounded-xl shadow-2xl py-1.5 overflow-hidden animate-fadeIn">
+              <div className="px-3 py-1 text-[10px] font-bold text-text-muted uppercase tracking-wider border-b border-border/60 mb-1">
                 <span>Sortieren nach</span>
-                <button
-                  type="button"
-                  onClick={onDirectionToggle}
-                  className="text-[10px] text-text-primary hover:text-text-primary flex items-center gap-1 normal-case font-medium"
-                >
-                  {sortDirection === 'asc' ? 'Aufsteigend' : 'Absteigend'}
-                  {sortDirection === 'asc' ? <ArrowUp className="w-2.5 h-2.5" /> : <ArrowDown className="w-2.5 h-2.5" />}
-                </button>
               </div>
-              <div className="max-h-[320px] overflow-y-auto scrollbar-thin">
+              <div className="max-h-[320px] overflow-y-auto">
                 {sortOptions.map((opt) => {
                   const isSelected = sortBy === opt.id;
                   return (
@@ -162,6 +182,7 @@ export const GogSortDropdown: React.FC<GogSortDropdownProps> = ({
                       onClick={() => {
                         onSortChange(opt.id);
                         setIsOpen(false);
+                        requestAnimationFrame(() => triggerRef.current?.focus());
                       }}
                       className={cn(
                         'w-full flex items-center justify-between px-3.5 py-1.5 text-xs text-left transition-colors',
@@ -171,7 +192,7 @@ export const GogSortDropdown: React.FC<GogSortDropdownProps> = ({
                       )}
                     >
                       <span>{opt.label}</span>
-                      {isSelected && <Check className="w-3.5 h-3.5 text-text-primary shrink-0" />}
+                      {isSelected && <Check className="w-3.5 h-3.5 text-primary-foreground shrink-0" />}
                     </button>
                   );
                 })}
@@ -180,9 +201,9 @@ export const GogSortDropdown: React.FC<GogSortDropdownProps> = ({
           )}
 
           {activeSubmenu === 'group' && (
-            <div className="w-full sm:w-48 bg-surface border border-border rounded-xl shadow-2xl py-1.5 overflow-hidden animate-fadeIn">
+            <div className="w-full sm:w-52 bg-surface border border-border rounded-xl shadow-2xl py-1.5 overflow-hidden animate-fadeIn">
               <div className="px-3 py-1 text-[10px] font-bold text-text-muted uppercase tracking-wider border-b border-border/60 mb-1 flex items-center gap-1.5">
-                <Layers className="w-3 h-3 text-purple-400" />
+                <Layers className="w-3 h-3 text-purple-600 dark:text-purple-400" />
                 <span>Gruppieren nach</span>
               </div>
               <div className="space-y-0.5">
@@ -197,6 +218,7 @@ export const GogSortDropdown: React.FC<GogSortDropdownProps> = ({
                       onClick={() => {
                         onGroupChange(opt.id);
                         setIsOpen(false);
+                        requestAnimationFrame(() => triggerRef.current?.focus());
                       }}
                       className={cn(
                         'w-full flex items-center justify-between px-3.5 py-1.5 text-xs text-left transition-colors',
@@ -206,7 +228,7 @@ export const GogSortDropdown: React.FC<GogSortDropdownProps> = ({
                       )}
                     >
                       <span>{opt.label}</span>
-                      {isSelected && <Check className="w-3.5 h-3.5 text-text-primary shrink-0" />}
+                      {isSelected && <Check className="w-3.5 h-3.5 text-primary-foreground shrink-0" />}
                     </button>
                   );
                 })}
@@ -215,42 +237,40 @@ export const GogSortDropdown: React.FC<GogSortDropdownProps> = ({
           )}
 
           {/* Main Switcher Card */}
-          <div className="w-full sm:w-48 bg-surface border border-border rounded-xl shadow-2xl py-2 space-y-1">
+          <div className="w-full sm:w-64 bg-surface border border-border rounded-xl shadow-2xl py-2 space-y-1">
             <button
               type="button"
-              onMouseEnter={() => setActiveSubmenu('sort')}
-              onFocus={() => setActiveSubmenu('sort')}
+              role="menuitem"
               onClick={() => setActiveSubmenu('sort')}
               className={cn(
-                'w-full flex items-center justify-between px-3 py-1.5 text-xs transition-colors group text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-400/70',
+                'w-full flex items-center justify-between px-3 py-1.5 text-xs transition-colors group text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40',
                 activeSubmenu === 'sort' ? 'bg-primary text-primary-foreground' : 'text-text-primary hover:bg-surfaceHover hover:text-text-primary'
               )}
             >
-              <span className="font-medium">Sortieren</span>
-              <div className="flex items-center gap-1.5">
-                <span className="px-1.5 py-0.5 rounded bg-background text-[11px] text-text-primary border border-border truncate max-w-[85px]">
+              <span className="font-medium shrink-0">Sortieren</span>
+              <div className="flex items-center gap-1.5 min-w-0 ml-2">
+                <span className="px-1.5 py-0.5 rounded bg-background text-[11px] text-text-primary border border-border truncate">
                   {currentSortLabel}
                 </span>
-                <ChevronRight className="w-3.5 h-3.5 text-text-muted group-hover:text-text-primary hidden sm:block" />
+                <ChevronRight className="w-3.5 h-3.5 text-text-muted group-hover:text-text-primary hidden sm:block shrink-0" />
               </div>
             </button>
 
             <button
               type="button"
-              onMouseEnter={() => setActiveSubmenu('group')}
-              onFocus={() => setActiveSubmenu('group')}
+              role="menuitem"
               onClick={() => setActiveSubmenu('group')}
               className={cn(
-                'w-full flex items-center justify-between px-3 py-1.5 text-xs transition-colors group text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-400/70',
+                'w-full flex items-center justify-between px-3 py-1.5 text-xs transition-colors group text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40',
                 activeSubmenu === 'group' ? 'bg-primary text-primary-foreground' : 'text-text-primary hover:bg-surfaceHover hover:text-text-primary'
               )}
             >
-              <span className="font-medium">Gruppieren</span>
-              <div className="flex items-center gap-1.5">
-                <span className="px-1.5 py-0.5 rounded bg-background text-[11px] text-text-primary border border-border truncate max-w-[85px]">
+              <span className="font-medium shrink-0">Gruppieren</span>
+              <div className="flex items-center gap-1.5 min-w-0 ml-2">
+                <span className="px-1.5 py-0.5 rounded bg-background text-[11px] text-text-primary border border-border truncate">
                   {currentGroupLabel}
                 </span>
-                <ChevronRight className="w-3.5 h-3.5 text-text-muted group-hover:text-text-primary hidden sm:block" />
+                <ChevronRight className="w-3.5 h-3.5 text-text-muted group-hover:text-text-primary hidden sm:block shrink-0" />
               </div>
             </button>
           </div>

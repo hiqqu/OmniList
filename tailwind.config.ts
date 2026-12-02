@@ -38,24 +38,24 @@ const config: Config = {
         ],
       },
       colors: {
-        background: "var(--bg-canvas)",
-        surface: "var(--bg-surface)",
-        surfaceHover: "var(--bg-surface-hover)",
-        card: "var(--bg-surface)",
-        border: "var(--border-subtle)",
+        background: "rgb(var(--bg-canvas) / <alpha-value>)",
+        surface: "rgb(var(--bg-surface) / <alpha-value>)",
+        surfaceHover: "rgb(var(--bg-surface-hover) / <alpha-value>)",
+        card: "rgb(var(--bg-surface) / <alpha-value>)",
+        border: "rgb(var(--border-subtle) / <alpha-value>)",
         primary: {
-          DEFAULT: "var(--color-primary)",
-          hover: "var(--color-primary-hover)",
+          DEFAULT: "rgb(var(--color-primary) / <alpha-value>)",
+          hover: "rgb(var(--color-primary-hover) / <alpha-value>)",
           glow: "var(--color-primary-glow)",
-          foreground: "var(--color-primary-foreground)",
+          foreground: "rgb(var(--color-primary-foreground) / <alpha-value>)",
         },
         accent: {
-          DEFAULT: "var(--color-accent)",
-          foreground: "var(--color-accent-foreground)",
+          DEFAULT: "rgb(var(--color-accent) / <alpha-value>)",
+          foreground: "rgb(var(--color-accent-foreground) / <alpha-value>)",
         },
         text: {
-          primary: "var(--text-primary)",
-          muted: "var(--text-muted)",
+          primary: "rgb(var(--text-primary) / <alpha-value>)",
+          muted: "rgb(var(--text-muted) / <alpha-value>)",
         },
         badge: {
           movie: "#e11d48",    // Rose

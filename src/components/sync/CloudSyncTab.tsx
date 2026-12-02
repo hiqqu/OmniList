@@ -13,6 +13,8 @@ import {
   AlertTriangle,
   GitMerge,
   Replace,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { MediaItem, SequelNotification } from '@/types/media';
 import { cn } from '@/lib/utils';
@@ -27,6 +29,8 @@ import {
   mergeMediaLibraries,
   getStoredCustomLists,
   saveStoredCustomLists,
+  safeGetItem,
+  safeSetItem,
 } from '@/lib/storage';
 import {
   encryptSyncPayload,
@@ -80,35 +84,42 @@ export const CloudSyncTab: React.FC<CloudSyncTabProps> = ({
 }) => {
   const [syncCode, setSyncCode] = useState('');
   const [passphrase, setPassphrase] = useState('');
+  const [showPassphrase, setShowPassphrase] = useState(false);
   const [includeGamingTokens, setIncludeGamingTokens] = useState(false);
   const [pullMode, setPullMode] = useState<'merge' | 'replace'>('merge');
+  const [confirmReplaceOpen, setConfirmReplaceOpen] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
     const savedCode =
-      localStorage.getItem(STORAGE_SYNC_CODE_KEY) ||
-      localStorage.getItem(LEGACY_STORAGE_SYNC_CODE_KEY);
+      safeGetItem(STORAGE_SYNC_CODE_KEY) ||
+      safeGetItem(LEGACY_STORAGE_SYNC_CODE_KEY);
     if (savedCode) {
       setSyncCode(savedCode);
     } else {
       const generated = createStrongSyncCode();
       setSyncCode(generated);
-      localStorage.setItem(STORAGE_SYNC_CODE_KEY, generated);
+      safeSetItem(STORAGE_SYNC_CODE_KEY, generated);
     }
   }, []);
 
   const generateRandomCode = () => {
     const code = createStrongSyncCode();
     setSyncCode(code);
-    localStorage.setItem(STORAGE_SYNC_CODE_KEY, code);
+    safeSetItem(STORAGE_SYNC_CODE_KEY, code);
   };
 
-  const handleCopyCode = () => {
+  const handleCopyCode = async () => {
     if (!syncCode) return;
-    navigator.clipboard.writeText(syncCode);
-    setIsCopied(true);
-    setTimeout(() => setIsCopied(false), 2000);
+    try {
+      await navigator.clipboard.writeText(syncCode);
+      setIsCopied(true);
+      addToast('success', 'Sync-Code kopiert', syncCode);
+      setTimeout(() => setIsCopied(false), 2000);
+    } catch {
+      addToast('error', 'Kopieren fehlgeschlagen', 'Bitte markiere und kopiere den Sync-Code manuell.');
+    }
   };
 
   const handlePushToCloud = async () => {
@@ -122,7 +133,7 @@ export const CloudSyncTab: React.FC<CloudSyncTabProps> = ({
     setFeedback(null);
 
     try {
-      localStorage.setItem(STORAGE_SYNC_CODE_KEY, cleanCode);
+      safeSetItem(STORAGE_SYNC_CODE_KEY, cleanCode);
 
       const rawPayload: Record<string, any> = {
         media,
@@ -133,11 +144,11 @@ export const CloudSyncTab: React.FC<CloudSyncTabProps> = ({
 
       if (includeGamingTokens) {
         rawPayload.integrations = {
-          steam: { steamInput: (localStorage.getItem(STORAGE_STEAM_INPUT_KEY) || '').trim() },
-          psn: { npsso: (localStorage.getItem(STORAGE_PSN_NPSSO_KEY) || '').trim() },
+          steam: { steamInput: (safeGetItem(STORAGE_STEAM_INPUT_KEY) || '').trim() },
+          psn: { npsso: (safeGetItem(STORAGE_PSN_NPSSO_KEY) || '').trim() },
           gog: {
-            username: (localStorage.getItem(STORAGE_GOG_USER_KEY) || '').trim(),
-            token: (localStorage.getItem(STORAGE_GOG_TOKEN_KEY) || '').trim(),
+            username: (safeGetItem(STORAGE_GOG_USER_KEY) || '').trim(),
+            token: (safeGetItem(STORAGE_GOG_TOKEN_KEY) || '').trim(),
           },
         };
       }
@@ -183,18 +194,19 @@ export const CloudSyncTab: React.FC<CloudSyncTabProps> = ({
     }
   };
 
-  const handlePullFromCloud = async () => {
+  const executePullFromCloud = async () => {
     const cleanCode = syncCode.trim().toUpperCase();
     if (!cleanCode || cleanCode.length < 4) {
       setFeedback({ type: 'error', message: 'Bitte gib einen mindestens 4-stelligen Sync-Code ein.' });
       return;
     }
 
+    setConfirmReplaceOpen(false);
     setIsLoading(true);
     setFeedback(null);
 
     try {
-      localStorage.setItem(STORAGE_SYNC_CODE_KEY, cleanCode);
+      safeSetItem(STORAGE_SYNC_CODE_KEY, cleanCode);
       const res = await fetch('/api/sync', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -205,7 +217,9 @@ export const CloudSyncTab: React.FC<CloudSyncTabProps> = ({
       if (!res.ok || !data.success || !data.data) {
         setFeedback({
           type: 'error',
-          message: data.error || 'Kein Backup unter diesem Code gefunden.',
+          message:
+            data.error ||
+            'Kein Backup unter diesem Sync-Code gefunden. Prüfe die Schreibweise oder sichere deine Sammlung zuerst über „In Cloud sichern“.',
         });
         return;
       }
@@ -233,7 +247,9 @@ export const CloudSyncTab: React.FC<CloudSyncTabProps> = ({
         } catch (err: any) {
           setFeedback({
             type: 'error',
-            message: err?.message || 'Entschlüsselung fehlgeschlagen. Passwort prüfen.',
+            message:
+              err?.message ||
+              'Entschlüsselung fehlgeschlagen. Prüfe das Sync-Passwort oder lasse das Feld leer, falls das Backup unverschlüsselt gespeichert wurde.',
           });
           return;
         }
@@ -266,16 +282,16 @@ export const CloudSyncTab: React.FC<CloudSyncTabProps> = ({
       // Gaming Integrations optional übernehmen
       const pulledIntegrations = payloadData?.integrations;
       if (pulledIntegrations?.steam?.steamInput) {
-        localStorage.setItem(STORAGE_STEAM_INPUT_KEY, pulledIntegrations.steam.steamInput);
+        safeSetItem(STORAGE_STEAM_INPUT_KEY, pulledIntegrations.steam.steamInput);
       }
       if (pulledIntegrations?.psn?.npsso) {
-        localStorage.setItem(STORAGE_PSN_NPSSO_KEY, pulledIntegrations.psn.npsso);
+        safeSetItem(STORAGE_PSN_NPSSO_KEY, pulledIntegrations.psn.npsso);
       }
       if (pulledIntegrations?.gog?.username) {
-        localStorage.setItem(STORAGE_GOG_USER_KEY, pulledIntegrations.gog.username);
+        safeSetItem(STORAGE_GOG_USER_KEY, pulledIntegrations.gog.username);
       }
       if (pulledIntegrations?.gog?.token) {
-        localStorage.setItem(STORAGE_GOG_TOKEN_KEY, pulledIntegrations.gog.token);
+        safeSetItem(STORAGE_GOG_TOKEN_KEY, pulledIntegrations.gog.token);
       }
 
       let finalMedia = migratedPulled;
@@ -300,11 +316,11 @@ export const CloudSyncTab: React.FC<CloudSyncTabProps> = ({
       onApplySync(finalMedia, finalSequels);
       setFeedback({
         type: 'success',
-        message: `Synchronisation abgeschlossen (${pullMode === 'merge' ? 'Smart Merge' : 'Ersetzt'}): ${mergeSummary}.`,
+        message: `Synchronisation abgeschlossen (${pullMode === 'merge' ? 'Zusammenführen' : 'Ersetzt'}): ${mergeSummary}.`,
       });
       addToast(
         'success',
-        data.mode === 'cloud' ? 'Aus Cloud geladen' : 'Vom Server geladen',
+        data.mode === 'cloud' ? 'Aus Cloud abgerufen' : 'Vom Server abgerufen',
         mergeSummary
       );
     } catch {
@@ -314,18 +330,26 @@ export const CloudSyncTab: React.FC<CloudSyncTabProps> = ({
     }
   };
 
+  const handlePullFromCloud = () => {
+    if (pullMode === 'replace' && media.length > 0) {
+      setConfirmReplaceOpen(true);
+      return;
+    }
+    void executePullFromCloud();
+  };
+
   return (
     <div className="space-y-4">
       <div className="p-4 rounded-2xl bg-background border border-border space-y-3">
         <div className="flex items-center justify-between">
           <label htmlFor="omni-sync-code" className="text-xs font-bold text-text-primary flex items-center gap-1.5">
-            <Key className="w-3.5 h-3.5 text-emerald-400" />
+            <Key className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
             <span>Dein persönlicher Sync-Code</span>
           </label>
           <button
             type="button"
             onClick={generateRandomCode}
-            className="text-[11px] font-medium text-emerald-400 hover:text-emerald-300 underline"
+            className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 underline"
           >
             Neu generieren
           </button>
@@ -343,7 +367,7 @@ export const CloudSyncTab: React.FC<CloudSyncTabProps> = ({
             value={syncCode}
             onChange={(e) => setSyncCode(e.target.value.toUpperCase())}
             placeholder="OMNI-XXXX-XXXX"
-            className="flex-1 bg-surface border border-border focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-sm font-mono font-bold tracking-wider text-emerald-300 focus:outline-none uppercase"
+            className="flex-1 bg-surface border border-border focus:border-emerald-600 rounded-xl px-3.5 py-2.5 text-sm font-mono font-bold tracking-wider text-emerald-700 dark:text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/30 uppercase"
           />
           <button
             type="button"
@@ -352,26 +376,42 @@ export const CloudSyncTab: React.FC<CloudSyncTabProps> = ({
             title="Code kopieren"
             aria-label="Sync-Code kopieren"
           >
-            {isCopied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+            {isCopied ? <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" /> : <Copy className="w-4 h-4" />}
           </button>
         </div>
+
+        {syncCode.trim().length > 0 && syncCode.trim().length < 4 && (
+          <p className="text-[11px] font-medium text-rose-700 dark:text-rose-400" role="alert">
+            Der Sync-Code muss mindestens 4 Zeichen lang sein.
+          </p>
+        )}
 
         {/* Optional E2E Encryption Passphrase */}
         <div className="pt-2 border-t border-border space-y-1.5">
           <label htmlFor="omni-sync-passphrase" className="text-[11px] font-semibold text-text-primary flex items-center gap-1.5">
-            <Lock className="w-3.5 h-3.5 text-sky-400" />
+            <Lock className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
             <span>Optionales Sync-Passwort (Ende-zu-Ende-Verschlüsselung)</span>
           </label>
-          <input
-            id="omni-sync-passphrase"
-            type="password"
-            value={passphrase}
-            onChange={(e) => setPassphrase(e.target.value)}
-            placeholder="Leer lassen für unverschlüsselten Sync oder Passwort setzen..."
-            className="w-full bg-surface border border-border focus:border-sky-500 rounded-xl px-3.5 py-2 text-xs text-text-primary focus:outline-none"
-          />
+          <div className="relative">
+            <input
+              id="omni-sync-passphrase"
+              type={showPassphrase ? 'text' : 'password'}
+              value={passphrase}
+              onChange={(e) => setPassphrase(e.target.value)}
+              placeholder="Leer lassen für unverschlüsselten Sync oder Passwort setzen..."
+              className="w-full bg-surface border border-border focus:border-sky-600 rounded-xl pl-3.5 pr-10 py-2 text-xs text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/30"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassphrase((prev) => !prev)}
+              aria-label={showPassphrase ? 'Sync-Passwort verbergen' : 'Sync-Passwort anzeigen'}
+              className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-text-muted hover:text-text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+            >
+              {showPassphrase ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+            </button>
+          </div>
           {passphrase.trim() && (
-            <p className="text-[10px] text-sky-300 flex items-center gap-1">
+            <p className="text-[10px] text-sky-700 dark:text-sky-300 flex items-center gap-1">
               <ShieldCheck className="w-3 h-3 shrink-0" />
               Daten werden lokal mit AES-256-GCM verschlüsselt, bevor sie gesendet werden.
             </p>
@@ -385,7 +425,7 @@ export const CloudSyncTab: React.FC<CloudSyncTabProps> = ({
               type="checkbox"
               checked={includeGamingTokens}
               onChange={(e) => setIncludeGamingTokens(e.target.checked)}
-              className="mt-0.5 w-4 h-4 rounded border-border bg-background text-emerald-500 accent-emerald-500 cursor-pointer"
+              className="mt-0.5 w-4 h-4 rounded border-border bg-background text-emerald-600 accent-emerald-600 cursor-pointer"
             />
             <span>
               <span className="font-medium block">Gaming-Zugangsdaten (Steam/PSN/GOG) mit in Cloud speichern</span>
@@ -395,7 +435,7 @@ export const CloudSyncTab: React.FC<CloudSyncTabProps> = ({
             </span>
           </label>
           {includeGamingTokens && !passphrase.trim() && (
-            <div className="flex items-center gap-1.5 text-[10px] text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-lg px-2.5 py-1.5">
+            <div className="flex items-center gap-1.5 text-[10px] text-amber-800 dark:text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg px-2.5 py-1.5">
               <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
               <span>Ohne Passwort werden PSN/GOG-Tokens unverschlüsselt unter deinem Sync-Code abgelegt.</span>
             </div>
@@ -405,14 +445,18 @@ export const CloudSyncTab: React.FC<CloudSyncTabProps> = ({
 
       {/* Pull Mode Selector */}
       <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-background border border-border text-xs">
-        <span className="text-[11px] font-semibold text-text-muted">Beim Laden (Pull):</span>
+        <span className="text-[11px] font-semibold text-text-muted">Beim Abrufen:</span>
         <div className="flex items-center gap-1 bg-surface p-1 rounded-lg border border-border">
           <button
             type="button"
-            onClick={() => setPullMode('merge')}
+            aria-pressed={pullMode === 'merge'}
+            onClick={() => {
+              setPullMode('merge');
+              setConfirmReplaceOpen(false);
+            }}
             className={cn(
               'inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors',
-              pullMode === 'merge' ? 'bg-emerald-500/20 text-emerald-300' : 'text-text-muted hover:text-text-primary'
+              pullMode === 'merge' ? 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-300' : 'text-text-muted hover:text-text-primary'
             )}
           >
             <GitMerge className="w-3 h-3" />
@@ -420,10 +464,11 @@ export const CloudSyncTab: React.FC<CloudSyncTabProps> = ({
           </button>
           <button
             type="button"
+            aria-pressed={pullMode === 'replace'}
             onClick={() => setPullMode('replace')}
             className={cn(
               'inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors',
-              pullMode === 'replace' ? 'bg-amber-500/20 text-amber-300' : 'text-text-muted hover:text-text-primary'
+              pullMode === 'replace' ? 'bg-amber-500/20 text-amber-800 dark:text-amber-300' : 'text-text-muted hover:text-text-primary'
             )}
           >
             <Replace className="w-3 h-3" />
@@ -432,17 +477,47 @@ export const CloudSyncTab: React.FC<CloudSyncTabProps> = ({
         </div>
       </div>
 
+      {confirmReplaceOpen && (
+        <div
+          role="alert"
+          className="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 space-y-2.5 text-xs animate-fadeIn"
+        >
+          <p className="font-bold text-rose-800 dark:text-rose-200">
+            Lokale Sammlung überschreiben?
+          </p>
+          <p className="text-[11px] text-text-muted leading-relaxed">
+            Im Modus „Ersetzen“ werden deine aktuell <strong className="text-text-primary tabular-nums">{media.length}</strong> lokalen Einträge und eigene Listen durch den Cloud-Stand ersetzt.
+          </p>
+          <div className="flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setConfirmReplaceOpen(false)}
+              className="px-3 py-1.5 rounded-full bg-surfaceHover hover:bg-border text-[11px] font-bold text-text-primary"
+            >
+              Abbrechen
+            </button>
+            <button
+              type="button"
+              onClick={() => void executePullFromCloud()}
+              className="px-3.5 py-1.5 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold"
+            >
+              Ja, lokal ersetzen
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Cloud Action Buttons */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <button
           type="button"
           onClick={handlePushToCloud}
-          disabled={isLoading}
-          className="flex flex-col items-center justify-center p-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-lg shadow-emerald-900/20 transition-all active:scale-95 disabled:opacity-50 gap-1.5 text-center"
+          disabled={isLoading || syncCode.trim().length < 4}
+          className="flex flex-col items-center justify-center p-3.5 rounded-2xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs shadow-lg shadow-emerald-900/20 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed gap-1.5 text-center"
         >
           <Upload className="w-4 h-4" />
-          <span>In Cloud sichern (Push)</span>
-          <span className="text-[10px] font-normal text-emerald-100/80">
+          <span>In Cloud sichern (Hochladen)</span>
+          <span className="text-[10px] font-normal text-emerald-100">
             {passphrase.trim() ? 'Verschlüsselt hochladen' : 'Sammlung speichern'}
           </span>
         </button>
@@ -450,11 +525,11 @@ export const CloudSyncTab: React.FC<CloudSyncTabProps> = ({
         <button
           type="button"
           onClick={handlePullFromCloud}
-          disabled={isLoading}
-          className="flex flex-col items-center justify-center p-3.5 rounded-2xl bg-surface hover:bg-surfaceHover text-text-primary hover:text-text-primary font-bold text-xs border border-border transition-all active:scale-95 disabled:opacity-50 gap-1.5 text-center"
+          disabled={isLoading || syncCode.trim().length < 4}
+          className="flex flex-col items-center justify-center p-3.5 rounded-2xl bg-surface hover:bg-surfaceHover text-text-primary hover:text-text-primary font-bold text-xs border border-border transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed gap-1.5 text-center"
         >
-          <Download className="w-4 h-4 text-emerald-400" />
-          <span>Aus Cloud laden (Pull)</span>
+          <Download className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+          <span>Aus Cloud abrufen</span>
           <span className="text-[10px] font-normal text-text-muted">
             {pullMode === 'merge' ? 'Mit lokaler Liste abgleichen' : 'Lokale Liste überschreiben'}
           </span>

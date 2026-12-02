@@ -22,32 +22,32 @@ const CATEGORIES = [
   {
     label: 'Filme',
     detail: 'Laufzeit in Minuten, Kinoreleases & Watchlist',
-    icon: <Film className="w-5 h-5 text-rose-400" />,
-    tone: 'border-rose-500/30 bg-rose-500/10 text-rose-300',
+    icon: <Film className="w-5 h-5 text-rose-700 dark:text-rose-400" />,
+    tone: 'border-rose-500/30 bg-rose-500/10 text-rose-800 dark:text-rose-300',
   },
   {
     label: 'Serien',
     detail: 'Automatische Staffel-Erkennung & Episoden-Sprung',
-    icon: <Tv className="w-5 h-5 text-amber-400" />,
-    tone: 'border-amber-500/30 bg-amber-500/10 text-amber-300',
+    icon: <Tv className="w-5 h-5 text-amber-700 dark:text-amber-400" />,
+    tone: 'border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300',
   },
   {
     label: 'Anime',
     detail: 'AniList-Metadaten, TV/Film/OVA-Filter & Scores',
-    icon: <Sparkles className="w-5 h-5 text-sky-400" />,
-    tone: 'border-sky-500/30 bg-sky-500/10 text-sky-300',
+    icon: <Sparkles className="w-5 h-5 text-sky-700 dark:text-sky-400" />,
+    tone: 'border-sky-500/30 bg-sky-500/10 text-sky-800 dark:text-sky-300',
   },
   {
     label: 'Bücher',
     detail: 'Seitenzahlen, ISBN-Editionswahl & Verlage',
-    icon: <BookOpen className="w-5 h-5 text-orange-400" />,
-    tone: 'border-orange-500/30 bg-orange-500/10 text-orange-300',
+    icon: <BookOpen className="w-5 h-5 text-orange-700 dark:text-orange-400" />,
+    tone: 'border-orange-500/30 bg-orange-500/10 text-orange-800 dark:text-orange-300',
   },
   {
     label: 'Videospiele',
     detail: 'Spielzeit, Story, 100%, Trophäen & Steam/PSN/GOG',
-    icon: <Gamepad2 className="w-5 h-5 text-purple-400" />,
-    tone: 'border-purple-500/30 bg-purple-500/10 text-purple-300',
+    icon: <Gamepad2 className="w-5 h-5 text-purple-700 dark:text-purple-400" />,
+    tone: 'border-purple-500/30 bg-purple-500/10 text-purple-800 dark:text-purple-300',
   },
 ];
 
@@ -56,31 +56,31 @@ const FEATURES = [
     title: 'Automatischer Sequel Radar',
     description:
       'Erkennt fehlende Fortsetzungen, neue Serien-Staffeln, Buchbände und Franchise-Nachfolger zu deinen Einträgen.',
-    icon: <Flame className="w-5 h-5 text-rose-400" />,
+    icon: <Flame className="w-5 h-5 text-rose-700 dark:text-rose-400" />,
   },
   {
     title: 'Steam, PlayStation & GOG Sync',
     description:
       'Gleicht Spielzeiten, Erfolge/Trophäen und neue Titel automatisch ab – mit Duplikatschutz und „Kein Interesse“-Status.',
-    icon: <Gamepad2 className="w-5 h-5 text-purple-400" />,
+    icon: <Gamepad2 className="w-5 h-5 text-purple-700 dark:text-purple-400" />,
   },
   {
     title: 'Privacy-First & E2E-Cloud-Sync',
     description:
       'Deine Sammlung bleibt lokal in deinem Browser. Optionaler Geräte-Abgleich mit lokaler AES-256-GCM-Verschlüsselung.',
-    icon: <ShieldCheck className="w-5 h-5 text-emerald-400" />,
+    icon: <ShieldCheck className="w-5 h-5 text-emerald-700 dark:text-emerald-400" />,
   },
   {
     title: 'CSV & JSON Universal-Import',
     description:
       'Importiere bestehende Listen direkt aus Letterboxd, IMDb, Goodreads, AniList, MyAnimeList oder JSON-Backups.',
-    icon: <FileSpreadsheet className="w-5 h-5 text-sky-400" />,
+    icon: <FileSpreadsheet className="w-5 h-5 text-sky-700 dark:text-sky-400" />,
   },
   {
     title: 'Statistiken & Auswertung',
     description:
       'Sieh auf einen Blick deine Abschlussquote, investierte Stunden, gelesene Seiten, Top-Genres und Jahresverläufe.',
-    icon: <BarChart3 className="w-5 h-5 text-amber-400" />,
+    icon: <BarChart3 className="w-5 h-5 text-amber-700 dark:text-amber-400" />,
   },
   {
     title: 'Listen, Tagebuch & Strg+K',
@@ -97,8 +97,8 @@ export default function WelcomePage() {
       <header className="sticky top-0 z-30 bg-background/90 backdrop-blur-md border-b border-border">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <Link href="/welcome" className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-zinc-700 to-zinc-500 flex items-center justify-center border border-border/50 shadow-lg">
-              <Radar className="w-5 h-5 text-white" />
+            <div className="w-9 h-9 rounded-xl bg-[#0a0a0a] flex items-center justify-center border border-border/50 shadow-sm">
+              <Radar className="w-5 h-5 text-[#c8e636]" />
             </div>
             <div>
               <span className="font-bold text-base tracking-tight text-text-primary block leading-none">
@@ -120,7 +120,7 @@ export default function WelcomePage() {
             </Link>
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-zinc-100 hover:bg-white text-zinc-950 font-bold shadow-lg transition-all active:scale-95"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground font-bold shadow-sm transition-all active:scale-95"
             >
               <span>App öffnen</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -136,15 +136,13 @@ export default function WelcomePage() {
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24 relative z-10">
             <div className="max-w-3xl mx-auto text-center space-y-6">
               <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-surface border border-border text-xs font-semibold text-text-primary">
-                <Radar className="w-3.5 h-3.5 text-rose-400" />
+                <Radar className="w-3.5 h-3.5 text-rose-700 dark:text-rose-400" />
                 <span>Filme, Serien, Anime, Bücher &amp; Videospiele an einem Ort</span>
               </div>
 
-              <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-text-primary leading-[1.12]">
+              <h1 className="font-display text-4xl sm:text-6xl font-extrabold uppercase tracking-tight text-text-primary leading-[1.04]">
                 Alle deine Medien. <br className="hidden sm:inline" />
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-purple-400 to-rose-400">
-                  Ein Tracker. Kein Chaos.
-                </span>
+                Ein Tracker. Kein Chaos.
               </h1>
 
               <p className="text-sm sm:text-base text-text-muted max-w-2xl mx-auto leading-relaxed">
@@ -155,7 +153,7 @@ export default function WelcomePage() {
               <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
                 <Link
                   href="/"
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-zinc-100 hover:bg-white text-zinc-950 font-bold text-sm shadow-xl transition-all active:scale-95"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground font-bold text-sm shadow-sm transition-all active:scale-95"
                 >
                   <span>Meine Sammlung öffnen</span>
                   <ArrowRight className="w-4 h-4" />
@@ -164,22 +162,22 @@ export default function WelcomePage() {
                   href="/stats"
                   className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-surface hover:bg-surfaceHover border border-border text-text-primary font-semibold text-sm transition-all"
                 >
-                  <BarChart3 className="w-4 h-4 text-sky-400" />
+                  <BarChart3 className="w-4 h-4 text-sky-700 dark:text-sky-400" />
                   <span>Statistiken ansehen</span>
                 </Link>
               </div>
 
               <div className="flex flex-wrap items-center justify-center gap-4 pt-3 text-xs text-text-muted">
                 <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
                   Keine Registrierung nötig
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <Cloud className="w-3.5 h-3.5 text-sky-400" />
+                  <Cloud className="w-3.5 h-3.5 text-sky-700 dark:text-sky-400" />
                   Optionaler verschlüsselter Sync
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5 text-purple-400" />
+                  <ShieldCheck className="w-3.5 h-3.5 text-purple-700 dark:text-purple-400" />
                   Daten gehören dir (JSON-Export jederzeit)
                 </span>
               </div>
@@ -222,7 +220,14 @@ export default function WelcomePage() {
                 Durchdachte Werkzeuge für große Sammlungen
               </h2>
               <p className="text-xs sm:text-sm text-text-muted">
-                Vom schnellen `+1`-Klick bis zur detaillierten Auswertung.
+                Vom schnellen{' '}
+                <span className="whitespace-nowrap">
+                  <kbd className="px-1.5 py-0.5 rounded bg-surface border border-border font-mono text-[11px] font-bold text-text-primary">
+                    +1
+                  </kbd>
+                  -Klick
+                </span>{' '}
+                bis zur detaillierten Auswertung.
               </p>
             </div>
 
@@ -249,7 +254,7 @@ export default function WelcomePage() {
               </p>
               <Link
                 href="/"
-                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-zinc-100 hover:bg-white text-zinc-950 font-bold text-xs shadow-lg transition-all active:scale-95"
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground font-bold text-xs shadow-sm transition-all active:scale-95"
               >
                 <span>Jetzt zu OmniList</span>
                 <ArrowRight className="w-3.5 h-3.5" />

@@ -16,7 +16,6 @@ import {
   PauseCircle,
   PackageCheck,
   RefreshCw,
-  RotateCcw,
   Cloud,
   Check,
   XCircle,
@@ -26,11 +25,13 @@ import {
   BarChart3,
   ListChecks,
   Plus,
-  Search,
   Ban,
+  ChevronDown,
+  HelpCircle,
 } from 'lucide-react';
 import { MediaType, MediaStatus } from '@/types/media';
 import { cn } from '@/lib/utils';
+import { useFocusTrap } from '@/lib/use-focus-trap';
 
 interface SidebarProps {
   currentView: 'dashboard' | 'sequel_radar';
@@ -38,7 +39,6 @@ interface SidebarProps {
   selectedType: MediaType | 'all';
   onSelectType: (type: MediaType | 'all') => void;
   activeStatuses?: MediaStatus[];
-  selectedStatus?: MediaStatus | 'all';
   onSelectStatus: (status: MediaStatus | 'all') => void;
   onlyOwned?: boolean;
   onToggleOnlyOwned?: () => void;
@@ -46,14 +46,14 @@ interface SidebarProps {
   activeCustomLists?: string[];
   onToggleCustomList?: (listName: string) => void;
   onCreateCustomList?: (listName: string) => void;
-  onOpenCommandPalette?: () => void;
+  onDeleteCustomList?: (listName: string) => void;
   sequelCount: number;
   totalMediaCount: number;
   trashCount?: number;
   onOpenTrashModal?: () => void;
+  onOpenHelpModal?: () => void;
   isCheckingSequels: boolean;
   onCheckSequels: () => void;
-  onResetLibrary: () => void;
   onOpenSyncModal?: () => void;
   onQuickGamingSync?: () => void;
   isQuickSyncing?: boolean;
@@ -68,7 +68,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
   selectedType,
   onSelectType,
   activeStatuses,
-  selectedStatus = 'all',
   onSelectStatus,
   onlyOwned = false,
   onToggleOnlyOwned,
@@ -76,14 +75,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
   activeCustomLists = [],
   onToggleCustomList,
   onCreateCustomList,
-  onOpenCommandPalette,
+  onDeleteCustomList,
   sequelCount,
   totalMediaCount,
   trashCount = 0,
   onOpenTrashModal,
+  onOpenHelpModal,
   isCheckingSequels,
   onCheckSequels,
-  onResetLibrary,
   onOpenSyncModal,
   onQuickGamingSync,
   isQuickSyncing = false,
@@ -93,15 +92,33 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const [newListName, setNewListName] = useState('');
   const [showNewListInput, setShowNewListInput] = useState(false);
+  const [isStatusExpanded, setIsStatusExpanded] = useState(
+    Boolean(activeStatuses && activeStatuses.length > 0)
+  );
+  const mobileDrawerRef = useFocusTrap<HTMLElement>(isMobileOpen);
+
+  useEffect(() => {
+    if (activeStatuses && activeStatuses.length > 0) {
+      setIsStatusExpanded(true);
+    }
+  }, [activeStatuses]);
 
   useEffect(() => {
     if (!isMobileOpen || !onCloseMobile) return;
     const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onCloseMobile();
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        if (showNewListInput) {
+          setShowNewListInput(false);
+          setNewListName('');
+          return;
+        }
+        onCloseMobile();
+      }
     };
     window.addEventListener('keydown', handleEsc);
     return () => window.removeEventListener('keydown', handleEsc);
-  }, [isMobileOpen, onCloseMobile]);
+  }, [isMobileOpen, onCloseMobile, showNewListInput]);
 
   const handleItemClick = (action: () => void) => {
     action();
@@ -112,7 +129,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     if (activeStatuses) {
       return status === 'all' ? activeStatuses.length === 0 : activeStatuses.includes(status);
     }
-    return selectedStatus === status;
+    return status === 'all';
   };
 
   const handleCreateListSubmit = (e: React.FormEvent) => {
@@ -144,41 +161,41 @@ export const Sidebar: React.FC<SidebarProps> = ({
       id: 'movie',
       label: 'Filme',
       icon: <Film className="w-4 h-4" />,
-      color: 'text-rose-600',
-      activeStyle: 'bg-rose-100 text-rose-900 border-rose-300 font-semibold',
-      hoverStyle: 'text-text-muted hover:bg-rose-50 hover:text-rose-800',
+      color: 'text-rose-600 dark:text-rose-400',
+      activeStyle: 'bg-rose-500/15 text-rose-800 dark:text-rose-200 border-rose-500/30 font-semibold',
+      hoverStyle: 'text-text-muted hover:bg-rose-500/10 hover:text-rose-700 dark:hover:text-rose-300',
     },
     {
       id: 'show',
       label: 'Serien',
       icon: <Tv className="w-4 h-4" />,
-      color: 'text-amber-600',
-      activeStyle: 'bg-amber-100 text-amber-900 border-amber-300 font-semibold',
-      hoverStyle: 'text-text-muted hover:bg-amber-50 hover:text-amber-800',
+      color: 'text-amber-600 dark:text-amber-400',
+      activeStyle: 'bg-amber-500/15 text-amber-800 dark:text-amber-200 border-amber-500/30 font-semibold',
+      hoverStyle: 'text-text-muted hover:bg-amber-500/10 hover:text-amber-700 dark:hover:text-amber-300',
     },
     {
       id: 'anime',
       label: 'Anime',
       icon: <Sparkles className="w-4 h-4" />,
-      color: 'text-sky-600',
-      activeStyle: 'bg-sky-100 text-sky-900 border-sky-300 font-semibold',
-      hoverStyle: 'text-text-muted hover:bg-sky-50 hover:text-sky-800',
+      color: 'text-sky-600 dark:text-sky-400',
+      activeStyle: 'bg-sky-500/15 text-sky-800 dark:text-sky-200 border-sky-500/30 font-semibold',
+      hoverStyle: 'text-text-muted hover:bg-sky-500/10 hover:text-sky-700 dark:hover:text-sky-300',
     },
     {
       id: 'book',
       label: 'Bücher',
       icon: <BookOpen className="w-4 h-4" />,
-      color: 'text-orange-600',
-      activeStyle: 'bg-orange-100 text-orange-900 border-orange-300 font-semibold',
-      hoverStyle: 'text-text-muted hover:bg-orange-50 hover:text-orange-800',
+      color: 'text-orange-600 dark:text-orange-400',
+      activeStyle: 'bg-orange-500/15 text-orange-800 dark:text-orange-200 border-orange-500/30 font-semibold',
+      hoverStyle: 'text-text-muted hover:bg-orange-500/10 hover:text-orange-700 dark:hover:text-orange-300',
     },
     {
       id: 'game',
       label: 'Videospiele',
       icon: <Gamepad2 className="w-4 h-4" />,
-      color: 'text-purple-600',
-      activeStyle: 'bg-purple-100 text-purple-900 border-purple-300 font-semibold',
-      hoverStyle: 'text-text-muted hover:bg-purple-50 hover:text-purple-800',
+      color: 'text-purple-600 dark:text-purple-400',
+      activeStyle: 'bg-purple-500/15 text-purple-800 dark:text-purple-200 border-purple-500/30 font-semibold',
+      hoverStyle: 'text-text-muted hover:bg-purple-500/10 hover:text-purple-700 dark:hover:text-purple-300',
     },
   ];
 
@@ -199,37 +216,37 @@ export const Sidebar: React.FC<SidebarProps> = ({
     {
       id: 'in_progress',
       label: 'Gerade dabei',
-      icon: <Clock className="w-3.5 h-3.5 text-emerald-600" />,
-      activeStyle: 'bg-emerald-100 text-emerald-900 border-emerald-300 font-semibold',
-      hoverStyle: 'text-text-muted hover:bg-emerald-50 hover:text-emerald-800',
+      icon: <Clock className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />,
+      activeStyle: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border-emerald-500/30 font-semibold',
+      hoverStyle: 'text-text-muted hover:bg-emerald-500/10 hover:text-emerald-700 dark:hover:text-emerald-300',
     },
     {
       id: 'planned',
       label: 'Geplant',
-      icon: <BookmarkCheck className="w-3.5 h-3.5 text-sky-600" />,
-      activeStyle: 'bg-sky-100 text-sky-900 border-sky-300 font-semibold',
-      hoverStyle: 'text-text-muted hover:bg-sky-50 hover:text-sky-800',
+      icon: <BookmarkCheck className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />,
+      activeStyle: 'bg-sky-500/15 text-sky-800 dark:text-sky-200 border-sky-500/30 font-semibold',
+      hoverStyle: 'text-text-muted hover:bg-sky-500/10 hover:text-sky-700 dark:hover:text-sky-300',
     },
     {
       id: 'completed',
       label: 'Beendet',
-      icon: <CheckCircle2 className="w-3.5 h-3.5 text-indigo-600" />,
-      activeStyle: 'bg-indigo-100 text-indigo-900 border-indigo-300 font-semibold',
-      hoverStyle: 'text-text-muted hover:bg-indigo-50 hover:text-indigo-800',
+      icon: <CheckCircle2 className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />,
+      activeStyle: 'bg-indigo-500/15 text-indigo-800 dark:text-indigo-200 border-indigo-500/30 font-semibold',
+      hoverStyle: 'text-text-muted hover:bg-indigo-500/10 hover:text-indigo-700 dark:hover:text-indigo-300',
     },
     {
       id: 'paused',
       label: 'Pausiert',
-      icon: <PauseCircle className="w-3.5 h-3.5 text-amber-600" />,
-      activeStyle: 'bg-amber-100 text-amber-900 border-amber-300 font-semibold',
-      hoverStyle: 'text-text-muted hover:bg-amber-50 hover:text-amber-800',
+      icon: <PauseCircle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />,
+      activeStyle: 'bg-amber-500/15 text-amber-800 dark:text-amber-200 border-amber-500/30 font-semibold',
+      hoverStyle: 'text-text-muted hover:bg-amber-500/10 hover:text-amber-700 dark:hover:text-amber-300',
     },
     {
       id: 'dropped',
       label: 'Abgebrochen',
-      icon: <XCircle className="w-3.5 h-3.5 text-rose-600" />,
-      activeStyle: 'bg-rose-100 text-rose-900 border-rose-300 font-semibold',
-      hoverStyle: 'text-text-muted hover:bg-rose-50 hover:text-rose-800',
+      icon: <XCircle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />,
+      activeStyle: 'bg-rose-500/15 text-rose-800 dark:text-rose-200 border-rose-500/30 font-semibold',
+      hoverStyle: 'text-text-muted hover:bg-rose-500/10 hover:text-rose-700 dark:hover:text-rose-300',
     },
     {
       id: 'not_interested',
@@ -241,9 +258,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
     {
       id: 'live_service',
       label: 'Live-Service',
-      icon: <Infinity className="w-3.5 h-3.5 text-cyan-600" />,
-      activeStyle: 'bg-cyan-100 text-cyan-900 border-cyan-300 font-semibold',
-      hoverStyle: 'text-text-muted hover:bg-cyan-50 hover:text-cyan-800',
+      icon: <Infinity className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />,
+      activeStyle: 'bg-cyan-500/15 text-cyan-800 dark:text-cyan-200 border-cyan-500/30 font-semibold',
+      hoverStyle: 'text-text-muted hover:bg-cyan-500/10 hover:text-cyan-700 dark:hover:text-cyan-300',
     },
   ];
 
@@ -256,30 +273,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <Radar className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="font-display text-xl font-extrabold uppercase tracking-tight text-text-primary leading-none">OmniList</h1>
+            <span className="font-display text-xl font-extrabold uppercase tracking-tight text-text-primary leading-none block">OmniList</span>
             <p className="text-[11px] text-text-muted mt-0.5">Medien-Tracker &amp; Radar</p>
           </div>
         </div>
 
-        {isMobile && onCloseMobile ? (
+        {onCloseMobile ? (
           <button
             type="button"
             onClick={onCloseMobile}
-            className="w-8 h-8 rounded-full bg-background hover:bg-surfaceHover text-text-muted hover:text-text-primary flex items-center justify-center transition-colors border border-border"
+            className="w-9 h-9 rounded-full bg-background hover:bg-surfaceHover text-text-muted hover:text-text-primary flex items-center justify-center transition-colors border border-border"
             title="Menü schließen"
             aria-label="Menü schließen"
           >
             <X className="w-4 h-4" />
-          </button>
-        ) : onOpenCommandPalette ? (
-          <button
-            type="button"
-            onClick={onOpenCommandPalette}
-            className="p-2 rounded-xl bg-background border border-border hover:border-primary text-text-muted hover:text-text-primary transition-colors"
-            title="Schnellsuche (Strg+K)"
-            aria-label="Befehlspalette öffnen"
-          >
-            <Search className="w-4 h-4" />
           </button>
         ) : null}
       </div>
@@ -293,6 +300,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <div className="space-y-1.5">
             <button
               type="button"
+              aria-current={currentView === 'dashboard' ? 'page' : undefined}
               onClick={() => handleItemClick(() => onSelectView('dashboard'))}
               className={cn(
                 'w-full flex items-center justify-between px-3.5 py-2.5 rounded-full text-sm font-bold transition-all',
@@ -308,7 +316,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <span
                 className={cn(
                   'text-xs px-2 py-0.5 rounded-full font-bold tabular-nums',
-                  currentView === 'dashboard' ? 'bg-white/20 text-white' : 'bg-background text-text-muted'
+                  currentView === 'dashboard'
+                    ? 'bg-primary-foreground/15 text-primary-foreground'
+                    : 'bg-background text-text-muted'
                 )}
               >
                 {totalMediaCount}
@@ -317,12 +327,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
             <button
               type="button"
+              aria-current={currentView === 'sequel_radar' ? 'page' : undefined}
               onClick={() => handleItemClick(() => onSelectView('sequel_radar'))}
               className={cn(
                 'w-full flex items-center justify-between px-3.5 py-2.5 rounded-full text-sm font-bold transition-all',
                 currentView === 'sequel_radar'
                   ? 'bg-rose-600 text-white shadow-sm'
-                  : 'text-text-muted hover:bg-rose-50 hover:text-rose-700'
+                  : 'text-text-muted hover:bg-rose-500/10 hover:text-rose-700 dark:hover:text-rose-300'
               )}
             >
               <div className="flex items-center gap-3">
@@ -334,7 +345,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     )}
                   />
                   {sequelCount > 0 && (
-                    <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-rose-600 animate-ping" />
+                    <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-rose-600 motion-safe:animate-ping" />
                   )}
                 </div>
                 <span>Sequel Radar</span>
@@ -378,6 +389,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <button
                     key={tf.id}
                     type="button"
+                    aria-pressed={isActive}
                     onClick={() => handleItemClick(() => onSelectType(tf.id))}
                     className={cn(
                       'w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium border transition-all',
@@ -402,7 +414,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowNewListInput((prev) => !prev)}
-                  className="text-text-muted hover:text-text-primary p-0.5 rounded transition-colors"
+                  className="text-text-muted hover:text-text-primary p-1.5 rounded-lg hover:bg-surfaceHover transition-colors"
                   title="Neue Liste erstellen"
                   aria-label="Neue Liste erstellen"
                 >
@@ -417,15 +429,34 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   type="text"
                   value={newListName}
                   onChange={(e) => setNewListName(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') {
+                      e.stopPropagation();
+                      setShowNewListInput(false);
+                      setNewListName('');
+                    }
+                  }}
+                  aria-label="Listenname"
                   placeholder="Listenname..."
                   autoFocus
-                  className="flex-1 min-w-0 bg-background border border-border focus:border-primary rounded-lg px-2.5 py-1 text-xs text-text-primary focus:outline-none"
+                  className="flex-1 min-w-0 bg-background border border-border focus:border-primary rounded-lg px-2.5 py-1 text-xs text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
                 />
                 <button
                   type="submit"
                   className="px-2 py-1 rounded-lg bg-primary hover:bg-primary-hover text-primary-foreground text-[11px] font-bold"
                 >
                   OK
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowNewListInput(false);
+                    setNewListName('');
+                  }}
+                  aria-label="Eingabe abbrechen"
+                  className="p-1 rounded-lg text-text-muted hover:text-text-primary hover:bg-surfaceHover"
+                >
+                  <X className="w-3.5 h-3.5" />
                 </button>
               </form>
             )}
@@ -439,23 +470,36 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 {customLists.map((listName) => {
                   const isActive = activeCustomLists.includes(listName);
                   return (
-                    <button
-                      key={listName}
-                      type="button"
-                      onClick={() => handleItemClick(() => onToggleCustomList(listName))}
-                      className={cn(
-                        'w-full flex items-center justify-between px-3 py-1.5 rounded-xl text-xs font-medium border transition-all text-left',
-                        isActive
-                          ? 'bg-accent/40 text-text-primary border-primary font-semibold'
-                          : 'border-transparent text-text-muted hover:bg-surfaceHover hover:text-text-primary'
+                    <div key={listName} className="flex items-center gap-1 group">
+                      <button
+                        type="button"
+                        aria-pressed={isActive}
+                        onClick={() => handleItemClick(() => onToggleCustomList(listName))}
+                        className={cn(
+                          'flex-1 min-w-0 flex items-center justify-between px-3 py-1.5 rounded-xl text-xs font-medium border transition-all text-left',
+                          isActive
+                            ? 'bg-accent/40 text-text-primary border-primary font-semibold'
+                            : 'border-transparent text-text-muted hover:bg-surfaceHover hover:text-text-primary'
+                        )}
+                      >
+                        <span className="flex items-center gap-2.5 truncate">
+                          <ListChecks className={cn('w-3.5 h-3.5 shrink-0', isActive ? 'text-text-primary' : 'text-text-muted')} />
+                          <span className="truncate">{listName}</span>
+                        </span>
+                        {isActive && <Check className="w-3 h-3 text-text-primary shrink-0" />}
+                      </button>
+                      {onDeleteCustomList && (
+                        <button
+                          type="button"
+                          onClick={() => onDeleteCustomList(listName)}
+                          aria-label={`Liste ${listName} löschen`}
+                          title={`Liste "${listName}" löschen`}
+                          className="p-2 sm:p-1.5 rounded-lg text-text-muted hover:text-rose-700 dark:hover:text-rose-400 hover:bg-rose-500/10 opacity-75 hover:opacity-100 focus-visible:opacity-100 transition-all shrink-0"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
                       )}
-                    >
-                      <span className="flex items-center gap-2.5 truncate">
-                        <ListChecks className={cn('w-3.5 h-3.5 shrink-0', isActive ? 'text-text-primary' : 'text-text-muted')} />
-                        <span className="truncate">{listName}</span>
-                      </span>
-                      {isActive && <Check className="w-3 h-3 text-text-primary shrink-0" />}
-                    </button>
+                    </div>
                   );
                 })}
               </div>
@@ -463,46 +507,64 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         )}
 
-        {/* Status Filter */}
+        {/* Status Filter (collapsible to reduce sidebar density) */}
         {currentView === 'dashboard' && (
           <div>
-            <div className="px-3 mb-2 text-[11px] font-bold uppercase tracking-wider text-text-muted">
-              Status
-            </div>
-            <div className="space-y-1">
-              {statusFilters.map((sf) => {
-                const isActive = isStatusActive(sf.id);
-                return (
-                  <button
-                    key={sf.id}
-                    type="button"
-                    onClick={() => handleItemClick(() => onSelectStatus(sf.id))}
-                    className={cn(
-                      'w-full flex items-center gap-3 px-3 py-1.5 rounded-xl text-xs font-medium border transition-all',
-                      isActive ? sf.activeStyle : `border-transparent ${sf.hoverStyle}`
-                    )}
-                  >
-                    {sf.icon}
-                    <span>{sf.label}</span>
-                  </button>
-                );
-              })}
-            </div>
+            <button
+              type="button"
+              onClick={() => setIsStatusExpanded((prev) => !prev)}
+              aria-expanded={isStatusExpanded}
+              className="w-full px-3 mb-2 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-text-muted hover:text-text-primary transition-colors"
+            >
+              <span>
+                Status
+                {activeStatuses && activeStatuses.length > 0 ? ` (${activeStatuses.length})` : ''}
+              </span>
+              <ChevronDown
+                className={cn(
+                  'w-3.5 h-3.5 transition-transform',
+                  isStatusExpanded && 'rotate-180'
+                )}
+              />
+            </button>
+            {isStatusExpanded && (
+              <div className="space-y-1">
+                {statusFilters.map((sf) => {
+                  const isActive = isStatusActive(sf.id);
+                  return (
+                    <button
+                      key={sf.id}
+                      type="button"
+                      aria-pressed={isActive}
+                      onClick={() => handleItemClick(() => onSelectStatus(sf.id))}
+                      className={cn(
+                        'w-full flex items-center gap-3 px-3 py-1.5 rounded-xl text-xs font-medium border transition-all',
+                        isActive ? sf.activeStyle : `border-transparent ${sf.hoverStyle}`
+                      )}
+                    >
+                      {sf.icon}
+                      <span>{sf.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
             {onToggleOnlyOwned && (
               <div className="mt-4 pt-3 border-t border-border">
                 <button
                   type="button"
+                  aria-pressed={onlyOwned}
                   onClick={() => handleItemClick(() => onToggleOnlyOwned())}
                   className={cn(
                     'w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium border transition-all',
                     onlyOwned
-                      ? 'bg-emerald-100 text-emerald-900 border-emerald-400 font-semibold'
+                      ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border-emerald-500/40 font-semibold'
                       : 'border-border text-text-muted hover:bg-surfaceHover hover:text-text-primary'
                   )}
                 >
                   <div className="flex items-center gap-2.5">
-                    <PackageCheck className={cn('w-4 h-4', onlyOwned ? 'text-emerald-700' : 'text-text-muted')} />
+                    <PackageCheck className={cn('w-4 h-4', onlyOwned ? 'text-emerald-700 dark:text-emerald-300' : 'text-text-muted')} />
                     <span>Nur im Besitz</span>
                   </div>
                   <div
@@ -530,70 +592,96 @@ export const Sidebar: React.FC<SidebarProps> = ({
             className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-full text-xs font-semibold bg-surface hover:bg-surfaceHover text-text-primary border border-border transition-all active:scale-95 disabled:opacity-50"
             title="Gleicht Spielzeiten, Erfolge und neue Titel von Steam, PSN & GOG ab"
           >
-            <RefreshCw className={cn('w-3.5 h-3.5 text-purple-600', isQuickSyncing && 'animate-spin')} />
+            <RefreshCw className={cn('w-3.5 h-3.5 text-purple-600 dark:text-purple-400', isQuickSyncing && 'animate-spin')} />
             <span>{isQuickSyncing ? 'Gleicht ab...' : 'Gaming-Sync'}</span>
           </button>
         )}
 
-        {onOpenSyncModal && (
-          <button
-            type="button"
-            onClick={() => handleItemClick(() => onOpenSyncModal())}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-full text-xs font-semibold bg-surface hover:bg-surfaceHover text-text-primary border border-border transition-all active:scale-95"
-          >
-            <Cloud className="w-3.5 h-3.5 text-emerald-600" />
-            <span>Sync &amp; Import</span>
-          </button>
-        )}
-
-        {onOpenTrashModal && (
-          <button
-            type="button"
-            onClick={() => handleItemClick(() => onOpenTrashModal())}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-full text-xs font-semibold bg-surface hover:bg-surfaceHover text-text-primary border border-border transition-all active:scale-95"
-            title="Gelöschte Medien & Fortsetzungen anzeigen"
-          >
-            <Trash2 className="w-3.5 h-3.5 text-text-muted" />
-            <span>Papierkorb</span>
-            {trashCount > 0 && (
-              <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-primary text-primary-foreground tabular-nums">
-                {trashCount}
-              </span>
+        {(onOpenSyncModal || onOpenTrashModal) && (
+          <div className="grid grid-cols-2 gap-1.5">
+            {onOpenSyncModal && (
+              <button
+                type="button"
+                onClick={() => handleItemClick(() => onOpenSyncModal())}
+                className={cn(
+                  'flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-full text-xs font-semibold bg-surface hover:bg-surfaceHover text-text-primary border border-border transition-all active:scale-95',
+                  !onOpenTrashModal && 'col-span-2'
+                )}
+              >
+                <Cloud className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" />
+                <span className="truncate">Sync &amp; Import</span>
+              </button>
             )}
-          </button>
+
+            {onOpenTrashModal && (
+              <button
+                type="button"
+                onClick={() => handleItemClick(() => onOpenTrashModal())}
+                className={cn(
+                  'flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-full text-xs font-semibold bg-surface hover:bg-surfaceHover text-text-primary border border-border transition-all active:scale-95',
+                  !onOpenSyncModal && 'col-span-2'
+                )}
+                title="Gelöschte Medien & Fortsetzungen anzeigen"
+              >
+                <Trash2 className="w-3.5 h-3.5 text-text-muted shrink-0" />
+                <span className="truncate">Papierkorb</span>
+                {trashCount > 0 && (
+                  <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-primary text-primary-foreground tabular-nums shrink-0">
+                    {trashCount}
+                  </span>
+                )}
+              </button>
+            )}
+          </div>
         )}
 
         <button
           type="button"
           onClick={onCheckSequels}
-          disabled={isCheckingSequels}
-          className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-full text-xs font-semibold bg-primary hover:bg-primary-hover text-primary-foreground transition-all disabled:opacity-50"
+          disabled={isCheckingSequels || totalMediaCount === 0}
+          title={
+            totalMediaCount === 0
+              ? 'Füge zuerst mindestens ein Medium hinzu, um Fortsetzungen zu prüfen'
+              : 'Kataloge nach neuen Staffeln und Fortsetzungen durchsuchen'
+          }
+          className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-full text-xs font-semibold bg-primary hover:bg-primary-hover text-primary-foreground transition-all disabled:opacity-45 disabled:cursor-not-allowed"
         >
           <RefreshCw className={cn('w-3.5 h-3.5', isCheckingSequels && 'animate-spin')} />
           <span>{isCheckingSequels ? 'Prüfe Fortsetzungen...' : 'Sequel Radar prüfen'}</span>
         </button>
 
-        <button
-          type="button"
-          onClick={() => handleItemClick(() => onResetLibrary())}
-          className="w-full flex items-center justify-center gap-2 px-3 py-1.5 rounded-full text-[11px] font-medium text-text-muted hover:text-rose-600 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
-        >
-          <RotateCcw className="w-3 h-3" />
-          <span>Sammlung zurücksetzen</span>
-        </button>
-
-        <div className="pt-2 border-t border-border flex items-center justify-center gap-2 text-[11px] text-text-muted">
-          <Link href="/welcome" onClick={() => onCloseMobile?.()} className="hover:text-text-primary transition-colors">
-            Über
-          </Link>
-          <span>•</span>
-          <Link href="/impressum" onClick={() => onCloseMobile?.()} className="hover:text-text-primary transition-colors">
-            Impressum
-          </Link>
-          <span>•</span>
-          <Link href="/datenschutz" onClick={() => onCloseMobile?.()} className="hover:text-text-primary transition-colors">
-            DSGVO
-          </Link>
+        <div className="pt-1.5 flex items-center justify-center gap-2 text-[11px] text-text-muted">
+          {onOpenHelpModal ? (
+            <button
+              type="button"
+              onClick={() => handleItemClick(onOpenHelpModal)}
+              className="inline-flex items-center gap-1 hover:text-text-primary transition-colors font-medium"
+            >
+              <HelpCircle className="w-3 h-3" />
+              <span>Hilfe &amp; Überblick</span>
+            </button>
+          ) : (
+            <Link
+              href="/welcome"
+              onClick={() => onCloseMobile?.()}
+              className="inline-flex items-center gap-1 hover:text-text-primary transition-colors font-medium"
+            >
+              <HelpCircle className="w-3 h-3" />
+              <span>Hilfe &amp; Überblick</span>
+            </Link>
+          )}
+          {isMobile && (
+            <>
+              <span>•</span>
+              <Link href="/impressum" onClick={() => onCloseMobile?.()} className="hover:text-text-primary transition-colors">
+                Impressum
+              </Link>
+              <span>•</span>
+              <Link href="/datenschutz" onClick={() => onCloseMobile?.()} className="hover:text-text-primary transition-colors">
+                DSGVO
+              </Link>
+            </>
+          )}
         </div>
       </div>
     </>
@@ -605,6 +693,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div className="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity" onClick={onCloseMobile} />
           <aside
+            ref={mobileDrawerRef}
             role="dialog"
             aria-modal="true"
             aria-label="Navigation und Filter"

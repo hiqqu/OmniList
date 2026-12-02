@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { X, Star, Trash2, Save, PackageCheck, BookOpen, Sparkles, Loader2, Image as ImageIcon, Gamepad2, Trophy, Clock, Building2, Layers, ChevronDown, ChevronUp, Infinity, Film, Calendar, ListChecks, Plus } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { X, Star, Trash2, Save, PackageCheck, BookOpen, Sparkles, Loader2, Image as ImageIcon, Gamepad2, Building2, Layers, ChevronDown, ChevronUp, Infinity, Film, Calendar, ListChecks, Plus, RotateCcw } from 'lucide-react';
 import { MediaItem, MediaStatus, ProgressUnit } from '@/types/media';
 import { getMediaTypeBadge, cn } from '@/lib/utils';
+import { useFocusTrap } from '@/lib/use-focus-trap';
 import { formatIsbn } from '@/lib/api-adapters/googlebooks';
 import { BookEditionItem } from '@/app/api/book-editions/route';
 import { createBookSvgCover, getMediaCoverFallback } from '@/lib/book-cover';
@@ -18,6 +19,8 @@ interface EditMediaModalProps {
   availableCustomLists?: string[];
   onCreateCustomList?: (name: string) => void;
 }
+
+type EditModalTab = 'progress' | 'metadata' | 'notes';
 
 export const EditMediaModal: React.FC<EditMediaModalProps> = ({
   item,
@@ -46,12 +49,17 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
   const [isbnInput, setIsbnInput] = useState('');
   const [isFetchingIsbn, setIsFetchingIsbn] = useState(false);
   const [isbnFeedback, setIsbnFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [pendingIsbnTitle, setPendingIsbnTitle] = useState<string | null>(null);
 
   // Book Edition Picker State
+  const [activeTab, setActiveTab] = useState<EditModalTab>('progress');
   const [isEditionPickerOpen, setIsEditionPickerOpen] = useState(false);
   const [editionsList, setEditionsList] = useState<BookEditionItem[]>([]);
   const [isLoadingEditions, setIsLoadingEditions] = useState(false);
+  const [editionsError, setEditionsError] = useState<string | null>(null);
   const [editionPickerFilter, setEditionPickerFilter] = useState('');
+  const editionAbortRef = useRef<AbortController | null>(null);
+  const dialogRef = useFocusTrap<HTMLDivElement>(isOpen && Boolean(item));
 
   // Dedicated Game Tracker State
   const [gameStoryCompleted, setGameStoryCompleted] = useState<boolean>(false);
@@ -96,8 +104,11 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
         ''
       );
       setIsbnFeedback(null);
+      setPendingIsbnTitle(null);
+      setActiveTab('progress');
       setIsEditionPickerOpen(false);
       setEditionsList([]);
+      setEditionsError(null);
       setEditionPickerFilter('');
 
       if (item.type === 'game') {
@@ -124,17 +135,61 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
   }, [item]);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      editionAbortRef.current?.abort();
+      return;
+    }
     const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onClose();
+      }
     };
     window.addEventListener('keydown', handleEsc);
-    return () => window.removeEventListener('keydown', handleEsc);
+    return () => {
+      window.removeEventListener('keydown', handleEsc);
+      editionAbortRef.current?.abort();
+    };
   }, [isOpen, onClose]);
 
   if (!isOpen || !item) return null;
 
   const typeBadge = getMediaTypeBadge(item.type);
+
+  const fetchBookEditions = async () => {
+    editionAbortRef.current?.abort();
+    const controller = new AbortController();
+    editionAbortRef.current = controller;
+
+    setIsLoadingEditions(true);
+    setEditionsError(null);
+    try {
+      const queryParams = new URLSearchParams({
+        title: title || item.title,
+        author: item.creator || '',
+      });
+      const res = await fetch(`/api/book-editions?${queryParams.toString()}`, {
+        signal: controller.signal,
+      });
+      if (!controller.signal.aborted) {
+        if (res.ok) {
+          const data = await res.json();
+          setEditionsList(data.editions || []);
+        } else {
+          setEditionsError('Verlagsausgaben konnten nicht geladen werden.');
+        }
+      }
+    } catch (err: any) {
+      if (err?.name !== 'AbortError') {
+        console.error('Failed to load editions in EditMediaModal:', err);
+        setEditionsError('Verbindungsfehler beim Laden der Ausgaben.');
+      }
+    } finally {
+      if (editionAbortRef.current === controller) {
+        setIsLoadingEditions(false);
+      }
+    }
+  };
 
   const handleOpenEditionPicker = async () => {
     const nextState = !isEditionPickerOpen;
@@ -142,22 +197,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
     setEditionPickerFilter('');
 
     if (nextState && editionsList.length === 0) {
-      setIsLoadingEditions(true);
-      try {
-        const queryParams = new URLSearchParams({
-          title: title || item.title,
-          author: item.creator || '',
-        });
-        const res = await fetch(`/api/book-editions?${queryParams.toString()}`);
-        if (res.ok) {
-          const data = await res.json();
-          setEditionsList(data.editions || []);
-        }
-      } catch (err) {
-        console.error('Failed to load editions in EditMediaModal:', err);
-      } finally {
-        setIsLoadingEditions(false);
-      }
+      await fetchBookEditions();
     }
   };
 
@@ -198,8 +238,10 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
         if (data.publisher) {
           setPublisher(data.publisher);
         }
-        if (data.title && confirm(`Möchtest du den Titel auch auf "${data.title}" aktualisieren?`)) {
-          setTitle(data.title);
+        if (data.title && data.title !== title) {
+          setPendingIsbnTitle(data.title);
+        } else {
+          setPendingIsbnTitle(null);
         }
         setIsbnInput(data.formattedIsbn || raw);
         setIsbnFeedback({
@@ -293,866 +335,1022 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
       }}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
-        aria-label="Eintrag anpassen"
-        className="relative w-full max-w-lg bg-surface border border-border rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92dvh]"
+        aria-labelledby="edit-media-modal-title"
+        className="dialog-morph-surface relative w-full max-w-lg bg-surface border border-border rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92dvh] focus:outline-none"
       >
         {/* Header */}
         <div className="p-3.5 sm:p-4 border-b border-border flex items-center justify-between bg-background/70 shrink-0">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 min-w-0">
             <span
-              className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${typeBadge.bgClass} ${typeBadge.colorClass}`}
+              className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase shrink-0 ${typeBadge.bgClass} ${typeBadge.colorClass}`}
             >
               {typeBadge.label}
             </span>
-            <h3 className="font-bold text-text-primary text-sm sm:text-base">Eintrag anpassen</h3>
+            <h2 id="edit-media-modal-title" className="font-bold text-text-primary text-sm sm:text-base truncate">
+              Eintrag anpassen
+            </h2>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="w-7 h-7 rounded-full bg-surfaceHover hover:bg-border text-text-muted hover:text-text-primary flex items-center justify-center transition-colors shrink-0"
+            aria-label="Dialog schließen"
+            className="w-8 h-8 rounded-full bg-surfaceHover hover:bg-border text-text-muted hover:text-text-primary flex items-center justify-center transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-3.5 sm:p-5 space-y-4 overflow-y-auto flex-1">
-          {/* Title & Creator */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-bold text-text-muted mb-1">Titel</label>
-              <input
-                type="text"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                className="w-full bg-background border border-border focus:border-zinc-500 rounded-xl px-3 py-2 text-sm text-text-primary focus:outline-none"
-                required
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-text-muted mb-1">
-                {item.type === 'book'
-                  ? 'Autor / Schriftsteller'
-                  : item.type === 'movie' || item.type === 'show'
-                  ? 'Regie / Schöpfer'
-                  : item.type === 'game'
-                  ? 'Entwicklerstudio'
-                  : 'Studio / Schöpfer'}
-              </label>
-              <input
-                type="text"
-                value={creator}
-                onChange={(e) => setCreator(e.target.value)}
-                placeholder={item.type === 'book' ? 'z. B. Albert Camus' : 'z. B. Regisseur oder Studio'}
-                className="w-full bg-background border border-border focus:border-zinc-500 rounded-xl px-3 py-2 text-sm text-text-primary placeholder-zinc-600 focus:outline-none"
-              />
-            </div>
-          </div>
-
-          {/* Publisher / Verlag Field (Prominently editable for Books & Games) */}
-          {(item.type === 'book' || item.type === 'game') && (
-            <div>
-              <label className="block text-xs font-bold text-text-muted mb-1 flex items-center justify-between">
-                <span className="flex items-center gap-1.5">
-                  <Building2 className="w-3.5 h-3.5 text-orange-400" />
-                  <span>{item.type === 'book' ? 'Verlag / Herausgeber' : 'Publisher'}</span>
-                </span>
-                {item.type === 'book' && (
-                  <span className="text-[10px] text-text-muted font-normal">
-                    Manuell anpassbar (z. B. Suhrkamp, dtv, Heyne, Carlsen...)
-                  </span>
+        {/* Section Tabs */}
+        <div
+          role="tablist"
+          aria-label="Bereiche zum Bearbeiten"
+          onKeyDown={(e) => {
+            const tabIds: EditModalTab[] = ['progress', 'metadata', 'notes'];
+            const idx = tabIds.indexOf(activeTab);
+            if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+              e.preventDefault();
+              const nextTab = tabIds[(idx + (e.key === 'ArrowRight' ? 1 : tabIds.length - 1)) % tabIds.length];
+              setActiveTab(nextTab);
+              requestAnimationFrame(() => document.getElementById(`edit-tab-${nextTab}`)?.focus());
+            }
+          }}
+          className="flex border-b border-border bg-background/50 px-3 sm:px-4 py-2 gap-1.5 overflow-x-auto scrollbar-none shrink-0"
+        >
+          {(
+            [
+              { id: 'progress', label: 'Fortschritt & Status' },
+              { id: 'metadata', label: 'Metadaten & Ausgabe' },
+              { id: 'notes', label: 'Notizen & Listen' },
+            ] as const
+          ).map((tab) => {
+            const selected = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                id={`edit-tab-${tab.id}`}
+                type="button"
+                role="tab"
+                tabIndex={selected ? 0 : -1}
+                aria-selected={selected}
+                aria-controls="edit-modal-tabpanel"
+                onClick={() => setActiveTab(tab.id)}
+                className={cn(
+                  'px-3.5 py-1.5 text-xs font-bold rounded-full border transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
+                  selected
+                    ? 'bg-primary text-primary-foreground border-primary shadow-sm'
+                    : 'bg-surface border-border text-text-muted hover:text-text-primary'
                 )}
-              </label>
-              <input
-                type="text"
-                value={publisher}
-                onChange={(e) => setPublisher(e.target.value)}
-                placeholder={item.type === 'book' ? 'Verlag manuell eingeben oder korrigieren...' : 'Publisher angeben...'}
-                className="w-full bg-background border border-border focus:border-orange-500 rounded-xl px-3 py-2 text-sm text-text-primary placeholder-zinc-600 focus:outline-none transition-colors"
-              />
-            </div>
-          )}
-
-          {/* Status & Rating */}
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-bold text-text-muted mb-1">Status</label>
-              <select
-                value={isGame && gameIsLiveService ? (status === 'planned' ? 'planned' : status === 'not_interested' ? 'not_interested' : 'in_progress') : status}
-                onChange={(e) => {
-                  const newStatus = e.target.value as MediaStatus;
-                  setStatus(newStatus);
-                  if (newStatus === 'completed' && totalProgress) {
-                    setCurrentProgress(totalProgress);
-                  }
-                }}
-                className="w-full bg-background border border-border focus:border-zinc-500 rounded-xl px-3 py-2 text-sm text-text-primary focus:outline-none cursor-pointer"
               >
-                {isGame && gameIsLiveService ? (
-                  <>
-                    <option value="in_progress">Live-Service (Aktiv)</option>
-                    <option value="planned">Geplant</option>
-                    <option value="not_interested">Kein Interesse</option>
-                  </>
-                ) : (
-                  <>
-                    <option value="in_progress">Gerade dabei</option>
-                    <option value="planned">Geplant</option>
-                    <option value="completed">Beendet</option>
-                    <option value="paused">Pausiert</option>
-                    <option value="dropped">Abgebrochen</option>
-                    <option value="not_interested">Kein Interesse</option>
-                  </>
-                )}
-              </select>
-            </div>
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
 
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="block text-xs font-bold text-text-muted">
-                  Eigene Bewertung (0.0 - 5.0)
-                </label>
-                {rating !== '' && (
-                  <button
-                    type="button"
-                    onClick={() => setRating('')}
-                    className="text-[11px] text-text-muted hover:text-rose-400 transition-colors"
-                  >
-                    Bewertung entfernen
-                  </button>
-                )}
-              </div>
-              <div className="relative">
-                <input
-                  type="number"
-                  step="0.1"
-                  min="0"
-                  max="5"
-                  placeholder="Keine Wertung vergeben"
-                  value={rating}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    if (val === '') {
-                      setRating('');
-                    } else {
-                      const num = parseFloat(val);
-                      setRating(isNaN(num) ? '' : Math.min(5, Math.max(0, num)));
-                    }
-                  }}
-                  className="w-full bg-background border border-border focus:border-zinc-500 rounded-xl pl-8 pr-3 py-2 text-sm text-text-primary placeholder-zinc-600 focus:outline-none"
-                />
-                <Star
-                  className={cn(
-                    'w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none',
-                    rating !== '' ? 'text-amber-400 fill-amber-400' : 'text-zinc-600'
-                  )}
-                />
-              </div>
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="block text-xs font-bold text-text-muted">
-                  Metacritic Score (0 – 100)
-                </label>
-                {metacritic !== '' && (
-                  <button
-                    type="button"
-                    onClick={() => setMetacritic('')}
-                    className="text-[11px] text-text-muted hover:text-rose-400 transition-colors"
-                  >
-                    Entfernen
-                  </button>
-                )}
-              </div>
-              <div className="relative">
-                <input
-                  type="number"
-                  min="0"
-                  max="100"
-                  placeholder="Automatisch oder z. B. 86"
-                  value={metacritic}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    if (val === '') {
-                      setMetacritic('');
-                    } else {
-                      const num = parseInt(val, 10);
-                      setMetacritic(isNaN(num) ? '' : Math.min(100, Math.max(0, num)));
-                    }
-                  }}
-                  className="w-full bg-background border border-border focus:border-zinc-500 rounded-xl pl-8 pr-3 py-2 text-sm text-text-primary placeholder-zinc-600 focus:outline-none"
-                />
-                <span className="w-4 h-4 rounded bg-emerald-500/20 text-emerald-400 font-mono text-[9px] font-black absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none flex items-center justify-center">
-                  M
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Im Besitz Toggle (kombinierbar mit jedem Status) */}
-          <div className="flex items-center justify-between p-3.5 rounded-2xl bg-background border border-border hover:border-zinc-600 transition-colors">
-            <label htmlFor="isOwned" className="text-xs font-bold text-text-primary cursor-pointer flex items-center gap-2.5 select-none flex-1">
-              <PackageCheck className={cn("w-4 h-4", isOwned ? "text-emerald-400" : "text-text-muted")} />
-              <div>
-                <span>Bereits gekauft / Im Besitz</span>
-                <span className="block text-[11px] font-normal text-text-muted mt-0.5">
-                  Kombinierbar mit jedem Status (z. B. Geplant + Im Besitz)
-                </span>
-              </div>
-            </label>
-            <input
-              type="checkbox"
-              id="isOwned"
-              checked={isOwned}
-              onChange={(e) => setIsOwned(e.target.checked)}
-              className="w-4 h-4 rounded border-border bg-background text-emerald-500 focus:ring-emerald-500 cursor-pointer accent-emerald-500 ml-3"
-            />
-          </div>
-
-          {/* Progress / Game Tracker / Movie Runtime */}
-          {item.type === 'game' ? (
-            <div className="p-4 rounded-2xl bg-background border border-purple-500/20 space-y-4">
-              <label className="text-xs font-bold text-purple-400 flex items-center gap-1.5">
-                <Gamepad2 className="w-3.5 h-3.5" />
-                <span>Videospiel Tracker (Offene Spielzeit &amp; Erfolge)</span>
-              </label>
-
-              {/* Spielzeit (Stunden) */}
-              <div>
-                <span className="text-[10px] text-text-muted block mb-1">Geloggte Spielzeit (in Stunden)</span>
-                <input
-                  type="number"
-                  min="0"
-                  value={currentProgress}
-                  onChange={(e) => setCurrentProgress(Math.max(0, parseInt(e.target.value) || 0))}
-                  placeholder="z. B. 45"
-                  className="w-full bg-surface border border-border focus:border-purple-500 rounded-xl px-3 py-2 text-sm text-text-primary focus:outline-none"
-                />
-              </div>
-
-              {/* Live-Service Checkbox */}
-              <label className="flex items-center gap-2.5 p-2.5 rounded-xl bg-surface border border-border cursor-pointer hover:border-cyan-500/40 transition-colors">
-                <input
-                  type="checkbox"
-                  checked={gameIsLiveService}
-                  onChange={(e) => setGameIsLiveService(e.target.checked)}
-                  className="w-4 h-4 rounded border-border bg-background text-cyan-500 focus:ring-cyan-500 cursor-pointer accent-cyan-500"
-                />
-                <div className="flex items-center gap-1.5 text-xs font-bold text-text-primary">
-                  <Infinity className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-                  <span>Live-Service / Endlos-Spiel (Multiplayer / keine Kampagne)</span>
-                </div>
-              </label>
-
-              {/* Checkboxes: Story, 100% & Alle Achievements */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                {!gameIsLiveService && (
-                  <label className="flex items-center gap-2 p-2.5 rounded-xl bg-surface border border-border cursor-pointer hover:border-purple-500/40 transition-colors">
-                    <input
-                      type="checkbox"
-                      checked={gameStoryCompleted}
-                      onChange={(e) => setGameStoryCompleted(e.target.checked)}
-                      className="w-4 h-4 rounded border-border bg-background text-purple-500 focus:ring-purple-500 cursor-pointer accent-purple-500"
-                    />
-                    <span className="text-xs font-bold text-text-primary">Story beendet</span>
+        {/* Form Body */}
+        <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
+          <div
+            id="edit-modal-tabpanel"
+            role="tabpanel"
+            aria-labelledby={`edit-tab-${activeTab}`}
+            className="p-3.5 sm:p-5 space-y-4 overflow-y-auto flex-1"
+          >
+            {activeTab === 'progress' && (
+              <>
+                {/* Title */}
+                <div>
+                  <label htmlFor="edit-title" className="block text-xs font-bold text-text-muted mb-1">
+                    Titel
                   </label>
-                )}
-
-                <label className="flex items-center gap-2 p-2.5 rounded-xl bg-surface border border-border cursor-pointer hover:border-amber-500/40 transition-colors">
                   <input
-                    type="checkbox"
-                    checked={gameCompletionist100}
-                    onChange={(e) => setGameCompletionist100(e.target.checked)}
-                    className="w-4 h-4 rounded border-border bg-background text-amber-500 focus:ring-amber-500 cursor-pointer accent-amber-500"
-                  />
-                  <span className="text-xs font-bold text-text-primary">100% Meister</span>
-                </label>
-
-                <label className="flex items-center gap-2 p-2.5 rounded-xl bg-surface border border-border cursor-pointer hover:border-amber-500/40 transition-colors">
-                  <input
-                    type="checkbox"
-                    checked={gameAllAchievementsCompleted}
-                    onChange={(e) => setGameAllAchievementsCompleted(e.target.checked)}
-                    className="w-4 h-4 rounded border-border bg-background text-amber-500 focus:ring-amber-500 cursor-pointer accent-amber-500"
-                  />
-                  <span className="text-xs font-bold text-text-primary">Alle Erfolge</span>
-                </label>
-              </div>
-            </div>
-          ) : item.type === 'movie' ? (
-            /* Movie Progress: Runtime in Minutes */
-            <div className="p-4 rounded-2xl bg-background border border-rose-500/20 space-y-3">
-              <label className="text-xs font-bold text-rose-400 flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5" />
-                <span>Spielfilm Laufzeit (in Minuten)</span>
-              </label>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <span className="text-[10px] text-text-muted block mb-0.5">Laufzeit gesamt (Minuten)</span>
-                  <input
-                    type="number"
-                    min="1"
-                    value={totalProgress || ''}
-                    onChange={(e) => setTotalProgress(parseInt(e.target.value) || 0)}
-                    placeholder="z. B. 155"
-                    className="w-full bg-surface border border-border focus:border-rose-500 rounded-xl px-3 py-2 text-sm text-text-primary focus:outline-none"
+                    id="edit-title"
+                    type="text"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    className="w-full bg-background border border-border focus:border-primary rounded-xl px-3 py-2 text-sm text-text-primary focus-visible:outline-none"
+                    required
                   />
                 </div>
-                <div>
-                  <span className="text-[10px] text-text-muted block mb-0.5">Gesehen (Minuten)</span>
-                  <input
-                    type="number"
-                    min="0"
-                    max={totalProgress > 0 ? totalProgress : undefined}
-                    value={currentProgress}
-                    onChange={(e) => setCurrentProgress(Math.max(0, parseInt(e.target.value) || 0))}
-                    placeholder="z. B. 155"
-                    className="w-full bg-surface border border-border focus:border-rose-500 rounded-xl px-3 py-2 text-sm text-text-primary focus:outline-none"
-                  />
-                </div>
-              </div>
-            </div>
-          ) : item.type === 'show' ? (
-            /* Series Progress: Seasons & Episodes */
-            <div className="space-y-3">
-              <div className="p-3.5 rounded-2xl bg-background border border-amber-500/20 space-y-2">
-                <label className="text-xs font-bold text-amber-400 flex items-center gap-1.5">
-                  <Film className="w-3.5 h-3.5" />
-                  <span>Serien-Staffeln</span>
-                </label>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <span className="text-[10px] text-text-muted block mb-0.5">Aktuelle Staffel</span>
-                    <input
-                      type="number"
-                      min="1"
-                      max={typeof totalSeasons === 'number' && totalSeasons > 0 ? totalSeasons : undefined}
-                      value={currentSeason}
-                      onChange={(e) => {
-                        const val = parseInt(e.target.value) || 1;
-                        setCurrentSeason(Math.max(1, val));
-                      }}
-                      placeholder="z. B. 1"
-                      className="w-full bg-surface border border-border focus:border-amber-500 rounded-xl px-3 py-2 text-sm text-text-primary focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <span className="text-[10px] text-text-muted block mb-0.5">Staffeln gesamt</span>
-                    <input
-                      type="number"
-                      min="1"
-                      value={totalSeasons}
-                      onChange={(e) => {
-                        const val = parseInt(e.target.value) || 1;
-                        setTotalSeasons(Math.max(1, val));
-                      }}
-                      placeholder="z. B. 5"
-                      className="w-full bg-surface border border-border focus:border-amber-500 rounded-xl px-3 py-2 text-sm text-text-primary focus:outline-none"
-                    />
-                  </div>
-                </div>
-              </div>
 
-              <div>
-                <label className="block text-xs font-bold text-text-muted mb-1">Episoden-Fortschritt</label>
-                <div className="grid grid-cols-3 gap-2">
+                {/* Status, Rating & Metacritic */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <span className="text-[10px] text-text-muted block mb-0.5">Gesehene Episoden</span>
-                    <input
-                      type="number"
-                      min="0"
-                      max={totalProgress > 0 ? totalProgress : undefined}
-                      value={currentProgress}
+                    <label htmlFor="edit-status" className="block text-xs font-bold text-text-muted mb-1">
+                      Status
+                    </label>
+                    <select
+                      id="edit-status"
+                      value={isGame && gameIsLiveService ? (status === 'planned' ? 'planned' : status === 'not_interested' ? 'not_interested' : 'in_progress') : status}
                       onChange={(e) => {
-                        const val = parseInt(e.target.value) || 0;
-                        if (totalProgress > 0 && val > totalProgress) {
+                        const newStatus = e.target.value as MediaStatus;
+                        setStatus(newStatus);
+                        if (newStatus === 'completed' && totalProgress) {
                           setCurrentProgress(totalProgress);
-                        } else {
-                          setCurrentProgress(Math.max(0, val));
                         }
                       }}
-                      className="w-full bg-background border border-border focus:border-zinc-500 rounded-xl px-3 py-2 text-sm text-text-primary focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <span className="text-[10px] text-text-muted block mb-0.5">Episoden gesamt</span>
-                    <input
-                      type="number"
-                      min="0"
-                      value={totalProgress}
-                      onChange={(e) => setTotalProgress(parseInt(e.target.value) || 0)}
-                      className="w-full bg-background border border-border focus:border-zinc-500 rounded-xl px-3 py-2 text-sm text-text-primary focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <span className="text-[10px] text-text-muted block mb-0.5">Einheit</span>
-                    <select
-                      value={unit}
-                      onChange={(e) => setUnit(e.target.value as ProgressUnit)}
-                      className="w-full bg-background border border-border focus:border-zinc-500 rounded-xl px-2 py-2 text-xs text-text-primary focus:outline-none cursor-pointer"
+                      className="w-full bg-background border border-border focus:border-primary rounded-xl px-3 py-2 text-sm text-text-primary focus-visible:outline-none cursor-pointer"
                     >
-                      <option value="episodes">Episoden</option>
-                      <option value="seasons">Staffeln</option>
+                      {isGame && gameIsLiveService ? (
+                        <>
+                          <option value="in_progress">Live-Service (Aktiv)</option>
+                          <option value="planned">Geplant</option>
+                          <option value="not_interested">Kein Interesse</option>
+                        </>
+                      ) : (
+                        <>
+                          <option value="in_progress">Gerade dabei</option>
+                          <option value="planned">Geplant</option>
+                          <option value="completed">Beendet</option>
+                          <option value="paused">Pausiert</option>
+                          <option value="dropped">Abgebrochen</option>
+                          <option value="not_interested">Kein Interesse</option>
+                        </>
+                      )}
                     </select>
                   </div>
-                </div>
-              </div>
-            </div>
-          ) : (
-            /* Standard Show / Anime / Book Progress */
-            <div>
-              <label className="block text-xs font-bold text-text-muted mb-1">Fortschritt</label>
-              <div className="grid grid-cols-3 gap-2">
-                <div>
-                  <span className="text-[10px] text-text-muted block mb-0.5">Aktuell</span>
-                  <input
-                    type="number"
-                    min="0"
-                    max={totalProgress > 0 ? totalProgress : undefined}
-                    value={currentProgress}
-                    onChange={(e) => {
-                      const val = parseInt(e.target.value) || 0;
-                      if (totalProgress > 0 && val > totalProgress) {
-                        setCurrentProgress(totalProgress);
-                      } else {
-                        setCurrentProgress(Math.max(0, val));
-                      }
-                    }}
-                    className="w-full bg-background border border-border focus:border-zinc-500 rounded-xl px-3 py-2 text-sm text-text-primary focus:outline-none"
-                  />
-                </div>
 
-                <div>
-                  <span className="text-[10px] text-text-muted block mb-0.5">Gesamt</span>
-                  <input
-                    type="number"
-                    min="0"
-                    value={totalProgress}
-                    onChange={(e) => setTotalProgress(parseInt(e.target.value) || 0)}
-                    className="w-full bg-background border border-border focus:border-zinc-500 rounded-xl px-3 py-2 text-sm text-text-primary focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <span className="text-[10px] text-text-muted block mb-0.5">Einheit</span>
-                  <select
-                    value={unit}
-                    onChange={(e) => setUnit(e.target.value as ProgressUnit)}
-                    className="w-full bg-background border border-border focus:border-zinc-500 rounded-xl px-2 py-2 text-xs text-text-primary focus:outline-none cursor-pointer"
-                  >
-                    <option value="episodes">Episoden</option>
-                    <option value="pages">Seiten</option>
-                    <option value="minutes">Minuten</option>
-                    <option value="hours">Stunden</option>
-                    <option value="chapters">Kapitel</option>
-                    <option value="seasons">Staffeln</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Cover & ISBN Edition Matcher */}
-          {item.type === 'book' ? (
-            <div className="p-3.5 rounded-2xl bg-background border border-orange-500/20 space-y-3">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-bold text-orange-400 flex items-center gap-1.5">
-                  <BookOpen className="w-3.5 h-3.5" />
-                  <span>Buch-Ausgabe, Verlag &amp; Cover abgleichen</span>
-                </label>
-                <span className="text-[10px] text-text-muted font-medium">DNB / Open Library</span>
-              </div>
-
-              {/* Publisher Input */}
-              <div>
-                <label className="text-[10px] text-text-muted block mb-1 font-semibold flex items-center gap-1">
-                  <Building2 className="w-3 h-3 text-orange-400" />
-                  <span>Verlag / Herausgeber</span>
-                </label>
-                <input
-                  type="text"
-                  value={publisher}
-                  onChange={(e) => setPublisher(e.target.value)}
-                  placeholder="z. B. Carlsen Verlag, Heyne, dtv, Klett-Cotta..."
-                  className="w-full bg-surface border border-border focus:border-orange-500 rounded-xl px-3 py-2 text-xs text-text-primary placeholder:text-text-muted focus:outline-none"
-                />
-              </div>
-
-              {/* Button to search editions by publisher */}
-              <div>
-                <button
-                  type="button"
-                  onClick={handleOpenEditionPicker}
-                  className="w-full py-2 px-3 rounded-xl bg-orange-500/10 hover:bg-orange-500/20 text-orange-400 border border-orange-500/30 text-xs font-semibold flex items-center justify-center gap-2 transition-all active:scale-[0.99]"
-                >
-                  <Layers className="w-3.5 h-3.5" />
-                  <span>Ausgaben nach Verlag durchsuchen (DNB / Open Library)</span>
-                  {isEditionPickerOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                </button>
-              </div>
-
-              {/* Edition Picker Drawer */}
-              {isEditionPickerOpen && (
-                <div className="space-y-2.5 p-3 rounded-xl bg-surface border border-border">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold text-text-primary">Gefundene Ausgaben</span>
-                    <input
-                      type="text"
-                      placeholder="Verlag filtern (z. B. Carlsen)..."
-                      value={editionPickerFilter}
-                      onChange={(e) => setEditionPickerFilter(e.target.value)}
-                      className="bg-background border border-border focus:border-orange-500 rounded-lg px-2 py-1 text-xs text-text-primary placeholder:text-text-muted focus:outline-none w-44"
-                    />
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label htmlFor="edit-rating" className="block text-xs font-bold text-text-muted">
+                        Eigene Bewertung (0–5)
+                      </label>
+                      {rating !== '' && (
+                        <button
+                          type="button"
+                          onClick={() => setRating('')}
+                          className="text-[11px] text-text-muted hover:text-rose-700 dark:hover:text-rose-400 transition-colors"
+                        >
+                          Entfernen
+                        </button>
+                      )}
+                    </div>
+                    <div className="relative">
+                      <input
+                        id="edit-rating"
+                        type="number"
+                        step="0.1"
+                        min="0"
+                        max="5"
+                        placeholder="Keine Wertung vergeben"
+                        value={rating}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          if (val === '') {
+                            setRating('');
+                          } else {
+                            const num = parseFloat(val);
+                            setRating(isNaN(num) ? '' : Math.min(5, Math.max(0, num)));
+                          }
+                        }}
+                        className="w-full bg-background border border-border focus:border-primary rounded-xl pl-8 pr-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus-visible:outline-none"
+                      />
+                      <Star
+                        className={cn(
+                          'w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none',
+                          rating !== '' ? 'text-amber-600 fill-amber-500 dark:text-amber-400 dark:fill-amber-400' : 'text-text-muted'
+                        )}
+                      />
+                    </div>
                   </div>
 
-                  {isLoadingEditions ? (
-                    <div className="py-6 flex flex-col items-center justify-center gap-2 text-text-muted">
-                      <Loader2 className="w-4 h-4 animate-spin text-orange-400" />
-                      <span className="text-xs">Ausgaben werden geladen...</span>
+                  <div className="sm:col-span-2">
+                    <div className="flex items-center justify-between mb-1">
+                      <label htmlFor="edit-metacritic" className="block text-xs font-bold text-text-muted">
+                        Metacritic Score (0 – 100)
+                      </label>
+                      {metacritic !== '' && (
+                        <button
+                          type="button"
+                          onClick={() => setMetacritic('')}
+                          className="text-[11px] text-text-muted hover:text-rose-700 dark:hover:text-rose-400 transition-colors"
+                        >
+                          Entfernen
+                        </button>
+                      )}
                     </div>
-                  ) : (
-                    (() => {
-                      const filtered = editionsList.filter((ed) => {
-                        if (!editionPickerFilter.trim()) return true;
-                        const q = editionPickerFilter.toLowerCase();
-                        return (
-                          ed.publisher.toLowerCase().includes(q) ||
-                          ed.title.toLowerCase().includes(q) ||
-                          (ed.subtitle && ed.subtitle.toLowerCase().includes(q)) ||
-                          (ed.isbn && ed.isbn.includes(q))
-                        );
-                      });
-
-                      if (filtered.length === 0) {
-                        return (
-                          <div className="py-3 text-center text-xs text-text-muted">
-                            {editionsList.length === 0
-                              ? 'Keine Ausgaben gefunden.'
-                              : `Keine Ausgabe für "${editionPickerFilter}" gefunden.`}
-                          </div>
-                        );
-                      }
-
-                      return (
-                        <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
-                          {filtered.map((ed) => (
-                            <div
-                              key={ed.id}
-                              className="flex items-center justify-between gap-2 p-2 rounded-lg bg-background border border-border hover:border-border transition-all text-xs"
-                            >
-                              <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                                <div className="w-8 h-11 rounded overflow-hidden bg-background border border-border flex-shrink-0">
-                                  <img
-                                    src={ed.coverUrl}
-                                    alt={ed.title}
-                                    className="w-full h-full object-cover"
-                                    onError={(e) => {
-                                      (e.target as HTMLImageElement).src = createBookSvgCover(ed.title, creator, ed.publisher);
-                                    }}
-                                    onLoad={(e) => {
-                                      const img = e.currentTarget;
-                                      if (img.naturalWidth <= 1 || img.naturalHeight <= 1) {
-                                        img.src = createBookSvgCover(ed.title, creator, ed.publisher);
-                                      }
-                                    }}
-                                  />
-                                </div>
-                                <div className="min-w-0 flex-1">
-                                  <div className="flex items-center gap-1.5 flex-wrap">
-                                    <span className="font-bold text-orange-300">{ed.publisher}</span>
-                                    {ed.isGerman && (
-                                      <span className="px-1 py-0.2 rounded text-[9px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                                        DE
-                                      </span>
-                                    )}
-                                    <span className="text-[10px] text-text-muted">{ed.pages} S.</span>
-                                    {ed.year && <span className="text-[10px] text-text-muted">{ed.year}</span>}
-                                  </div>
-                                  <p className="text-text-primary truncate text-[11px]">{ed.title}</p>
-                                  {ed.formattedIsbn && (
-                                    <p className="text-[10px] font-mono text-text-muted">ISBN: {ed.formattedIsbn}</p>
-                                  )}
-                                </div>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() => handleApplyEdition(ed)}
-                                className="px-2.5 py-1 rounded bg-orange-500 hover:bg-orange-400 text-zinc-950 text-[11px] font-bold flex-shrink-0 active:scale-95 transition-all"
-                              >
-                                Übernehmen
-                              </button>
-                            </div>
-                          ))}
-                        </div>
-                      );
-                    })()
-                  )}
+                    <div className="relative">
+                      <input
+                        id="edit-metacritic"
+                        type="number"
+                        min="0"
+                        max="100"
+                        placeholder="Automatisch oder z. B. 86"
+                        value={metacritic}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          if (val === '') {
+                            setMetacritic('');
+                          } else {
+                            const num = parseInt(val, 10);
+                            setMetacritic(isNaN(num) ? '' : Math.min(100, Math.max(0, num)));
+                          }
+                        }}
+                        className="w-full bg-background border border-border focus:border-primary rounded-xl pl-8 pr-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus-visible:outline-none"
+                      />
+                      <span className="w-4 h-4 rounded bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 font-mono text-[9px] font-black absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none flex items-center justify-center">
+                        M
+                      </span>
+                    </div>
+                  </div>
                 </div>
-              )}
 
-              <p className="text-[11px] text-text-muted leading-relaxed">
-                Oder gib die ISBN deines physischen Buches direkt ein (Barcode auf der Rückseite):
-              </p>
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  value={isbnInput}
-                  onChange={(e) => setIsbnInput(e.target.value)}
-                  placeholder="z. B. 978-3-442-17858-2"
-                  className="flex-1 bg-surface border border-border focus:border-orange-500 rounded-xl px-3 py-2 text-xs text-text-primary placeholder:text-text-muted focus:outline-none font-mono"
-                />
-                <button
-                  type="button"
-                  onClick={handleFetchIsbn}
-                  disabled={isFetchingIsbn || !isbnInput.trim()}
-                  className="px-3 py-2 rounded-xl bg-orange-500/20 hover:bg-orange-500/30 text-orange-300 border border-orange-500/40 text-xs font-bold flex items-center gap-1.5 transition-colors disabled:opacity-40"
-                >
-                  {isFetchingIsbn ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5 text-orange-400" />}
-                  <span>Abrufen</span>
-                </button>
-              </div>
-
-              {isbnFeedback && (
-                <div
-                  className={`text-[11px] p-2 rounded-lg font-medium leading-relaxed ${
-                    isbnFeedback.type === 'success'
-                      ? 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/20'
-                      : 'bg-rose-500/10 text-rose-300 border border-rose-500/20'
-                  }`}
-                >
-                  {isbnFeedback.text}
-                </div>
-              )}
-
-              {/* Cover Preview & URL */}
-              <div className="flex items-center gap-3 pt-1">
-                <div className="w-10 h-14 rounded bg-background border border-border overflow-hidden flex-shrink-0">
-                  <img
-                    src={(coverUrl || item.coverUrl) && !(coverUrl || item.coverUrl).includes('images.unsplash.com') ? (coverUrl || item.coverUrl) : getMediaCoverFallback({ title, creator, publisher, type: item.type })}
-                    alt={title}
-                    className="w-full h-full object-cover"
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).src = getMediaCoverFallback({ title, creator, publisher, type: item.type });
-                    }}
-                    onLoad={(e) => {
-                      const img = e.currentTarget;
-                      if (img.naturalWidth <= 1 || img.naturalHeight <= 1) {
-                        img.src = getMediaCoverFallback({ title, creator, publisher, type: item.type });
-                      }
-                    }}
-                  />
-                </div>
-                <div className="flex-1">
-                  <span className="text-[10px] text-text-muted block mb-0.5">Cover-Bild URL:</span>
+                {/* Im Besitz Toggle */}
+                <div className="flex items-center justify-between p-3.5 rounded-2xl bg-background border border-border hover:border-primary/40 transition-colors">
+                  <label htmlFor="isOwned" className="text-xs font-bold text-text-primary cursor-pointer flex items-center gap-2.5 select-none flex-1">
+                    <PackageCheck className={cn('w-4 h-4', isOwned ? 'text-emerald-700 dark:text-emerald-400' : 'text-text-muted')} />
+                    <div>
+                      <span>Bereits gekauft / Im Besitz</span>
+                      <span className="block text-[11px] font-normal text-text-muted mt-0.5">
+                        Kombinierbar mit jedem Status (z. B. Geplant + Im Besitz)
+                      </span>
+                    </div>
+                  </label>
                   <input
-                    type="text"
-                    value={coverUrl && !coverUrl.includes('images.unsplash.com') ? coverUrl : ''}
-                    onChange={(e) => setCoverUrl(e.target.value)}
-                    placeholder="https://..."
-                    className="w-full bg-surface border border-border focus:border-zinc-500 rounded-lg px-2.5 py-1 text-[11px] text-text-primary focus:outline-none"
+                    type="checkbox"
+                    id="isOwned"
+                    checked={isOwned}
+                    onChange={(e) => setIsOwned(e.target.checked)}
+                    className="w-4 h-4 rounded border-border bg-background text-emerald-600 focus:ring-emerald-600 cursor-pointer accent-emerald-600 ml-3"
                   />
                 </div>
-              </div>
-            </div>
-          ) : (
-            <div className="p-3 rounded-xl bg-background border border-border flex items-center gap-3">
-              <div className="w-10 h-14 rounded bg-background border border-border overflow-hidden flex-shrink-0">
-                <img
-                  src={(coverUrl || item.coverUrl) && !(coverUrl || item.coverUrl).includes('images.unsplash.com') ? (coverUrl || item.coverUrl) : getMediaCoverFallback({ title, creator, publisher, type: item?.type })}
-                  alt={title}
-                  className="w-full h-full object-cover"
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).src = getMediaCoverFallback({ title, creator, publisher, type: item?.type });
-                  }}
-                  onLoad={(e) => {
-                    const img = e.currentTarget;
-                    if (img.naturalWidth <= 1 || img.naturalHeight <= 1) {
-                      img.src = getMediaCoverFallback({ title, creator, publisher, type: item?.type });
-                    }
-                  }}
-                />
-              </div>
-              <div className="flex-1">
-                <label className="text-[10px] font-bold text-text-muted block mb-0.5 flex items-center gap-1">
-                  <ImageIcon className="w-3 h-3 text-text-muted" />
-                  <span>Cover-Bild URL</span>
-                </label>
-                <input
-                  type="text"
-                  value={coverUrl}
-                  onChange={(e) => setCoverUrl(e.target.value)}
-                  placeholder="https://..."
-                  className="w-full bg-surface border border-border focus:border-zinc-500 rounded-lg px-2.5 py-1.5 text-xs text-text-primary focus:outline-none"
-                />
-              </div>
-            </div>
-          )}
 
-          {/* Summary */}
-          <div>
-            <label className="block text-xs font-bold text-text-muted mb-1">
-              Handlung / Zusammenfassung
-            </label>
-            <textarea
-              rows={3}
-              value={summary}
-              onChange={(e) => setSummary(e.target.value)}
-              placeholder="Offizielle Inhaltsangabe..."
-              className="w-full bg-background border border-border focus:border-zinc-500 rounded-xl p-3 text-xs text-text-primary focus:outline-none resize-none"
-            />
-          </div>
+                {/* Progress / Game Tracker / Movie Runtime */}
+                {item.type === 'game' ? (
+                  <div className="p-4 rounded-2xl bg-background border border-purple-500/25 space-y-4">
+                    <div className="text-xs font-bold text-purple-700 dark:text-purple-400 flex items-center gap-1.5">
+                      <Gamepad2 className="w-3.5 h-3.5" />
+                      <span>Videospiel Tracker (Offene Spielzeit &amp; Erfolge)</span>
+                    </div>
 
-          {/* Personal Notes */}
-          <div>
-            <label className="block text-xs font-bold text-text-muted mb-1">
-              Persönliche Notizen
-            </label>
-            <textarea
-              rows={3}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Eigene Gedanken, Zitate oder Notizen..."
-              className="w-full bg-background border border-border focus:border-zinc-500 rounded-xl p-3 text-xs text-text-primary focus:outline-none resize-none"
-            />
-          </div>
+                    <div>
+                      <label htmlFor="edit-game-hours" className="text-[11px] font-medium text-text-muted block mb-1">
+                        Geloggte Spielzeit (in Stunden)
+                      </label>
+                      <input
+                        id="edit-game-hours"
+                        type="number"
+                        min="0"
+                        value={currentProgress}
+                        onChange={(e) => setCurrentProgress(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                        placeholder="z. B. 45"
+                        className="w-full bg-surface border border-border focus:border-purple-600 rounded-xl px-3 py-2 text-sm text-text-primary focus-visible:outline-none"
+                      />
+                    </div>
 
-          {/* Diary Dates & Custom Lists */}
-          <div className="p-3.5 rounded-2xl bg-background border border-border space-y-3">
-            <div className="text-xs font-bold text-text-primary flex items-center gap-1.5">
-              <Calendar className="w-3.5 h-3.5 text-sky-400" />
-              <span>Tagebuch &amp; Verlauf</span>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <div>
-                <label className="text-[10px] text-text-muted block mb-0.5">Gestartet am</label>
-                <input
-                  type="date"
-                  value={startedAt}
-                  onChange={(e) => setStartedAt(e.target.value)}
-                  className="w-full bg-surface border border-border focus:border-sky-500 rounded-xl px-2.5 py-1.5 text-xs text-text-primary focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="text-[10px] text-text-muted block mb-0.5">Beendet am</label>
-                <input
-                  type="date"
-                  value={finishedAt}
-                  onChange={(e) => setFinishedAt(e.target.value)}
-                  className="w-full bg-surface border border-border focus:border-emerald-500 rounded-xl px-2.5 py-1.5 text-xs text-text-primary focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="text-[10px] text-text-muted block mb-0.5">Wiederholungen</label>
-                <input
-                  type="number"
-                  min="0"
-                  value={rewatchCount}
-                  onChange={(e) => setRewatchCount(e.target.value ? Math.max(0, parseInt(e.target.value, 10)) : '')}
-                  placeholder="0"
-                  className="w-full bg-surface border border-border focus:border-zinc-500 rounded-xl px-2.5 py-1.5 text-xs text-text-primary focus:outline-none"
-                />
-              </div>
-            </div>
+                    <label className="flex items-center gap-2.5 p-2.5 rounded-xl bg-surface border border-border cursor-pointer hover:border-cyan-600/40 transition-colors">
+                      <input
+                        type="checkbox"
+                        checked={gameIsLiveService}
+                        onChange={(e) => setGameIsLiveService(e.target.checked)}
+                        className="w-4 h-4 rounded border-border bg-background text-cyan-600 focus:ring-cyan-600 cursor-pointer accent-cyan-600"
+                      />
+                      <div className="flex items-center gap-1.5 text-xs font-bold text-text-primary">
+                        <Infinity className="w-3.5 h-3.5 text-cyan-700 dark:text-cyan-400 shrink-0" />
+                        <span>Live-Service / Endlos-Spiel (Multiplayer / keine Kampagne)</span>
+                      </div>
+                    </label>
 
-            {item.type === 'anime' && (
-              <div>
-                <label className="text-[10px] text-text-muted block mb-0.5">Anime-Format</label>
-                <select
-                  value={format}
-                  onChange={(e) => setFormat(e.target.value)}
-                  className="w-full bg-surface border border-border focus:border-sky-500 rounded-xl px-2.5 py-1.5 text-xs text-text-primary focus:outline-none"
-                >
-                  <option value="">Nicht festgelegt</option>
-                  <option value="TV">TV-Serie</option>
-                  <option value="MOVIE">Film</option>
-                  <option value="OVA">OVA</option>
-                  <option value="ONA">ONA</option>
-                  <option value="SPECIAL">Special</option>
-                </select>
-              </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      {!gameIsLiveService && (
+                        <label className="flex items-center gap-2 p-2.5 rounded-xl bg-surface border border-border cursor-pointer hover:border-purple-600/40 transition-colors">
+                          <input
+                            type="checkbox"
+                            checked={gameStoryCompleted}
+                            onChange={(e) => setGameStoryCompleted(e.target.checked)}
+                            className="w-4 h-4 rounded border-border bg-background text-purple-600 focus:ring-purple-600 cursor-pointer accent-purple-600"
+                          />
+                          <span className="text-xs font-bold text-text-primary">Story beendet</span>
+                        </label>
+                      )}
+
+                      <label className="flex items-center gap-2 p-2.5 rounded-xl bg-surface border border-border cursor-pointer hover:border-amber-600/40 transition-colors">
+                        <input
+                          type="checkbox"
+                          checked={gameCompletionist100}
+                          onChange={(e) => setGameCompletionist100(e.target.checked)}
+                          className="w-4 h-4 rounded border-border bg-background text-amber-600 focus:ring-amber-600 cursor-pointer accent-amber-600"
+                        />
+                        <span className="text-xs font-bold text-text-primary">100% Meister</span>
+                      </label>
+
+                      <label className="flex items-center gap-2 p-2.5 rounded-xl bg-surface border border-border cursor-pointer hover:border-amber-600/40 transition-colors">
+                        <input
+                          type="checkbox"
+                          checked={gameAllAchievementsCompleted}
+                          onChange={(e) => setGameAllAchievementsCompleted(e.target.checked)}
+                          className="w-4 h-4 rounded border-border bg-background text-amber-600 focus:ring-amber-600 cursor-pointer accent-amber-600"
+                        />
+                        <span className="text-xs font-bold text-text-primary">Alle Erfolge</span>
+                      </label>
+                    </div>
+                  </div>
+                ) : item.type === 'movie' ? (
+                  <div className="p-4 rounded-2xl bg-background border border-rose-500/25 space-y-3">
+                    <div className="text-xs font-bold text-rose-700 dark:text-rose-400 flex items-center gap-1.5">
+                      <Film className="w-3.5 h-3.5" />
+                      <span>Spielfilm Laufzeit (in Minuten)</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label htmlFor="edit-movie-total" className="text-[11px] font-medium text-text-muted block mb-1">
+                          Laufzeit gesamt (Minuten)
+                        </label>
+                        <input
+                          id="edit-movie-total"
+                          type="number"
+                          min="1"
+                          value={totalProgress || ''}
+                          onChange={(e) => setTotalProgress(parseInt(e.target.value, 10) || 0)}
+                          placeholder="z. B. 155"
+                          className="w-full bg-surface border border-border focus:border-rose-600 rounded-xl px-3 py-2 text-sm text-text-primary focus-visible:outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="edit-movie-current" className="text-[11px] font-medium text-text-muted block mb-1">
+                          Gesehen (Minuten)
+                        </label>
+                        <input
+                          id="edit-movie-current"
+                          type="number"
+                          min="0"
+                          max={totalProgress > 0 ? totalProgress : undefined}
+                          value={currentProgress}
+                          onChange={(e) => setCurrentProgress(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                          placeholder="z. B. 155"
+                          className="w-full bg-surface border border-border focus:border-rose-600 rounded-xl px-3 py-2 text-sm text-text-primary focus-visible:outline-none"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ) : item.type === 'show' ? (
+                  <div className="space-y-3">
+                    <div className="p-3.5 rounded-2xl bg-background border border-amber-500/25 space-y-2">
+                      <div className="text-xs font-bold text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
+                        <Film className="w-3.5 h-3.5" />
+                        <span>Serien-Staffeln</span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label htmlFor="edit-season-current" className="text-[11px] font-medium text-text-muted block mb-1">
+                            Aktuelle Staffel
+                          </label>
+                          <input
+                            id="edit-season-current"
+                            type="number"
+                            min="1"
+                            max={typeof totalSeasons === 'number' && totalSeasons > 0 ? totalSeasons : undefined}
+                            value={currentSeason}
+                            onChange={(e) => {
+                              const val = parseInt(e.target.value, 10) || 1;
+                              setCurrentSeason(Math.max(1, val));
+                            }}
+                            placeholder="z. B. 1"
+                            className="w-full bg-surface border border-border focus:border-amber-600 rounded-xl px-3 py-2 text-sm text-text-primary focus-visible:outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label htmlFor="edit-season-total" className="text-[11px] font-medium text-text-muted block mb-1">
+                            Staffeln gesamt
+                          </label>
+                          <input
+                            id="edit-season-total"
+                            type="number"
+                            min="1"
+                            value={totalSeasons}
+                            onChange={(e) => {
+                              const val = parseInt(e.target.value, 10) || 1;
+                              setTotalSeasons(Math.max(1, val));
+                            }}
+                            placeholder="z. B. 5"
+                            className="w-full bg-surface border border-border focus:border-amber-600 rounded-xl px-3 py-2 text-sm text-text-primary focus-visible:outline-none"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="text-xs font-bold text-text-muted mb-1">Episoden-Fortschritt</div>
+                      <div className="grid grid-cols-3 gap-2">
+                        <div>
+                          <label htmlFor="edit-ep-current" className="text-[11px] text-text-muted block mb-0.5">
+                            Gesehene Episoden
+                          </label>
+                          <input
+                            id="edit-ep-current"
+                            type="number"
+                            min="0"
+                            max={totalProgress > 0 ? totalProgress : undefined}
+                            value={currentProgress}
+                            onChange={(e) => {
+                              const val = parseInt(e.target.value, 10) || 0;
+                              if (totalProgress > 0 && val > totalProgress) {
+                                setCurrentProgress(totalProgress);
+                              } else {
+                                setCurrentProgress(Math.max(0, val));
+                              }
+                            }}
+                            className="w-full bg-background border border-border focus:border-primary rounded-xl px-3 py-2 text-sm text-text-primary focus-visible:outline-none"
+                          />
+                        </div>
+
+                        <div>
+                          <label htmlFor="edit-ep-total" className="text-[11px] text-text-muted block mb-0.5">
+                            Episoden gesamt
+                          </label>
+                          <input
+                            id="edit-ep-total"
+                            type="number"
+                            min="0"
+                            value={totalProgress}
+                            onChange={(e) => setTotalProgress(parseInt(e.target.value, 10) || 0)}
+                            className="w-full bg-background border border-border focus:border-primary rounded-xl px-3 py-2 text-sm text-text-primary focus-visible:outline-none"
+                          />
+                        </div>
+
+                        <div>
+                          <label htmlFor="edit-ep-unit" className="text-[11px] text-text-muted block mb-0.5">
+                            Einheit
+                          </label>
+                          <select
+                            id="edit-ep-unit"
+                            value={unit}
+                            onChange={(e) => setUnit(e.target.value as ProgressUnit)}
+                            className="w-full bg-background border border-border focus:border-primary rounded-xl px-2 py-2 text-xs text-text-primary focus-visible:outline-none cursor-pointer"
+                          >
+                            <option value="episodes">Episoden</option>
+                            <option value="seasons">Staffeln</option>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div>
+                    <div className="text-xs font-bold text-text-muted mb-1">Fortschritt</div>
+                    <div className="grid grid-cols-3 gap-2">
+                      <div>
+                        <label htmlFor="edit-progress-current" className="text-[11px] text-text-muted block mb-0.5">
+                          Aktuell
+                        </label>
+                        <input
+                          id="edit-progress-current"
+                          type="number"
+                          min="0"
+                          max={totalProgress > 0 ? totalProgress : undefined}
+                          value={currentProgress}
+                          onChange={(e) => {
+                            const val = parseInt(e.target.value, 10) || 0;
+                            if (totalProgress > 0 && val > totalProgress) {
+                              setCurrentProgress(totalProgress);
+                            } else {
+                              setCurrentProgress(Math.max(0, val));
+                            }
+                          }}
+                          className="w-full bg-background border border-border focus:border-primary rounded-xl px-3 py-2 text-sm text-text-primary focus-visible:outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <label htmlFor="edit-progress-total" className="text-[11px] text-text-muted block mb-0.5">
+                          Gesamt
+                        </label>
+                        <input
+                          id="edit-progress-total"
+                          type="number"
+                          min="0"
+                          value={totalProgress}
+                          onChange={(e) => setTotalProgress(parseInt(e.target.value, 10) || 0)}
+                          className="w-full bg-background border border-border focus:border-primary rounded-xl px-3 py-2 text-sm text-text-primary focus-visible:outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <label htmlFor="edit-progress-unit" className="text-[11px] text-text-muted block mb-0.5">
+                          Einheit
+                        </label>
+                        <select
+                          id="edit-progress-unit"
+                          value={unit}
+                          onChange={(e) => setUnit(e.target.value as ProgressUnit)}
+                          className="w-full bg-background border border-border focus:border-primary rounded-xl px-2 py-2 text-xs text-text-primary focus-visible:outline-none cursor-pointer"
+                        >
+                          <option value="episodes">Episoden</option>
+                          <option value="pages">Seiten</option>
+                          <option value="minutes">Minuten</option>
+                          <option value="hours">Stunden</option>
+                          <option value="chapters">Kapitel</option>
+                          <option value="seasons">Staffeln</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </>
             )}
 
-            <div className="pt-2 border-t border-border/60 space-y-2">
-              <span className="text-[11px] font-bold text-text-primary flex items-center gap-1.5">
-                <ListChecks className="w-3.5 h-3.5 text-sky-400" />
-                <span>Eigene Listen / Sammlungen</span>
-              </span>
-              <div className="flex flex-wrap gap-1.5">
-                {Array.from(new Set([...availableCustomLists, ...customLists])).map((listName) => {
-                  const active = customLists.includes(listName);
-                  return (
-                    <button
-                      key={listName}
-                      type="button"
-                      onClick={() =>
-                        setCustomLists((prev) =>
-                          prev.includes(listName) ? prev.filter((l) => l !== listName) : [...prev, listName]
-                        )
-                      }
-                      className={cn(
-                        'px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors',
-                        active
-                          ? 'bg-sky-500/20 text-sky-300 border-sky-500/40'
-                          : 'bg-surface text-text-muted border-border hover:text-text-primary'
-                      )}
+            {activeTab === 'metadata' && (
+              <>
+                <div>
+                  <label htmlFor="edit-creator" className="block text-xs font-bold text-text-muted mb-1">
+                    {item.type === 'book'
+                      ? 'Autor / Schriftsteller'
+                      : item.type === 'movie' || item.type === 'show'
+                      ? 'Regie / Schöpfer'
+                      : item.type === 'game'
+                      ? 'Entwicklerstudio'
+                      : 'Studio / Schöpfer'}
+                  </label>
+                  <input
+                    id="edit-creator"
+                    type="text"
+                    value={creator}
+                    onChange={(e) => setCreator(e.target.value)}
+                    placeholder={item.type === 'book' ? 'z. B. Albert Camus' : 'z. B. Regisseur oder Studio'}
+                    className="w-full bg-background border border-border focus:border-primary rounded-xl px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus-visible:outline-none"
+                  />
+                </div>
+
+                {item.type === 'game' && (
+                  <div>
+                    <label htmlFor="edit-publisher" className="text-xs font-bold text-text-muted mb-1 flex items-center gap-1.5">
+                      <Building2 className="w-3.5 h-3.5 text-orange-700 dark:text-orange-400" />
+                      <span>Publisher</span>
+                    </label>
+                    <input
+                      id="edit-publisher"
+                      type="text"
+                      value={publisher}
+                      onChange={(e) => setPublisher(e.target.value)}
+                      placeholder="Publisher angeben..."
+                      className="w-full bg-background border border-border focus:border-primary rounded-xl px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus-visible:outline-none transition-colors"
+                    />
+                  </div>
+                )}
+
+                {item.type === 'anime' && (
+                  <div>
+                    <label htmlFor="edit-anime-format" className="block text-xs font-bold text-text-muted mb-1">
+                      Anime-Format
+                    </label>
+                    <select
+                      id="edit-anime-format"
+                      value={format}
+                      onChange={(e) => setFormat(e.target.value)}
+                      className="w-full bg-background border border-border focus:border-primary rounded-xl px-3 py-2 text-xs text-text-primary focus-visible:outline-none"
                     >
-                      {active ? '✓ ' : '+ '}
-                      {listName}
-                    </button>
-                  );
-                })}
-              </div>
-              <div className="flex items-center gap-1.5">
-                <input
-                  type="text"
-                  value={newListName}
-                  onChange={(e) => setNewListName(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && newListName.trim()) {
-                      e.preventDefault();
-                      const trimmed = newListName.trim();
-                      onCreateCustomList?.(trimmed);
-                      setCustomLists((prev) => (prev.includes(trimmed) ? prev : [...prev, trimmed]));
-                      setNewListName('');
-                    }
-                  }}
-                  placeholder="Neue Liste anlegen (z. B. 2026 Favoriten)..."
-                  className="flex-1 bg-surface border border-border focus:border-sky-500 rounded-xl px-2.5 py-1.5 text-xs text-text-primary focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={() => {
-                    const trimmed = newListName.trim();
-                    if (!trimmed) return;
-                    onCreateCustomList?.(trimmed);
-                    setCustomLists((prev) => (prev.includes(trimmed) ? prev : [...prev, trimmed]));
-                    setNewListName('');
-                  }}
-                  className="p-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white"
-                  title="Liste hinzufügen"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
+                      <option value="">Nicht festgelegt</option>
+                      <option value="TV">TV-Serie</option>
+                      <option value="MOVIE">Film</option>
+                      <option value="OVA">OVA</option>
+                      <option value="ONA">ONA</option>
+                      <option value="SPECIAL">Special</option>
+                    </select>
+                  </div>
+                )}
+
+                {item.type === 'book' ? (
+                  <div className="p-3.5 rounded-2xl bg-background border border-orange-500/25 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-orange-700 dark:text-orange-400 flex items-center gap-1.5">
+                        <BookOpen className="w-3.5 h-3.5" />
+                        <span>Buch-Ausgabe, Verlag &amp; Cover abgleichen</span>
+                      </span>
+                      <span className="text-[10px] text-text-muted font-medium">DNB / Open Library</span>
+                    </div>
+
+                    <div>
+                      <label htmlFor="edit-book-publisher" className="text-[11px] text-text-muted mb-1 font-semibold flex items-center gap-1">
+                        <Building2 className="w-3 h-3 text-orange-700 dark:text-orange-400" />
+                        <span>Verlag / Herausgeber</span>
+                      </label>
+                      <input
+                        id="edit-book-publisher"
+                        type="text"
+                        value={publisher}
+                        onChange={(e) => setPublisher(e.target.value)}
+                        placeholder="z. B. Carlsen Verlag, Heyne, dtv, Klett-Cotta..."
+                        className="w-full bg-surface border border-border focus:border-orange-600 rounded-xl px-3 py-2 text-xs text-text-primary placeholder:text-text-muted focus-visible:outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <button
+                        type="button"
+                        onClick={handleOpenEditionPicker}
+                        className="w-full py-2 px-3 rounded-xl bg-orange-500/10 hover:bg-orange-500/20 text-orange-800 dark:text-orange-400 border border-orange-500/30 text-xs font-semibold flex items-center justify-center gap-2 transition-all active:scale-[0.99]"
+                      >
+                        <Layers className="w-3.5 h-3.5" />
+                        <span>Ausgaben nach Verlag durchsuchen (DNB / Open Library)</span>
+                        {isEditionPickerOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                      </button>
+                    </div>
+
+                    {isEditionPickerOpen && (
+                      <div className="space-y-2.5 p-3 rounded-xl bg-surface border border-border">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-bold text-text-primary">Gefundene Ausgaben</span>
+                          <input
+                            type="text"
+                            aria-label="Verlag filtern"
+                            placeholder="Verlag filtern (z. B. Carlsen)..."
+                            value={editionPickerFilter}
+                            onChange={(e) => setEditionPickerFilter(e.target.value)}
+                            className="bg-background border border-border focus:border-orange-600 rounded-lg px-2 py-1 text-xs text-text-primary placeholder:text-text-muted focus-visible:outline-none w-44"
+                          />
+                        </div>
+
+                        {isLoadingEditions ? (
+                          <div className="py-6 flex flex-col items-center justify-center gap-2 text-text-muted">
+                            <Loader2 className="w-4 h-4 animate-spin text-orange-700 dark:text-orange-400" />
+                            <span className="text-xs">Ausgaben werden geladen...</span>
+                          </div>
+                        ) : editionsError ? (
+                          <div className="py-4 text-center space-y-2">
+                            <p className="text-xs font-medium text-rose-700 dark:text-rose-400">{editionsError}</p>
+                            <button
+                              type="button"
+                              onClick={fetchBookEditions}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surfaceHover hover:bg-border text-text-primary text-xs font-semibold border border-border transition-colors"
+                            >
+                              <RotateCcw className="w-3 h-3" />
+                              <span>Erneut laden</span>
+                            </button>
+                          </div>
+                        ) : (
+                          (() => {
+                            const filtered = editionsList.filter((ed) => {
+                              if (!editionPickerFilter.trim()) return true;
+                              const q = editionPickerFilter.toLowerCase();
+                              return (
+                                ed.publisher.toLowerCase().includes(q) ||
+                                ed.title.toLowerCase().includes(q) ||
+                                (ed.subtitle && ed.subtitle.toLowerCase().includes(q)) ||
+                                (ed.isbn && ed.isbn.includes(q))
+                              );
+                            });
+
+                            if (filtered.length === 0) {
+                              return (
+                                <div className="py-3 text-center text-xs text-text-muted">
+                                  {editionsList.length === 0
+                                    ? 'Keine Ausgaben gefunden.'
+                                    : `Keine Ausgabe für "${editionPickerFilter}" gefunden.`}
+                                </div>
+                              );
+                            }
+
+                            return (
+                              <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                                {filtered.map((ed) => (
+                                  <div
+                                    key={ed.id}
+                                    className="flex items-center justify-between gap-2 p-2 rounded-lg bg-background border border-border transition-all text-xs"
+                                  >
+                                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                      <div className="w-8 h-11 rounded overflow-hidden bg-background border border-border flex-shrink-0">
+                                        <img
+                                          src={ed.coverUrl || createBookSvgCover(ed.title, creator, ed.publisher)}
+                                          alt={ed.title}
+                                          className="w-full h-full object-cover"
+                                          onError={(e) => {
+                                            (e.target as HTMLImageElement).src = createBookSvgCover(ed.title, creator, ed.publisher);
+                                          }}
+                                          onLoad={(e) => {
+                                            const img = e.currentTarget;
+                                            if (img.naturalWidth <= 1 || img.naturalHeight <= 1) {
+                                              img.src = createBookSvgCover(ed.title, creator, ed.publisher);
+                                            }
+                                          }}
+                                        />
+                                      </div>
+                                      <div className="min-w-0 flex-1">
+                                        <div className="flex items-center gap-1.5 flex-wrap">
+                                          <span className="font-bold text-orange-800 dark:text-orange-300">{ed.publisher}</span>
+                                          {ed.isGerman && (
+                                            <span className="px-1 py-0.5 rounded text-[9px] font-bold bg-emerald-500/20 text-emerald-800 dark:text-emerald-400 border border-emerald-500/30">
+                                              DE
+                                            </span>
+                                          )}
+                                          <span className="text-[10px] text-text-muted">{ed.pages} S.</span>
+                                          {ed.year && <span className="text-[10px] text-text-muted">{ed.year}</span>}
+                                        </div>
+                                        <p className="text-text-primary truncate text-[11px]">{ed.title}</p>
+                                        {ed.formattedIsbn && (
+                                          <p className="text-[10px] font-mono text-text-muted">ISBN: {ed.formattedIsbn}</p>
+                                        )}
+                                      </div>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleApplyEdition(ed)}
+                                      className="px-2.5 py-1 rounded bg-orange-600 hover:bg-orange-500 text-white text-[11px] font-bold flex-shrink-0 active:scale-95 transition-all"
+                                    >
+                                      Übernehmen
+                                    </button>
+                                  </div>
+                                ))}
+                              </div>
+                            );
+                          })()
+                        )}
+                      </div>
+                    )}
+
+                    <label htmlFor="edit-isbn" className="text-[11px] text-text-muted block leading-relaxed">
+                      Oder gib die ISBN deines physischen Buches direkt ein (Barcode auf der Rückseite):
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        id="edit-isbn"
+                        type="text"
+                        value={isbnInput}
+                        onChange={(e) => setIsbnInput(e.target.value)}
+                        placeholder="z. B. 978-3-442-17858-2"
+                        className="flex-1 bg-surface border border-border focus:border-orange-600 rounded-xl px-3 py-2 text-xs text-text-primary placeholder:text-text-muted focus-visible:outline-none font-mono"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleFetchIsbn}
+                        disabled={isFetchingIsbn || !isbnInput.trim()}
+                        className="px-3 py-2 rounded-xl bg-orange-500/15 hover:bg-orange-500/25 text-orange-800 dark:text-orange-300 border border-orange-500/40 text-xs font-bold flex items-center gap-1.5 transition-colors disabled:opacity-40"
+                      >
+                        {isFetchingIsbn ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5 text-orange-700 dark:text-orange-400" />}
+                        <span>Abrufen</span>
+                      </button>
+                    </div>
+
+                    {isbnFeedback && (
+                      <div
+                        className={`text-[11px] p-2 rounded-lg font-medium leading-relaxed ${
+                          isbnFeedback.type === 'success'
+                            ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20'
+                            : 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/20'
+                        }`}
+                      >
+                        {isbnFeedback.text}
+                      </div>
+                    )}
+
+                    {pendingIsbnTitle && (
+                      <div className="p-2.5 rounded-xl bg-surface border border-border flex items-center justify-between gap-2 text-xs">
+                        <span className="text-text-primary truncate">
+                          Titel auf <strong>&ldquo;{pendingIsbnTitle}&rdquo;</strong> aktualisieren?
+                        </span>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setTitle(pendingIsbnTitle);
+                              setPendingIsbnTitle(null);
+                            }}
+                            className="px-2.5 py-1 rounded-full bg-primary text-primary-foreground font-bold text-[11px]"
+                          >
+                            Übernehmen
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setPendingIsbnTitle(null)}
+                            className="px-2.5 py-1 rounded-full bg-surfaceHover text-text-muted font-semibold text-[11px]"
+                          >
+                            Behalten
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="flex items-center gap-3 pt-1">
+                      <div className="w-10 h-14 rounded bg-surface border border-border overflow-hidden flex-shrink-0">
+                        <img
+                          src={(coverUrl || item.coverUrl) && !(coverUrl || item.coverUrl).includes('images.unsplash.com') ? (coverUrl || item.coverUrl) : getMediaCoverFallback({ title, creator, publisher, type: item.type })}
+                          alt={title}
+                          className="w-full h-full object-cover"
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).src = getMediaCoverFallback({ title, creator, publisher, type: item.type });
+                          }}
+                          onLoad={(e) => {
+                            const img = e.currentTarget;
+                            if (img.naturalWidth <= 1 || img.naturalHeight <= 1) {
+                              img.src = getMediaCoverFallback({ title, creator, publisher, type: item.type });
+                            }
+                          }}
+                        />
+                      </div>
+                      <div className="flex-1">
+                        <label htmlFor="edit-book-cover-url" className="text-[11px] font-medium text-text-muted block mb-0.5">
+                          Cover-Bild URL:
+                        </label>
+                        <input
+                          id="edit-book-cover-url"
+                          type="text"
+                          value={coverUrl && !coverUrl.includes('images.unsplash.com') ? coverUrl : ''}
+                          onChange={(e) => setCoverUrl(e.target.value)}
+                          placeholder="https://..."
+                          className="w-full bg-surface border border-border focus:border-primary rounded-lg px-2.5 py-1.5 text-xs text-text-primary placeholder:text-text-muted focus-visible:outline-none"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="p-3 rounded-xl bg-background border border-border flex items-center gap-3">
+                    <div className="w-10 h-14 rounded bg-surface border border-border overflow-hidden flex-shrink-0">
+                      <img
+                        src={(coverUrl || item.coverUrl) && !(coverUrl || item.coverUrl).includes('images.unsplash.com') ? (coverUrl || item.coverUrl) : getMediaCoverFallback({ title, creator, publisher, type: item?.type })}
+                        alt={title}
+                        className="w-full h-full object-cover"
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).src = getMediaCoverFallback({ title, creator, publisher, type: item?.type });
+                        }}
+                        onLoad={(e) => {
+                          const img = e.currentTarget;
+                          if (img.naturalWidth <= 1 || img.naturalHeight <= 1) {
+                            img.src = getMediaCoverFallback({ title, creator, publisher, type: item?.type });
+                          }
+                        }}
+                      />
+                    </div>
+                    <div className="flex-1">
+                      <label htmlFor="edit-cover-url" className="text-[11px] font-bold text-text-muted mb-0.5 flex items-center gap-1">
+                        <ImageIcon className="w-3 h-3 text-text-muted" />
+                        <span>Cover-Bild URL</span>
+                      </label>
+                      <input
+                        id="edit-cover-url"
+                        type="text"
+                        value={coverUrl}
+                        onChange={(e) => setCoverUrl(e.target.value)}
+                        placeholder="https://..."
+                        className="w-full bg-surface border border-border focus:border-primary rounded-lg px-2.5 py-1.5 text-xs text-text-primary placeholder:text-text-muted focus-visible:outline-none"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div>
+                  <label htmlFor="edit-summary" className="block text-xs font-bold text-text-muted mb-1">
+                    Handlung / Zusammenfassung
+                  </label>
+                  <textarea
+                    id="edit-summary"
+                    rows={4}
+                    value={summary}
+                    onChange={(e) => setSummary(e.target.value)}
+                    placeholder="Offizielle Inhaltsangabe..."
+                    className="w-full bg-background border border-border focus:border-primary rounded-xl p-3 text-xs text-text-primary placeholder:text-text-muted focus-visible:outline-none resize-none"
+                  />
+                </div>
+              </>
+            )}
+
+            {activeTab === 'notes' && (
+              <>
+                <div>
+                  <label htmlFor="edit-notes" className="block text-xs font-bold text-text-muted mb-1">
+                    Persönliche Notizen
+                  </label>
+                  <textarea
+                    id="edit-notes"
+                    rows={4}
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder="Eigene Gedanken, Zitate oder Notizen..."
+                    className="w-full bg-background border border-border focus:border-primary rounded-xl p-3 text-xs text-text-primary placeholder:text-text-muted focus-visible:outline-none resize-none"
+                  />
+                </div>
+
+                <div className="p-3.5 rounded-2xl bg-background border border-border space-y-3">
+                  <div className="text-xs font-bold text-text-primary flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-sky-700 dark:text-sky-400" />
+                    <span>Tagebuch &amp; Verlauf</span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div>
+                      <label htmlFor="edit-started-at" className="text-[11px] text-text-muted block mb-0.5">
+                        Gestartet am
+                      </label>
+                      <input
+                        id="edit-started-at"
+                        type="date"
+                        value={startedAt}
+                        onChange={(e) => setStartedAt(e.target.value)}
+                        className="w-full bg-surface border border-border focus:border-primary rounded-xl px-2.5 py-1.5 text-xs text-text-primary focus-visible:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="edit-finished-at" className="text-[11px] text-text-muted block mb-0.5">
+                        Beendet am
+                      </label>
+                      <input
+                        id="edit-finished-at"
+                        type="date"
+                        value={finishedAt}
+                        onChange={(e) => setFinishedAt(e.target.value)}
+                        className="w-full bg-surface border border-border focus:border-primary rounded-xl px-2.5 py-1.5 text-xs text-text-primary focus-visible:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="edit-rewatch-count" className="text-[11px] text-text-muted block mb-0.5">
+                        Wiederholungen
+                      </label>
+                      <input
+                        id="edit-rewatch-count"
+                        type="number"
+                        min="0"
+                        value={rewatchCount}
+                        onChange={(e) => setRewatchCount(e.target.value ? Math.max(0, parseInt(e.target.value, 10)) : '')}
+                        placeholder="0"
+                        className="w-full bg-surface border border-border focus:border-primary rounded-xl px-2.5 py-1.5 text-xs text-text-primary placeholder:text-text-muted focus-visible:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="pt-2 border-t border-border/60 space-y-2">
+                    <span className="text-[11px] font-bold text-text-primary flex items-center gap-1.5">
+                      <ListChecks className="w-3.5 h-3.5 text-text-primary" />
+                      <span>Eigene Listen / Sammlungen</span>
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {Array.from(new Set([...availableCustomLists, ...customLists])).map((listName) => {
+                        const active = customLists.includes(listName);
+                        return (
+                          <button
+                            key={listName}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() =>
+                              setCustomLists((prev) =>
+                                prev.includes(listName) ? prev.filter((l) => l !== listName) : [...prev, listName]
+                              )
+                            }
+                            className={cn(
+                              'px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors',
+                              active
+                                ? 'bg-accent/40 text-text-primary border-primary'
+                                : 'bg-surface text-text-muted border-border hover:text-text-primary'
+                            )}
+                          >
+                            {active ? '✓ ' : '+ '}
+                            {listName}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        id="edit-new-list-name"
+                        type="text"
+                        aria-label="Neue Liste anlegen"
+                        value={newListName}
+                        onChange={(e) => setNewListName(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && newListName.trim()) {
+                            e.preventDefault();
+                            const trimmed = newListName.trim();
+                            onCreateCustomList?.(trimmed);
+                            setCustomLists((prev) => (prev.includes(trimmed) ? prev : [...prev, trimmed]));
+                            setNewListName('');
+                          }
+                        }}
+                        placeholder="Neue Liste anlegen (z. B. 2026 Favoriten)..."
+                        className="flex-1 bg-surface border border-border focus:border-primary rounded-xl px-2.5 py-1.5 text-xs text-text-primary placeholder:text-text-muted focus-visible:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const trimmed = newListName.trim();
+                          if (!trimmed) return;
+                          onCreateCustomList?.(trimmed);
+                          setCustomLists((prev) => (prev.includes(trimmed) ? prev : [...prev, trimmed]));
+                          setNewListName('');
+                        }}
+                        aria-label="Liste hinzufügen"
+                        className="p-2 rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground"
+                        title="Liste hinzufügen"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
           </div>
 
-          {/* Actions */}
-          <div className="pt-3 border-t border-border flex items-center justify-between">
+          {/* Persistent Footer Actions */}
+          <div className="px-3.5 sm:px-5 py-3 border-t border-border bg-background/70 flex items-center justify-between shrink-0">
             <button
               type="button"
               onClick={() => {
                 onDelete(item.id);
                 onClose();
               }}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-bold text-rose-400 hover:bg-rose-500/10 transition-colors"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-bold text-rose-700 dark:text-rose-400 hover:bg-rose-500/10 transition-colors"
             >
               <Trash2 className="w-4 h-4" />
-              <span>Entfernen</span>
+              <span>In den Papierkorb</span>
             </button>
 
             <div className="flex items-center gap-2">
@@ -1165,7 +1363,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
               </button>
               <button
                 type="submit"
-                className="flex items-center gap-1.5 px-5 py-2 rounded-full text-xs font-bold bg-zinc-100 hover:bg-white text-zinc-950 shadow-md shadow-black/20 active:scale-95 transition-all"
+                className="flex items-center gap-1.5 px-5 py-2 rounded-full text-xs font-bold bg-primary hover:bg-primary-hover text-primary-foreground shadow-sm active:scale-95 transition-all"
               >
                 <Save className="w-4 h-4" />
                 <span>Speichern</span>

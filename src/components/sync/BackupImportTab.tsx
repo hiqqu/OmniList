@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useRef } from 'react';
-import { Download, Upload, FileSpreadsheet, GitMerge, Replace } from 'lucide-react';
+import { Download, Upload, FileSpreadsheet, GitMerge, Replace, AlertTriangle } from 'lucide-react';
 import { MediaItem, SequelNotification } from '@/types/media';
 import { cn } from '@/lib/utils';
 import { addDismissedSequelKey } from '@/lib/sequels';
@@ -9,6 +9,8 @@ import {
   mergeMediaLibraries,
   getStoredCustomLists,
   saveStoredCustomLists,
+  safeGetItem,
+  safeSetItem,
 } from '@/lib/storage';
 import {
   STORAGE_STEAM_INPUT_KEY,
@@ -37,6 +39,10 @@ export const BackupImportTab: React.FC<BackupImportTabProps> = ({
   const [importFormat, setImportFormat] = useState<ImportFormat>('auto');
   const [importMode, setImportMode] = useState<'merge' | 'replace'>('merge');
   const [includeTokensInExport, setIncludeTokensInExport] = useState(false);
+  const [pendingReplaceImport, setPendingReplaceImport] = useState<{
+    fileName: string;
+    parsed: ReturnType<typeof parseImportFile>;
+  } | null>(null);
 
   const handleDownloadFile = () => {
     const exportData: Record<string, any> = {
@@ -50,11 +56,11 @@ export const BackupImportTab: React.FC<BackupImportTabProps> = ({
 
     if (includeTokensInExport) {
       exportData.integrations = {
-        steam: { steamInput: (localStorage.getItem(STORAGE_STEAM_INPUT_KEY) || '').trim() },
-        psn: { npsso: (localStorage.getItem(STORAGE_PSN_NPSSO_KEY) || '').trim() },
+        steam: { steamInput: (safeGetItem(STORAGE_STEAM_INPUT_KEY) || '').trim() },
+        psn: { npsso: (safeGetItem(STORAGE_PSN_NPSSO_KEY) || '').trim() },
         gog: {
-          username: (localStorage.getItem(STORAGE_GOG_USER_KEY) || '').trim(),
-          token: (localStorage.getItem(STORAGE_GOG_TOKEN_KEY) || '').trim(),
+          username: (safeGetItem(STORAGE_GOG_USER_KEY) || '').trim(),
+          token: (safeGetItem(STORAGE_GOG_TOKEN_KEY) || '').trim(),
         },
       };
     }
@@ -67,9 +73,53 @@ export const BackupImportTab: React.FC<BackupImportTabProps> = ({
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
 
     addToast('success', 'Backup exportiert', `${media.length} Medien als JSON gespeichert`);
+  };
+
+  const commitParsedImport = (parsed: ReturnType<typeof parseImportFile>, mode: 'merge' | 'replace') => {
+    if (parsed.dismissedSequels) {
+      addDismissedSequelKey(parsed.dismissedSequels);
+    }
+
+    if (parsed.integrations?.steam?.steamInput) {
+      safeSetItem(STORAGE_STEAM_INPUT_KEY, parsed.integrations.steam.steamInput);
+    }
+    if (parsed.integrations?.psn?.npsso) {
+      safeSetItem(STORAGE_PSN_NPSSO_KEY, parsed.integrations.psn.npsso);
+    }
+    if (parsed.integrations?.gog?.username) {
+      safeSetItem(STORAGE_GOG_USER_KEY, parsed.integrations.gog.username);
+    }
+    if (parsed.integrations?.gog?.token) {
+      safeSetItem(STORAGE_GOG_TOKEN_KEY, parsed.integrations.gog.token);
+    }
+
+    let finalMedia = parsed.items;
+    let summaryText = `${parsed.items.length} Medien (${parsed.detectedFormat}) importiert.`;
+
+    if (mode === 'merge') {
+      const mergeRes = mergeMediaLibraries(media, parsed.items);
+      finalMedia = mergeRes.merged;
+      summaryText = `${parsed.detectedFormat}: ${mergeRes.added} neue Einträge hinzugefügt, ${mergeRes.updated} abgeglichen.`;
+    } else {
+      summaryText = `${parsed.detectedFormat}: Sammlung mit ${parsed.items.length} Einträgen wiederhergestellt.`;
+    }
+
+    const customListsFromItems = Array.from(
+      new Set([
+        ...getStoredCustomLists(),
+        ...finalMedia.flatMap((m) => m.customLists || []),
+      ])
+    );
+    saveStoredCustomLists(customListsFromItems);
+
+    const nextSequels = parsed.sequels || sequels;
+    onApplySync(finalMedia, nextSequels);
+    setPendingReplaceImport(null);
+    setFeedback({ type: 'success', message: summaryText });
+    addToast('success', 'Import erfolgreich', summaryText);
   };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -77,52 +127,24 @@ export const BackupImportTab: React.FC<BackupImportTabProps> = ({
     if (!file) return;
 
     const reader = new FileReader();
+    reader.onerror = () => {
+      setFeedback({
+        type: 'error',
+        message: 'Datei konnte nicht gelesen werden. Bitte prüfe die Berechtigung oder Dateigröße.',
+      });
+    };
     reader.onload = (event) => {
       try {
         const text = event.target?.result as string;
         const parsed = parseImportFile(text, file.name, importFormat);
 
-        if (parsed.dismissedSequels) {
-          addDismissedSequelKey(parsed.dismissedSequels);
+        if (importMode === 'replace' && media.length > 0) {
+          setPendingReplaceImport({ fileName: file.name, parsed });
+          setFeedback(null);
+          return;
         }
 
-        if (parsed.integrations?.steam?.steamInput) {
-          localStorage.setItem(STORAGE_STEAM_INPUT_KEY, parsed.integrations.steam.steamInput);
-        }
-        if (parsed.integrations?.psn?.npsso) {
-          localStorage.setItem(STORAGE_PSN_NPSSO_KEY, parsed.integrations.psn.npsso);
-        }
-        if (parsed.integrations?.gog?.username) {
-          localStorage.setItem(STORAGE_GOG_USER_KEY, parsed.integrations.gog.username);
-        }
-        if (parsed.integrations?.gog?.token) {
-          localStorage.setItem(STORAGE_GOG_TOKEN_KEY, parsed.integrations.gog.token);
-        }
-
-        let finalMedia = parsed.items;
-        let summaryText = `${parsed.items.length} Medien (${parsed.detectedFormat}) importiert.`;
-
-        if (importMode === 'merge') {
-          const mergeRes = mergeMediaLibraries(media, parsed.items);
-          finalMedia = mergeRes.merged;
-          summaryText = `${parsed.detectedFormat}: ${mergeRes.added} neue Einträge hinzugefügt, ${mergeRes.updated} abgeglichen.`;
-        } else {
-          summaryText = `${parsed.detectedFormat}: Sammlung mit ${parsed.items.length} Einträgen wiederhergestellt.`;
-        }
-
-        // Preserve custom lists from items if any
-        const customListsFromItems = Array.from(
-          new Set([
-            ...getStoredCustomLists(),
-            ...finalMedia.flatMap((m) => m.customLists || []),
-          ])
-        );
-        saveStoredCustomLists(customListsFromItems);
-
-        const nextSequels = parsed.sequels || sequels;
-        onApplySync(finalMedia, nextSequels);
-        setFeedback({ type: 'success', message: summaryText });
-        addToast('success', 'Import erfolgreich', summaryText);
+        commitParsedImport(parsed, importMode);
       } catch (err: any) {
         setFeedback({
           type: 'error',
@@ -140,7 +162,7 @@ export const BackupImportTab: React.FC<BackupImportTabProps> = ({
       <div className="p-4 rounded-2xl bg-background border border-border space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1">
-            <h4 className="text-xs font-bold text-text-primary">Lokales JSON-Backup</h4>
+            <h3 className="text-xs font-bold text-text-primary">Lokales JSON-Backup</h3>
             <p className="text-[11px] text-text-muted leading-relaxed">
               Sichere deine komplette Sammlung ({media.length} Einträge) inklusive Bewertungen, Notizen und Listen.
             </p>
@@ -169,10 +191,10 @@ export const BackupImportTab: React.FC<BackupImportTabProps> = ({
       {/* Universal Importer Section */}
       <div className="p-4 rounded-2xl bg-background border border-border space-y-3">
         <div className="space-y-1">
-          <h4 className="text-xs font-bold text-text-primary flex items-center gap-1.5">
-            <FileSpreadsheet className="w-3.5 h-3.5 text-sky-400" />
+          <h3 className="text-xs font-bold text-text-primary flex items-center gap-1.5">
+            <FileSpreadsheet className="w-3.5 h-3.5 text-sky-700 dark:text-sky-400" />
             <span>Sammlung oder Exporte importieren</span>
-          </h4>
+          </h3>
           <p className="text-[11px] text-text-muted leading-relaxed">
             Unterstützt OmniList JSON sowie Exporte von <strong>Letterboxd</strong> (.csv), <strong>IMDb</strong> (.csv),{' '}
             <strong>Goodreads</strong> (.csv), <strong>AniList</strong> (.json) und <strong>MyAnimeList</strong> (.json).
@@ -205,10 +227,14 @@ export const BackupImportTab: React.FC<BackupImportTabProps> = ({
             <div className="flex items-center gap-1 bg-surface p-1 rounded-xl border border-border">
               <button
                 type="button"
-                onClick={() => setImportMode('merge')}
+                aria-pressed={importMode === 'merge'}
+                onClick={() => {
+                  setImportMode('merge');
+                  setPendingReplaceImport(null);
+                }}
                 className={cn(
                   'flex-1 inline-flex items-center justify-center gap-1 py-1.5 rounded-lg text-[11px] font-semibold transition-colors',
-                  importMode === 'merge' ? 'bg-sky-500/20 text-sky-300' : 'text-text-muted hover:text-text-primary'
+                  importMode === 'merge' ? 'bg-sky-500/20 text-sky-800 dark:text-sky-300' : 'text-text-muted hover:text-text-primary'
                 )}
               >
                 <GitMerge className="w-3 h-3" />
@@ -216,10 +242,11 @@ export const BackupImportTab: React.FC<BackupImportTabProps> = ({
               </button>
               <button
                 type="button"
+                aria-pressed={importMode === 'replace'}
                 onClick={() => setImportMode('replace')}
                 className={cn(
                   'flex-1 inline-flex items-center justify-center gap-1 py-1.5 rounded-lg text-[11px] font-semibold transition-colors',
-                  importMode === 'replace' ? 'bg-amber-500/20 text-amber-300' : 'text-text-muted hover:text-text-primary'
+                  importMode === 'replace' ? 'bg-amber-500/20 text-amber-800 dark:text-amber-300' : 'text-text-muted hover:text-text-primary'
                 )}
               >
                 <Replace className="w-3 h-3" />
@@ -232,16 +259,55 @@ export const BackupImportTab: React.FC<BackupImportTabProps> = ({
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
-          className="w-full flex flex-col items-center justify-center p-4 rounded-2xl bg-surface hover:bg-surfaceHover text-text-primary hover:text-text-primary font-bold text-xs border border-dashed border-border hover:border-sky-400/60 transition-all active:scale-[0.99] gap-1.5 text-center"
+          className="w-full flex flex-col items-center justify-center p-4 rounded-2xl bg-surface hover:bg-surfaceHover text-text-primary hover:text-text-primary font-bold text-xs border border-dashed border-border hover:border-primary/60 transition-all active:scale-[0.99] gap-1.5 text-center"
         >
-          <Upload className="w-5 h-5 text-sky-400" />
+          <Upload className="w-5 h-5 text-sky-700 dark:text-sky-400" />
           <span>JSON- oder CSV-Datei zum Importieren auswählen</span>
           <span className="text-[10px] font-normal text-text-muted">
             {importMode === 'merge'
               ? 'Bestehende Notizen & Bewertungen bleiben geschützt'
-              : 'Überschreibt die aktuelle Sammlung mit der Datei'}
+              : 'Überschreibt nach Bestätigung die aktuelle Sammlung mit der Datei'}
           </span>
         </button>
+
+        {pendingReplaceImport && (
+          <div
+            role="alert"
+            className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/40 space-y-2.5 animate-fadeIn"
+          >
+            <div className="flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
+              <p className="text-xs text-text-primary leading-relaxed">
+                Lokale Sammlung (<strong>{media.length}</strong> Einträge) wirklich durch{' '}
+                <strong>&ldquo;{pendingReplaceImport.fileName}&rdquo;</strong> ({pendingReplaceImport.parsed.items.length}{' '}
+                Einträge) ersetzen? Ungesicherte Einträge gehen verloren.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setPendingReplaceImport(null)}
+                className="px-3 py-1.5 rounded-full bg-surface border border-border text-xs font-semibold text-text-muted hover:text-text-primary"
+              >
+                Abbrechen
+              </button>
+              <button
+                type="button"
+                onClick={() => commitParsedImport(pendingReplaceImport.parsed, 'merge')}
+                className="px-3 py-1.5 rounded-full bg-surface hover:bg-surfaceHover border border-border text-xs font-semibold text-text-primary"
+              >
+                Stattdessen abgleichen
+              </button>
+              <button
+                type="button"
+                onClick={() => commitParsedImport(pendingReplaceImport.parsed, 'replace')}
+                className="px-3.5 py-1.5 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold"
+              >
+                Ja, ersetzen
+              </button>
+            </div>
+          </div>
+        )}
 
         <input
           ref={fileInputRef}

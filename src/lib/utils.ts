@@ -75,7 +75,7 @@ export function getEffectiveMediaStatusBadge(item: MediaItem): {
   isLiveService?: boolean;
 } {
   const isLive = item.type === 'game' && isLiveServiceGame(item);
-  if (isLive && item.status !== 'planned') {
+  if (isLive && item.status !== 'planned' && item.status !== 'not_interested') {
     return {
       label: 'Live-Service',
       colorClass: 'text-cyan-900 dark:text-cyan-200',

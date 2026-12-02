@@ -6,9 +6,12 @@ import {
   ChevronRight,
   Check,
   RotateCcw,
+  X,
+  Search,
 } from 'lucide-react';
 import { GalaxyFilterState, MediaType } from '@/types/media';
 import { cn } from '@/lib/utils';
+import { useFocusTrap } from '@/lib/use-focus-trap';
 
 interface GogFilterDropdownProps {
   filters: GalaxyFilterState;
@@ -120,7 +123,10 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
   className,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const [tagSearch, setTagSearch] = useState('');
   const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const dialogTrapRef = useFocusTrap<HTMLDivElement>(isOpen, { trapTab: true });
 
   useEffect(() => {
     if (!isOpen) return;
@@ -130,7 +136,11 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
       }
     };
     const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIsOpen(false);
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setIsOpen(false);
+        requestAnimationFrame(() => triggerRef.current?.focus());
+      }
     };
     document.addEventListener('mousedown', handleOutsideClick);
     window.addEventListener('keydown', handleEscape);
@@ -141,65 +151,21 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
   }, [isOpen]);
 
   const getStatusOptions = () => {
-    switch (activeType) {
-      case 'game':
-        return [
-          { id: 'live_service', label: 'Live-Service / Endlos' },
-          { id: 'in_progress', label: 'Gerade dabei' },
-          { id: 'completed', label: 'Beendet' },
-          { id: 'planned', label: 'Geplant' },
-          { id: 'paused', label: 'Pausiert' },
-          { id: 'dropped', label: 'Abgebrochen' },
-          { id: 'not_interested', label: 'Kein Interesse' },
-        ];
-      case 'movie':
-        return [
-          { id: 'completed', label: 'Gesehen' },
-          { id: 'in_progress', label: 'Am Schauen' },
-          { id: 'planned', label: 'Watchlist' },
-          { id: 'paused', label: 'Pausiert' },
-          { id: 'dropped', label: 'Abgebrochen' },
-          { id: 'not_interested', label: 'Kein Interesse' },
-        ];
-      case 'show':
-        return [
-          { id: 'in_progress', label: 'Aktuell am Schauen' },
-          { id: 'planned', label: 'Watchlist' },
-          { id: 'completed', label: 'Komplett geschaut' },
-          { id: 'paused', label: 'Pausiert' },
-          { id: 'dropped', label: 'Abgebrochen' },
-          { id: 'not_interested', label: 'Kein Interesse' },
-        ];
-      case 'anime':
-        return [
-          { id: 'in_progress', label: 'Am Schauen' },
-          { id: 'planned', label: 'Geplant' },
-          { id: 'completed', label: 'Abgeschlossen' },
-          { id: 'paused', label: 'Pausiert' },
-          { id: 'dropped', label: 'Abgebrochen' },
-          { id: 'not_interested', label: 'Kein Interesse' },
-        ];
-      case 'book':
-        return [
-          { id: 'in_progress', label: 'Lese ich aktuell' },
-          { id: 'planned', label: 'Leseliste' },
-          { id: 'completed', label: 'Gelesen' },
-          { id: 'paused', label: 'Pausiert' },
-          { id: 'dropped', label: 'Abgebrochen' },
-          { id: 'not_interested', label: 'Kein Interesse' },
-        ];
-      case 'all':
-      default:
-        return [
-          { id: 'in_progress', label: 'Gerade dabei' },
-          { id: 'completed', label: 'Beendet' },
-          { id: 'planned', label: 'Geplant' },
-          { id: 'paused', label: 'Pausiert' },
-          { id: 'dropped', label: 'Abgebrochen' },
-          { id: 'not_interested', label: 'Kein Interesse' },
-          { id: 'live_service', label: 'Live-Service' },
-        ];
+    const baseOptions = [
+      { id: 'in_progress', label: 'Gerade dabei' },
+      { id: 'planned', label: 'Geplant' },
+      { id: 'completed', label: 'Beendet' },
+      { id: 'paused', label: 'Pausiert' },
+      { id: 'dropped', label: 'Abgebrochen' },
+      { id: 'not_interested', label: 'Kein Interesse' },
+    ];
+    if (activeType === 'game') {
+      return [{ id: 'live_service', label: 'Live-Service / Endlos' }, ...baseOptions];
     }
+    if (activeType === 'all') {
+      return [...baseOptions, { id: 'live_service', label: 'Live-Service' }];
+    }
+    return baseOptions;
   };
 
   const getCategories = (): { id: FilterCategory; label: string; count: number }[] => {
@@ -343,12 +309,12 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
       <span
         className={cn(
           'w-4 h-4 rounded border flex items-center justify-center transition-all shrink-0',
-          isChecked ? `${checkedColor} text-white` : 'bg-background border-border'
+          isChecked ? `${checkedColor} text-white` : 'bg-background border-text-muted/50'
         )}
       >
         {isChecked && <Check className="w-3 h-3 stroke-[3]" />}
       </span>
-      <span className={cn('truncate', isChecked && 'text-white font-medium')}>{label}</span>
+      <span className={cn('truncate', isChecked && 'text-text-primary font-semibold')}>{label}</span>
     </button>
   );
 
@@ -518,23 +484,66 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
           </div>
         );
 
-      case 'tags':
+      case 'tags': {
+        const cleanQuery = tagSearch.trim().toLowerCase();
+        const filteredTags = cleanQuery
+          ? availableTags.filter((tag) => tag.toLowerCase().includes(cleanQuery))
+          : availableTags;
+        const visibleTags = filteredTags.slice(0, 40);
         return (
-          <div className="space-y-1">
-            <div className="text-[10px] font-bold text-text-muted uppercase tracking-wider px-2 py-0.5 mb-1">
-              Genres &amp; Tags
+          <div className="space-y-1.5">
+            <div className="text-[10px] font-bold text-text-muted uppercase tracking-wider px-2 py-0.5 flex items-center justify-between">
+              <span>Genres &amp; Tags</span>
+              {availableTags.length > 0 && (
+                <span className="font-mono">{availableTags.length}</span>
+              )}
             </div>
+            {availableTags.length > 10 && (
+              <div className="relative px-1 pb-1">
+                <Search className="w-3 h-3 text-text-muted absolute left-3 top-2.5 pointer-events-none" />
+                <input
+                  type="text"
+                  value={tagSearch}
+                  onChange={(e) => setTagSearch(e.target.value)}
+                  placeholder="Tags filtern…"
+                  aria-label="Genres und Tags filtern"
+                  className="w-full bg-background border border-border focus:border-primary rounded-lg pl-7 pr-6 py-1 text-xs text-text-primary placeholder:text-text-muted focus-visible:outline-none"
+                />
+                {tagSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setTagSearch('')}
+                    aria-label="Tag-Suche leeren"
+                    className="absolute right-2.5 top-2 text-text-muted hover:text-text-primary"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
+              </div>
+            )}
             {availableTags.length === 0 ? (
               <div className="p-3 text-center text-xs text-text-muted">
                 Keine Genres für diese Kategorie hinterlegt.
               </div>
+            ) : visibleTags.length === 0 ? (
+              <div className="p-3 text-center text-xs text-text-muted">
+                Keine Tags für &ldquo;{tagSearch}&rdquo;.
+              </div>
             ) : (
-              availableTags
-                .slice(0, 40)
-                .map((tag) => renderCheckbox('tags', tag, tag, filters.tags.includes(tag), 'bg-indigo-600 border-indigo-500'))
+              <>
+                {visibleTags.map((tag) =>
+                  renderCheckbox('tags', tag, tag, filters.tags.includes(tag), 'bg-indigo-600 border-indigo-500')
+                )}
+                {filteredTags.length > 40 && (
+                  <div className="px-2 pt-1.5 text-[10px] text-text-muted">
+                    Zeige 40 von {filteredTags.length} Tags – Suche zum Eingrenzen nutzen.
+                  </div>
+                )}
+              </>
             )}
           </div>
         );
+      }
 
       default:
         return null;
@@ -544,14 +553,15 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
   return (
     <div className={cn('relative inline-block text-left', className)} ref={containerRef}>
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
         aria-expanded={isOpen}
         aria-haspopup="dialog"
         className={cn(
-          'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70',
+          'flex items-center gap-1.5 px-3 min-h-[38px] sm:min-h-0 py-1.5 rounded-full text-xs font-semibold border transition-all shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
           totalActiveFilters > 0
-            ? 'bg-purple-600/20 hover:bg-purple-600/30 text-purple-200 border-purple-500/40 shadow-purple-950/20'
+            ? 'bg-accent/25 hover:bg-accent/40 text-text-primary border-primary/40'
             : 'bg-surface hover:bg-surfaceHover text-text-primary hover:text-text-primary border-border'
         )}
         title="Kategorie-Filter öffnen"
@@ -559,47 +569,69 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
         <SlidersHorizontal className="w-3.5 h-3.5 text-text-muted shrink-0" />
         <span>Filter</span>
         {totalActiveFilters > 0 && (
-          <span className="px-1.5 py-0.2 rounded-full bg-purple-500 text-white text-[10px] font-bold">
+          <span className="px-1.5 py-0.5 rounded-full bg-primary text-primary-foreground text-[10px] font-bold tabular-nums">
             {totalActiveFilters}
           </span>
         )}
       </button>
 
       {isOpen && (
-        <div
-          role="dialog"
-          aria-label="Filteroptionen"
-          className="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 top-[7.5rem] sm:top-full sm:mt-1.5 z-50 flex flex-col bg-surface border border-border rounded-2xl shadow-2xl overflow-hidden animate-fadeIn sm:w-[440px] max-w-[calc(100vw-1.5rem)]"
-        >
-          {/* Header */}
-          <div className="px-4 py-2.5 border-b border-border flex items-center justify-between bg-background">
-            <span className="text-xs font-bold text-text-primary tracking-wide uppercase">
-              {activeType === 'game'
-                ? 'Spiele-Filter'
-                : activeType === 'movie'
-                ? 'Film-Filter'
-                : activeType === 'show'
-                ? 'Serien-Filter'
-                : activeType === 'anime'
-                ? 'Anime-Filter'
-                : activeType === 'book'
-                ? 'Buch-Filter'
-                : 'Sammlungs-Filter'}
-            </span>
-            {totalActiveFilters > 0 && (
-              <button
-                type="button"
-                onClick={onResetFilters}
-                className="text-[11px] text-purple-400 hover:text-purple-300 flex items-center gap-1 font-semibold transition-colors"
-              >
-                <RotateCcw className="w-3 h-3" />
-                <span>Zurücksetzen ({totalActiveFilters})</span>
-              </button>
-            )}
-          </div>
+        <>
+          <div
+            className="fixed inset-0 z-40 bg-black/50 backdrop-blur-[1px] sm:hidden"
+            onClick={() => setIsOpen(false)}
+            aria-hidden="true"
+          />
+          <div
+            ref={dialogTrapRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Filteroptionen"
+            className="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 bottom-20 sm:bottom-auto sm:top-full sm:mt-1.5 z-50 flex flex-col bg-surface border border-border rounded-2xl shadow-2xl overflow-hidden animate-fadeIn sm:w-[440px] max-w-[calc(100vw-1.5rem)]"
+          >
+            {/* Header */}
+            <div className="px-4 py-2.5 border-b border-border flex items-center justify-between bg-background">
+              <span className="text-xs font-bold text-text-primary tracking-wide uppercase">
+                {activeType === 'game'
+                  ? 'Spiele-Filter'
+                  : activeType === 'movie'
+                  ? 'Film-Filter'
+                  : activeType === 'show'
+                  ? 'Serien-Filter'
+                  : activeType === 'anime'
+                  ? 'Anime-Filter'
+                  : activeType === 'book'
+                  ? 'Buch-Filter'
+                  : 'Sammlungs-Filter'}
+              </span>
+              <div className="flex items-center gap-2">
+                {totalActiveFilters > 0 && (
+                  <button
+                    type="button"
+                    onClick={onResetFilters}
+                    className="text-[11px] text-text-primary hover:underline flex items-center gap-1 font-semibold transition-colors"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    <span>Zurücksetzen ({totalActiveFilters})</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsOpen(false);
+                    requestAnimationFrame(() => triggerRef.current?.focus());
+                  }}
+                  aria-label="Filter schließen"
+                  className="p-1.5 rounded-full bg-surface hover:bg-surfaceHover text-text-muted hover:text-text-primary border border-border transition-colors"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
 
           {/* Responsive Two-Column Layout */}
-          <div className="flex flex-col sm:flex-row sm:divide-x divide-y sm:divide-y-0 divide-[#2B303C]/70 min-h-[240px] max-h-[70vh] sm:max-h-[380px]">
+          <div className="flex flex-col sm:flex-row sm:divide-x divide-y sm:divide-y-0 divide-border min-h-[240px] max-h-[70vh] sm:max-h-[380px]">
             {/* Categories */}
             <div className="w-full sm:w-[175px] py-1.5 bg-background shrink-0 overflow-x-auto sm:overflow-y-auto flex sm:flex-col gap-1 sm:gap-0 px-1.5 sm:px-0 scrollbar-none">
               {categories.map((cat) => {
@@ -608,11 +640,9 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
                   <button
                     key={cat.id}
                     type="button"
-                    onMouseEnter={() => setActiveCategory(cat.id)}
-                    onFocus={() => setActiveCategory(cat.id)}
                     onClick={() => setActiveCategory(cat.id)}
                     className={cn(
-                      'flex items-center justify-between px-3 sm:px-3.5 py-2 text-xs cursor-pointer transition-colors rounded-lg sm:rounded-none whitespace-nowrap text-left shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-400/70',
+                      'flex items-center justify-between px-3 sm:px-3.5 py-2 text-xs cursor-pointer transition-colors rounded-lg sm:rounded-none whitespace-nowrap text-left shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40',
                       isActive
                         ? 'bg-primary text-primary-foreground font-semibold'
                         : 'text-text-primary hover:bg-surfaceHover hover:text-text-primary'
@@ -621,7 +651,14 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
                     <span className="truncate">{cat.label}</span>
                     <div className="flex items-center gap-1 ml-1.5">
                       {cat.count > 0 && (
-                        <span className="px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 text-[10px] font-bold font-mono tabular-nums">
+                        <span
+                          className={cn(
+                            'px-1.5 py-0.5 rounded text-[10px] font-bold font-mono tabular-nums',
+                            isActive
+                              ? 'bg-primary-foreground/15 text-primary-foreground'
+                              : 'bg-accent/30 text-text-primary'
+                          )}
+                        >
                           {cat.count}
                         </span>
                       )}
@@ -633,11 +670,12 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
             </div>
 
             {/* Checkboxes */}
-            <div className="flex-1 p-2.5 overflow-y-auto scrollbar-thin bg-surface">
+            <div className="flex-1 p-2.5 overflow-y-auto bg-surface">
               {renderOptions()}
             </div>
           </div>
         </div>
+        </>
       )}
     </div>
   );
