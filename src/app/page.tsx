@@ -163,7 +163,7 @@ export default function HomePage() {
       const exists = prev.statuses.includes(status);
       return {
         ...prev,
-        statuses: exists ? prev.statuses.filter((s) => s !== status) : [status],
+        statuses: exists ? prev.statuses.filter((s) => s !== status) : [...prev.statuses, status],
       };
     });
   }, []);
@@ -312,7 +312,11 @@ export default function HomePage() {
 
   if (!isLoaded) {
     return (
-      <div className="min-h-screen bg-[#0F1117] flex items-center justify-center">
+      <div
+        role="status"
+        aria-label="Sammlung wird geladen"
+        className="min-h-screen bg-[#0F1117] flex items-center justify-center"
+      >
         <div className="w-8 h-8 border-2 border-zinc-400 border-t-transparent rounded-full animate-spin" />
       </div>
     );
@@ -411,7 +415,13 @@ export default function HomePage() {
                 onResetAll={handleResetAllFilters}
                 isFilterActive={isFilterActive}
                 platformCounts={platformCounts}
+                viewMode={viewMode}
+                onViewModeChange={handleViewModeChange}
                 selectionMode={selectionMode}
+                onToggleSelectionMode={() => {
+                  setSelectionMode((prev) => !prev);
+                  setSelectedIds(new Set());
+                }}
                 selectedIds={selectedIds}
                 visibleIds={visibleIds}
                 customLists={customLists}

@@ -211,8 +211,9 @@ export const MediaCard: React.FC<MediaCardProps> = ({
               type="button"
               onClick={() => onToggleSelect(item.id)}
               aria-pressed={isSelected}
+              aria-label={`${item.title} auswählen`}
               className={cn(
-                'w-6 h-6 rounded-lg border-2 flex items-center justify-center shadow-lg transition-colors',
+                'w-6 h-6 rounded-lg border-2 flex items-center justify-center shadow-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70',
                 isSelected
                   ? 'bg-sky-500 border-sky-400 text-white'
                   : 'bg-[#0F1117]/80 border-zinc-400 text-transparent hover:border-white'
@@ -249,7 +250,7 @@ export const MediaCard: React.FC<MediaCardProps> = ({
               aria-expanded={showMenu}
               aria-haspopup="menu"
               aria-label={`Aktionen für ${item.title}`}
-              className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#0F1117]/75 hover:bg-[#0F1117] text-zinc-300 hover:text-white flex items-center justify-center backdrop-blur transition-colors"
+              className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#0F1117]/75 hover:bg-[#0F1117] text-zinc-300 hover:text-white flex items-center justify-center backdrop-blur transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70"
             >
               <MoreVertical className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </button>
@@ -426,10 +427,10 @@ export const MediaCard: React.FC<MediaCardProps> = ({
                 )}
               >
                 <div className="flex items-center gap-2 min-w-0">
-                  <PackageCheck className={cn('w-3.5 h-3.5 shrink-0', item.isOwned ? 'text-emerald-400' : 'text-zinc-500')} />
+                  <PackageCheck className={cn('w-3.5 h-3.5 shrink-0', item.isOwned ? 'text-emerald-400' : 'text-zinc-400')} />
                   <span className="truncate">Im Besitz</span>
                 </div>
-                <span className={cn('text-[10px] font-bold', item.isOwned ? 'text-emerald-300' : 'text-zinc-500')}>
+                <span className={cn('text-[10px] font-bold', item.isOwned ? 'text-emerald-300' : 'text-zinc-400')}>
                   {item.isOwned ? 'Ja ✓' : 'Nein'}
                 </span>
               </button>
@@ -445,10 +446,10 @@ export const MediaCard: React.FC<MediaCardProps> = ({
                 )}
               >
                 <div className="flex items-center gap-2 min-w-0">
-                  <Infinity className={cn('w-3.5 h-3.5 shrink-0', isLiveService ? 'text-cyan-400' : 'text-zinc-500')} />
+                  <Infinity className={cn('w-3.5 h-3.5 shrink-0', isLiveService ? 'text-cyan-400' : 'text-zinc-400')} />
                   <span className="truncate">Live-Service</span>
                 </div>
-                <span className={cn('text-[10px] font-bold', isLiveService ? 'text-cyan-300' : 'text-zinc-500')}>
+                <span className={cn('text-[10px] font-bold', isLiveService ? 'text-cyan-300' : 'text-zinc-400')}>
                   {isLiveService ? 'Aktiv ✓' : 'Aus'}
                 </span>
               </button>
@@ -519,10 +520,12 @@ export const MediaCard: React.FC<MediaCardProps> = ({
             <button
               type="button"
               onClick={() => { onDelete(item.id); setShowMenu(false); }}
+              title="In den Papierkorb verschieben (Rückgängig möglich)"
+              aria-label={`${item.title} in den Papierkorb verschieben`}
               className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-rose-500/20 text-left text-rose-400"
             >
               <Trash2 className="w-3.5 h-3.5 shrink-0" />
-              <span>Löschen</span>
+              <span>In den Papierkorb</span>
             </button>
           </div>
         </>

@@ -57,9 +57,9 @@ const CONSOLE_OPTIONS = [
 ];
 
 const RATING_OPTIONS = [
-  { id: '90', label: '90+ Score' },
-  { id: '80', label: '80+ Score' },
-  { id: '70', label: '70+ Score' },
+  { id: '90', label: '90+ Punkte' },
+  { id: '80', label: '80+ Punkte' },
+  { id: '70', label: '70+ Punkte' },
   { id: 'stars5', label: '5 Sterne' },
   { id: 'stars4', label: '4+ Sterne' },
   { id: 'stars3', label: '3+ Sterne' },
@@ -172,11 +172,11 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
         ];
       case 'anime':
         return [
-          { id: 'in_progress', label: 'Watching' },
-          { id: 'planned', label: 'Plan to Watch' },
-          { id: 'completed', label: 'Completed' },
-          { id: 'paused', label: 'On Hold' },
-          { id: 'dropped', label: 'Dropped' },
+          { id: 'in_progress', label: 'Am Schauen' },
+          { id: 'planned', label: 'Geplant' },
+          { id: 'completed', label: 'Abgeschlossen' },
+          { id: 'paused', label: 'Pausiert' },
+          { id: 'dropped', label: 'Abgebrochen' },
           { id: 'not_interested', label: 'Kein Interesse' },
         ];
       case 'book':
@@ -242,7 +242,7 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
       case 'anime':
         return [
           { id: 'formats', label: 'Format', count: (filters.formats || []).length },
-          { id: 'tags', label: 'Genres & Tropes', count: filters.tags.length },
+          { id: 'tags', label: 'Genres & Themen', count: filters.tags.length },
           { id: 'eras', label: 'Erscheinungsjahrzehnt', count: (filters.eras || []).length },
           { id: 'rating', label: 'Bewertung', count: filters.ratings.length },
           { id: 'status', label: 'Status', count: filters.statuses.length },
@@ -501,7 +501,7 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
               Eigene Listen
             </div>
             {availableCustomLists.length === 0 ? (
-              <div className="p-3 text-center text-xs text-zinc-500">
+              <div className="p-3 text-center text-xs text-zinc-400">
                 Noch keine eigenen Listen angelegt.
               </div>
             ) : (
@@ -525,7 +525,7 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
               Genres &amp; Tags
             </div>
             {availableTags.length === 0 ? (
-              <div className="p-3 text-center text-xs text-zinc-500">
+              <div className="p-3 text-center text-xs text-zinc-400">
                 Keine Genres für diese Kategorie hinterlegt.
               </div>
             ) : (
@@ -549,7 +549,7 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
         aria-expanded={isOpen}
         aria-haspopup="dialog"
         className={cn(
-          'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all shadow-sm',
+          'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70',
           totalActiveFilters > 0
             ? 'bg-purple-600/20 hover:bg-purple-600/30 text-purple-200 border-purple-500/40 shadow-purple-950/20'
             : 'bg-[#181B22] hover:bg-[#20242D] text-zinc-300 hover:text-white border-[#282D37]'
@@ -609,9 +609,10 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
                     key={cat.id}
                     type="button"
                     onMouseEnter={() => setActiveCategory(cat.id)}
+                    onFocus={() => setActiveCategory(cat.id)}
                     onClick={() => setActiveCategory(cat.id)}
                     className={cn(
-                      'flex items-center justify-between px-3 sm:px-3.5 py-2 text-xs cursor-pointer transition-colors rounded-lg sm:rounded-none whitespace-nowrap text-left shrink-0',
+                      'flex items-center justify-between px-3 sm:px-3.5 py-2 text-xs cursor-pointer transition-colors rounded-lg sm:rounded-none whitespace-nowrap text-left shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-400/70',
                       isActive
                         ? 'bg-[#272B35] text-white font-semibold'
                         : 'text-zinc-300 hover:bg-[#20232B] hover:text-zinc-100'
@@ -620,11 +621,11 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
                     <span className="truncate">{cat.label}</span>
                     <div className="flex items-center gap-1 ml-1.5">
                       {cat.count > 0 && (
-                        <span className="px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 text-[10px] font-bold font-mono">
+                        <span className="px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 text-[10px] font-bold font-mono tabular-nums">
                           {cat.count}
                         </span>
                       )}
-                      <ChevronRight className="w-3 h-3 text-zinc-500 hidden sm:block" />
+                      <ChevronRight className="w-3 h-3 text-zinc-400 hidden sm:block" />
                     </div>
                   </button>
                 );

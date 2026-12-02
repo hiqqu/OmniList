@@ -219,9 +219,10 @@ export const GogSortDropdown: React.FC<GogSortDropdownProps> = ({
             <button
               type="button"
               onMouseEnter={() => setActiveSubmenu('sort')}
+              onFocus={() => setActiveSubmenu('sort')}
               onClick={() => setActiveSubmenu('sort')}
               className={cn(
-                'w-full flex items-center justify-between px-3 py-1.5 text-xs transition-colors group text-left',
+                'w-full flex items-center justify-between px-3 py-1.5 text-xs transition-colors group text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-400/70',
                 activeSubmenu === 'sort' ? 'bg-[#2A2E38] text-white' : 'text-zinc-300 hover:bg-[#252830] hover:text-white'
               )}
             >
@@ -237,9 +238,10 @@ export const GogSortDropdown: React.FC<GogSortDropdownProps> = ({
             <button
               type="button"
               onMouseEnter={() => setActiveSubmenu('group')}
+              onFocus={() => setActiveSubmenu('group')}
               onClick={() => setActiveSubmenu('group')}
               className={cn(
-                'w-full flex items-center justify-between px-3 py-1.5 text-xs transition-colors group text-left',
+                'w-full flex items-center justify-between px-3 py-1.5 text-xs transition-colors group text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-400/70',
                 activeSubmenu === 'group' ? 'bg-[#2A2E38] text-white' : 'text-zinc-300 hover:bg-[#252830] hover:text-white'
               )}
             >

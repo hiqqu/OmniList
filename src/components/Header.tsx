@@ -105,7 +105,7 @@ export const Header: React.FC<HeaderProps> = ({
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder="Sammlung durchsuchen..."
               aria-label="Sammlung durchsuchen"
-              className="w-full bg-[#181B22] border border-[#282D37] focus:border-zinc-500 rounded-full pl-10 pr-20 py-2 text-xs sm:text-sm text-[#F1F3F7] placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-600/50 transition-all shadow-inner"
+              className="w-full bg-[#181B22] border border-[#282D37] focus:border-zinc-500 rounded-full pl-10 pr-20 py-2 text-xs sm:text-sm text-[#F1F3F7] placeholder-zinc-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 transition-all shadow-inner"
             />
 
             <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
@@ -124,11 +124,10 @@ export const Header: React.FC<HeaderProps> = ({
                 <button
                   type="button"
                   onClick={onOpenCommandPalette}
-                  className="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#0F1117] border border-[#282D37] hover:border-zinc-500 text-[10px] font-mono text-zinc-400 hover:text-zinc-200 transition-colors"
+                  className="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#0F1117] border border-[#282D37] hover:border-zinc-500 text-[10px] font-mono text-zinc-400 hover:text-zinc-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70"
                   title="Schnellbefehle & Navigation (Strg+K)"
                 >
-                  <Command className="w-2.5 h-2.5" />
-                  <span>K</span>
+                  <span>Strg+K</span>
                 </button>
               )}
             </div>
@@ -211,7 +210,7 @@ export const Header: React.FC<HeaderProps> = ({
               aria-pressed={selectionMode}
               title="Mehrfachauswahl / Stapelbearbeitung"
               className={cn(
-                'hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold border transition-all',
+                'hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold border transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70',
                 selectionMode
                   ? 'bg-sky-500/20 text-sky-300 border-sky-500/40'
                   : 'bg-[#181B22] hover:bg-[#20242D] text-zinc-400 hover:text-white border-[#282D37]'
@@ -222,17 +221,11 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
           )}
 
-          {/* Counter Pill */}
-          <div className="hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#181B22] border border-[#282D37] text-xs text-zinc-400 shrink-0 tabular-nums">
-            <span>Treffer:</span>
-            <span className="text-[#F1F3F7] font-bold">{totalFilteredCount}</span>
-          </div>
-
           {/* Add Media Button */}
           <button
             type="button"
             onClick={onOpenAddModal}
-            className="flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-zinc-100 hover:bg-white text-zinc-950 font-bold text-xs shadow-lg shadow-black/25 active:scale-95 transition-all shrink-0"
+            className="flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-zinc-100 hover:bg-white text-zinc-950 font-bold text-xs shadow-lg shadow-black/25 active:scale-95 transition-all shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70"
           >
             <Plus className="w-4 h-4 stroke-[2.5]" />
             <span className="hidden sm:inline">Medium hinzufügen</span>

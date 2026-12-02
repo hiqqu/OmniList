@@ -93,11 +93,12 @@ export const MediaListView: React.FC<MediaListViewProps> = ({
                     type="button"
                     onClick={() => onToggleSelect(item.id)}
                     aria-pressed={isSelected}
+                    aria-label={`${item.title} auswählen`}
                     className={cn(
-                      'w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors',
+                      'w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70',
                       isSelected
                         ? 'bg-sky-500 border-sky-400 text-white'
-                        : 'bg-[#0F1117] border-zinc-600 text-transparent hover:border-zinc-400'
+                        : 'bg-[#0F1117] border-zinc-500 text-transparent hover:border-zinc-300'
                     )}
                   >
                     <Check className="w-3 h-3 stroke-[3]" />
@@ -300,7 +301,7 @@ export const MediaListView: React.FC<MediaListViewProps> = ({
                     M {metacriticScore}
                   </span>
                 ) : (
-                  <span className="text-xs text-zinc-500">—</span>
+                  <span className="text-xs text-zinc-400">—</span>
                 )}
               </div>
 
@@ -311,16 +312,16 @@ export const MediaListView: React.FC<MediaListViewProps> = ({
                   onClick={() => onEdit(item)}
                   aria-label={`${item.title} bearbeiten`}
                   title="Bearbeiten"
-                  className="p-1.5 rounded-lg text-zinc-400 hover:text-amber-300 hover:bg-zinc-800 transition-colors"
+                  className="p-1.5 rounded-lg text-zinc-400 hover:text-amber-300 hover:bg-zinc-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70"
                 >
                   <Edit2 className="w-3.5 h-3.5" />
                 </button>
                 <button
                   type="button"
                   onClick={() => onDelete(item.id)}
-                  aria-label={`${item.title} löschen`}
-                  title="Löschen"
-                  className="p-1.5 rounded-lg text-zinc-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
+                  aria-label={`${item.title} in den Papierkorb verschieben`}
+                  title="In den Papierkorb verschieben (Rückgängig möglich)"
+                  className="p-1.5 rounded-lg text-zinc-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>

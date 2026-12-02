@@ -83,10 +83,10 @@ export const StatsBar: React.FC<StatsBarProps> = ({
           <Link
             href="/stats"
             title="Ausführliche Statistiken öffnen"
-            className="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#0F1117] hover:bg-zinc-800 border border-[#282D37] text-[10px] font-semibold text-zinc-400 hover:text-zinc-200 transition-colors shrink-0"
+            className="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#0F1117] hover:bg-zinc-800 border border-[#282D37] text-[10px] font-semibold text-zinc-400 hover:text-zinc-200 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70"
           >
             <BarChart3 className="w-3 h-3 text-sky-400" />
-            <span>Stats</span>
+            <span>Statistik</span>
           </Link>
         </div>
       ) : (

@@ -14,6 +14,8 @@ import {
   ListChecks,
   CheckSquare,
   Trash2,
+  LayoutGrid,
+  List,
 } from 'lucide-react';
 import {
   GalaxyFilterState,
@@ -41,8 +43,11 @@ interface LibraryToolbarProps {
   onResetAll: () => void;
   isFilterActive: boolean;
   platformCounts: PlatformCounts;
+  viewMode?: 'grid' | 'list';
+  onViewModeChange?: (mode: 'grid' | 'list') => void;
   // Bulk selection controls
   selectionMode: boolean;
+  onToggleSelectionMode?: () => void;
   selectedIds: Set<string>;
   visibleIds: string[];
   customLists: string[];
@@ -65,7 +70,10 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
   onResetAll,
   isFilterActive,
   platformCounts,
+  viewMode = 'grid',
+  onViewModeChange,
   selectionMode,
+  onToggleSelectionMode,
   selectedIds,
   visibleIds,
   customLists,
@@ -112,19 +120,69 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
     <div className="space-y-3 mb-4">
       {/* Category Title + Active Filter Chips */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-zinc-800/80 border border-zinc-700/60 flex items-center justify-center">
-            {selectedType === 'all' && <Library className="w-4 h-4 text-zinc-300" />}
-            {selectedType === 'movie' && <Film className="w-4 h-4 text-rose-400" />}
-            {selectedType === 'show' && <Tv className="w-4 h-4 text-amber-400" />}
-            {selectedType === 'anime' && <Sparkles className="w-4 h-4 text-sky-400" />}
-            {selectedType === 'book' && <BookOpen className="w-4 h-4 text-orange-400" />}
-            {selectedType === 'game' && <Gamepad2 className="w-4 h-4 text-purple-400" />}
+        <div className="flex items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-zinc-800/80 border border-zinc-700/60 flex items-center justify-center">
+              {selectedType === 'all' && <Library className="w-4 h-4 text-zinc-300" />}
+              {selectedType === 'movie' && <Film className="w-4 h-4 text-rose-400" />}
+              {selectedType === 'show' && <Tv className="w-4 h-4 text-amber-400" />}
+              {selectedType === 'anime' && <Sparkles className="w-4 h-4 text-sky-400" />}
+              {selectedType === 'book' && <BookOpen className="w-4 h-4 text-orange-400" />}
+              {selectedType === 'game' && <Gamepad2 className="w-4 h-4 text-purple-400" />}
+            </div>
+            <h2 className="text-lg font-bold text-[#F1F3F7] tracking-tight">{typeLabel}</h2>
+            <span className="text-xs px-2.5 py-0.5 rounded-full bg-zinc-800 text-zinc-300 font-bold border border-zinc-700 tabular-nums">
+              {filteredCount}
+            </span>
           </div>
-          <h2 className="text-lg font-bold text-[#F1F3F7] tracking-tight">{typeLabel}</h2>
-          <span className="text-xs px-2.5 py-0.5 rounded-full bg-zinc-800 text-zinc-300 font-bold border border-zinc-700 tabular-nums">
-            {filteredCount}
-          </span>
+
+          {/* Mobile View & Selection Controls */}
+          <div className="flex sm:hidden items-center gap-1.5">
+            {onViewModeChange && (
+              <div className="flex items-center bg-[#181B22] border border-[#282D37] rounded-full p-0.5">
+                <button
+                  type="button"
+                  onClick={() => onViewModeChange('grid')}
+                  aria-label="Kachelansicht"
+                  aria-pressed={viewMode === 'grid'}
+                  className={cn(
+                    'p-1.5 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70',
+                    viewMode === 'grid' ? 'bg-zinc-700 text-white' : 'text-zinc-400 hover:text-zinc-200'
+                  )}
+                >
+                  <LayoutGrid className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onViewModeChange('list')}
+                  aria-label="Listenansicht"
+                  aria-pressed={viewMode === 'list'}
+                  className={cn(
+                    'p-1.5 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70',
+                    viewMode === 'list' ? 'bg-zinc-700 text-white' : 'text-zinc-400 hover:text-zinc-200'
+                  )}
+                >
+                  <List className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+            {onToggleSelectionMode && (
+              <button
+                type="button"
+                onClick={onToggleSelectionMode}
+                aria-label="Mehrfachauswahl umschalten"
+                aria-pressed={selectionMode}
+                className={cn(
+                  'p-2 rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70',
+                  selectionMode
+                    ? 'bg-sky-500/20 text-sky-300 border-sky-500/40'
+                    : 'bg-[#181B22] text-zinc-400 hover:text-white border-[#282D37]'
+                )}
+              >
+                <CheckSquare className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Unified Active Filter Chips */}
@@ -352,7 +410,7 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
                         setBulkListTarget('');
                         if (val) onBulkAssignList(val);
                       }}
-                      className="bg-[#0F1117] border border-[#282D37] rounded-lg px-2.5 py-1 text-xs text-sky-300 focus:outline-none"
+                      className="bg-[#0F1117] border border-[#282D37] rounded-lg px-2.5 py-1 text-xs text-sky-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70"
                     >
                       <option value="">Zu Liste...</option>
                       {customLists.map((l) => (

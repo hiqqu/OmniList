@@ -576,13 +576,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <button
           type="button"
           onClick={() => handleItemClick(() => onResetLibrary())}
-          className="w-full flex items-center justify-center gap-2 px-3 py-1.5 rounded-full text-[11px] font-medium text-zinc-500 hover:text-rose-400 transition-colors"
+          className="w-full flex items-center justify-center gap-2 px-3 py-1.5 rounded-full text-[11px] font-medium text-zinc-400 hover:text-rose-400 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70"
         >
           <RotateCcw className="w-3 h-3" />
           <span>Sammlung zurücksetzen</span>
         </button>
 
-        <div className="pt-2 border-t border-[#282D37]/70 flex items-center justify-center gap-2 text-[11px] text-zinc-500">
+        <div className="pt-2 border-t border-[#282D37]/70 flex items-center justify-center gap-2 text-[11px] text-zinc-400">
           <Link href="/welcome" onClick={() => onCloseMobile?.()} className="hover:text-zinc-200 transition-colors">
             Über
           </Link>
@@ -604,7 +604,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {isMobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div className="fixed inset-0 bg-black/75 backdrop-blur-sm transition-opacity" onClick={onCloseMobile} />
-          <aside className="relative z-50 w-72 max-w-[85vw] h-full bg-[#181B22] border-r border-[#282D37] flex flex-col shadow-2xl animate-slideRight select-none">
+          <aside
+            role="dialog"
+            aria-modal="true"
+            aria-label="Navigation und Filter"
+            className="relative z-50 w-72 max-w-[85vw] h-full bg-[#181B22] border-r border-[#282D37] flex flex-col shadow-2xl animate-slideRight select-none"
+          >
             {renderContent(true)}
           </aside>
         </div>
