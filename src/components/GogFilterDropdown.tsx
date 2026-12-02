@@ -338,12 +338,12 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
       role="checkbox"
       aria-checked={isChecked}
       onClick={() => toggleItem(category, id)}
-      className="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg hover:bg-[#282C37] cursor-pointer text-xs text-zinc-200 transition-colors select-none text-left"
+      className="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg hover:bg-surfaceHover cursor-pointer text-xs text-text-primary transition-colors select-none text-left"
     >
       <span
         className={cn(
           'w-4 h-4 rounded border flex items-center justify-center transition-all shrink-0',
-          isChecked ? `${checkedColor} text-white` : 'bg-[#14161B] border-zinc-600'
+          isChecked ? `${checkedColor} text-white` : 'bg-background border-border'
         )}
       >
         {isChecked && <Check className="w-3 h-3 stroke-[3]" />}
@@ -357,7 +357,7 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
       case 'activity':
         return (
           <div className="space-y-1">
-            <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider px-2 py-0.5 mb-1">
+            <div className="text-[10px] font-bold text-text-muted uppercase tracking-wider px-2 py-0.5 mb-1">
               Spielzeit &amp; Aktivität ({filters.activity?.length || 0} gewählt)
             </div>
             {ACTIVITY_OPTIONS.map((opt) =>
@@ -375,7 +375,7 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
       case 'platform':
         return (
           <div className="space-y-1">
-            <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider px-2 py-0.5 mb-1">
+            <div className="text-[10px] font-bold text-text-muted uppercase tracking-wider px-2 py-0.5 mb-1">
               Plattformen ({filters.platforms.length} gewählt)
             </div>
             {PLATFORM_OPTIONS.map((opt) =>
@@ -387,7 +387,7 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
       case 'consoles':
         return (
           <div className="space-y-1">
-            <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider px-2 py-0.5 mb-1">
+            <div className="text-[10px] font-bold text-text-muted uppercase tracking-wider px-2 py-0.5 mb-1">
               Konsolen &amp; Systeme
             </div>
             {CONSOLE_OPTIONS.map((opt) =>
@@ -399,7 +399,7 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
       case 'rating':
         return (
           <div className="space-y-1">
-            <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider px-2 py-0.5 mb-1">
+            <div className="text-[10px] font-bold text-text-muted uppercase tracking-wider px-2 py-0.5 mb-1">
               Bewertung &amp; Kritiken
             </div>
             {RATING_OPTIONS.map((opt) =>
@@ -411,7 +411,7 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
       case 'status':
         return (
           <div className="space-y-1">
-            <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider px-2 py-0.5 mb-1">
+            <div className="text-[10px] font-bold text-text-muted uppercase tracking-wider px-2 py-0.5 mb-1">
               Status ({filters.statuses.length} gewählt)
             </div>
             {getStatusOptions().map((opt) =>
@@ -423,7 +423,7 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
       case 'ownership':
         return (
           <div className="space-y-1">
-            <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider px-2 py-0.5 mb-1">
+            <div className="text-[10px] font-bold text-text-muted uppercase tracking-wider px-2 py-0.5 mb-1">
               Besitz &amp; Verfügbarkeit
             </div>
             {OWNERSHIP_OPTIONS.map((opt) =>
@@ -435,7 +435,7 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
       case 'eras':
         return (
           <div className="space-y-1">
-            <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider px-2 py-0.5 mb-1">
+            <div className="text-[10px] font-bold text-text-muted uppercase tracking-wider px-2 py-0.5 mb-1">
               Erscheinungsjahrzehnt
             </div>
             {ERA_OPTIONS.map((opt) =>
@@ -448,7 +448,7 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
         const formatOptions = activeType === 'anime' ? FORMAT_OPTIONS_ANIME : FORMAT_OPTIONS_SHOW;
         return (
           <div className="space-y-1">
-            <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider px-2 py-0.5 mb-1">
+            <div className="text-[10px] font-bold text-text-muted uppercase tracking-wider px-2 py-0.5 mb-1">
               Format &amp; Umfang
             </div>
             {formatOptions.map((opt) =>
@@ -461,7 +461,7 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
       case 'bookFormats':
         return (
           <div className="space-y-1">
-            <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider px-2 py-0.5 mb-1">
+            <div className="text-[10px] font-bold text-text-muted uppercase tracking-wider px-2 py-0.5 mb-1">
               Ausgabe &amp; Format
             </div>
             {BOOK_FORMAT_OPTIONS.map((opt) =>
@@ -473,7 +473,7 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
       case 'pageLengths':
         return (
           <div className="space-y-1">
-            <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider px-2 py-0.5 mb-1">
+            <div className="text-[10px] font-bold text-text-muted uppercase tracking-wider px-2 py-0.5 mb-1">
               Seitenumfang
             </div>
             {PAGE_LENGTH_OPTIONS.map((opt) =>
@@ -485,7 +485,7 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
       case 'types':
         return (
           <div className="space-y-1">
-            <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider px-2 py-0.5 mb-1">
+            <div className="text-[10px] font-bold text-text-muted uppercase tracking-wider px-2 py-0.5 mb-1">
               Medientypen
             </div>
             {TYPE_OPTIONS.map((opt) =>
@@ -497,11 +497,11 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
       case 'customLists':
         return (
           <div className="space-y-1">
-            <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider px-2 py-0.5 mb-1">
+            <div className="text-[10px] font-bold text-text-muted uppercase tracking-wider px-2 py-0.5 mb-1">
               Eigene Listen
             </div>
             {availableCustomLists.length === 0 ? (
-              <div className="p-3 text-center text-xs text-zinc-400">
+              <div className="p-3 text-center text-xs text-text-muted">
                 Noch keine eigenen Listen angelegt.
               </div>
             ) : (
@@ -521,11 +521,11 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
       case 'tags':
         return (
           <div className="space-y-1">
-            <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider px-2 py-0.5 mb-1">
+            <div className="text-[10px] font-bold text-text-muted uppercase tracking-wider px-2 py-0.5 mb-1">
               Genres &amp; Tags
             </div>
             {availableTags.length === 0 ? (
-              <div className="p-3 text-center text-xs text-zinc-400">
+              <div className="p-3 text-center text-xs text-text-muted">
                 Keine Genres für diese Kategorie hinterlegt.
               </div>
             ) : (
@@ -552,11 +552,11 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
           'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70',
           totalActiveFilters > 0
             ? 'bg-purple-600/20 hover:bg-purple-600/30 text-purple-200 border-purple-500/40 shadow-purple-950/20'
-            : 'bg-[#181B22] hover:bg-[#20242D] text-zinc-300 hover:text-white border-[#282D37]'
+            : 'bg-surface hover:bg-surfaceHover text-text-primary hover:text-text-primary border-border'
         )}
         title="Kategorie-Filter öffnen"
       >
-        <SlidersHorizontal className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+        <SlidersHorizontal className="w-3.5 h-3.5 text-text-muted shrink-0" />
         <span>Filter</span>
         {totalActiveFilters > 0 && (
           <span className="px-1.5 py-0.2 rounded-full bg-purple-500 text-white text-[10px] font-bold">
@@ -569,11 +569,11 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
         <div
           role="dialog"
           aria-label="Filteroptionen"
-          className="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 top-[7.5rem] sm:top-full sm:mt-1.5 z-50 flex flex-col bg-[#1A1D23] border border-[#2B303C] rounded-2xl shadow-2xl overflow-hidden animate-fadeIn sm:w-[440px] max-w-[calc(100vw-1.5rem)]"
+          className="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 top-[7.5rem] sm:top-full sm:mt-1.5 z-50 flex flex-col bg-surface border border-border rounded-2xl shadow-2xl overflow-hidden animate-fadeIn sm:w-[440px] max-w-[calc(100vw-1.5rem)]"
         >
           {/* Header */}
-          <div className="px-4 py-2.5 border-b border-[#2B303C]/70 flex items-center justify-between bg-[#15171C]">
-            <span className="text-xs font-bold text-zinc-200 tracking-wide uppercase">
+          <div className="px-4 py-2.5 border-b border-border flex items-center justify-between bg-background">
+            <span className="text-xs font-bold text-text-primary tracking-wide uppercase">
               {activeType === 'game'
                 ? 'Spiele-Filter'
                 : activeType === 'movie'
@@ -601,7 +601,7 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
           {/* Responsive Two-Column Layout */}
           <div className="flex flex-col sm:flex-row sm:divide-x divide-y sm:divide-y-0 divide-[#2B303C]/70 min-h-[240px] max-h-[70vh] sm:max-h-[380px]">
             {/* Categories */}
-            <div className="w-full sm:w-[175px] py-1.5 bg-[#171A20] shrink-0 overflow-x-auto sm:overflow-y-auto flex sm:flex-col gap-1 sm:gap-0 px-1.5 sm:px-0 scrollbar-none">
+            <div className="w-full sm:w-[175px] py-1.5 bg-background shrink-0 overflow-x-auto sm:overflow-y-auto flex sm:flex-col gap-1 sm:gap-0 px-1.5 sm:px-0 scrollbar-none">
               {categories.map((cat) => {
                 const isActive = activeCategory === cat.id;
                 return (
@@ -614,8 +614,8 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
                     className={cn(
                       'flex items-center justify-between px-3 sm:px-3.5 py-2 text-xs cursor-pointer transition-colors rounded-lg sm:rounded-none whitespace-nowrap text-left shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-400/70',
                       isActive
-                        ? 'bg-[#272B35] text-white font-semibold'
-                        : 'text-zinc-300 hover:bg-[#20232B] hover:text-zinc-100'
+                        ? 'bg-primary text-primary-foreground font-semibold'
+                        : 'text-text-primary hover:bg-surfaceHover hover:text-text-primary'
                     )}
                   >
                     <span className="truncate">{cat.label}</span>
@@ -625,7 +625,7 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
                           {cat.count}
                         </span>
                       )}
-                      <ChevronRight className="w-3 h-3 text-zinc-400 hidden sm:block" />
+                      <ChevronRight className="w-3 h-3 text-text-muted hidden sm:block" />
                     </div>
                   </button>
                 );
@@ -633,7 +633,7 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
             </div>
 
             {/* Checkboxes */}
-            <div className="flex-1 p-2.5 overflow-y-auto scrollbar-thin bg-[#1D2027]">
+            <div className="flex-1 p-2.5 overflow-y-auto scrollbar-thin bg-surface">
               {renderOptions()}
             </div>
           </div>

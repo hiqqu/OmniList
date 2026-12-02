@@ -11,10 +11,13 @@ import {
   List,
   CheckSquare,
   Command,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { GalaxySortKey, GalaxyGroupKey, GalaxyFilterState, MediaType, ViewMode } from '@/types/media';
 import { GogSortDropdown } from './GogSortDropdown';
 import { GogFilterDropdown } from './GogFilterDropdown';
+import { useTheme } from '@/context/ThemeContext';
 import { cn } from '@/lib/utils';
 
 export type SortOption = GalaxySortKey;
@@ -70,8 +73,10 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenMobileMenu,
   totalFilteredCount,
 }) => {
+  const { resolvedTheme, toggleTheme } = useTheme();
+
   return (
-    <header className="sticky top-0 z-30 bg-[#0F1117]/90 backdrop-blur-md border-b border-[#282D37] px-3 sm:px-6 py-2.5 sm:py-3.5 transition-all">
+    <header className="sticky top-0 z-30 bg-background/95 backdrop-blur-md border-b border-border px-3 sm:px-6 py-2.5 sm:py-3.5 transition-all">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 max-w-[1920px] mx-auto w-full">
         {/* Top row: Mobile Menu + Brand + Search */}
         <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
@@ -80,7 +85,7 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 type="button"
                 onClick={onOpenMobileMenu}
-                className="p-2 rounded-xl bg-[#181B22] border border-[#282D37] text-zinc-300 hover:text-white hover:bg-zinc-800 transition-colors"
+                className="p-2 rounded-xl bg-surface border border-border text-text-primary hover:bg-surfaceHover transition-colors"
                 title="Filter & Menü öffnen"
                 aria-label="Menü öffnen"
               >
@@ -88,9 +93,9 @@ export const Header: React.FC<HeaderProps> = ({
               </button>
             )}
 
-            <div className="flex items-center gap-1.5 font-bold text-sm tracking-tight text-[#F1F3F7] sm:hidden">
-              <div className="w-6 h-6 rounded-lg bg-zinc-800 border border-zinc-700 flex items-center justify-center">
-                <Radar className="w-3.5 h-3.5 text-zinc-200" />
+            <div className="flex items-center gap-1.5 font-display font-extrabold text-base uppercase tracking-tight text-text-primary sm:hidden">
+              <div className="w-6 h-6 rounded-md bg-[#0a0a0a] text-[#c8e636] border border-border flex items-center justify-center">
+                <Radar className="w-3.5 h-3.5" />
               </div>
               <span>OmniList</span>
             </div>
@@ -98,14 +103,14 @@ export const Header: React.FC<HeaderProps> = ({
 
           {/* Search Bar */}
           <div className="relative flex-1 min-w-0">
-            <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder="Sammlung durchsuchen..."
               aria-label="Sammlung durchsuchen"
-              className="w-full bg-[#181B22] border border-[#282D37] focus:border-zinc-500 rounded-full pl-10 pr-20 py-2 text-xs sm:text-sm text-[#F1F3F7] placeholder-zinc-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 transition-all shadow-inner"
+              className="w-full bg-surface border border-border focus:border-primary rounded-full pl-10 pr-20 py-2 text-xs sm:text-sm text-text-primary placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 transition-all"
             />
 
             <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
@@ -113,7 +118,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <button
                   type="button"
                   onClick={() => onSearchChange('')}
-                  className="text-zinc-400 hover:text-[#F1F3F7] p-1"
+                  className="text-text-muted hover:text-text-primary p-1"
                   title="Suche leeren"
                   aria-label="Suche leeren"
                 >
@@ -124,7 +129,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <button
                   type="button"
                   onClick={onOpenCommandPalette}
-                  className="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#0F1117] border border-[#282D37] hover:border-zinc-500 text-[10px] font-mono text-zinc-400 hover:text-zinc-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70"
+                  className="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-background border border-border hover:border-primary text-[10px] font-mono text-text-muted hover:text-text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
                   title="Schnellbefehle & Navigation (Strg+K)"
                 >
                   <span>Strg+K</span>
@@ -133,14 +138,14 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
 
             {searchQuery.trim().length > 0 && totalFilteredCount === 0 && onOpenAddModalWithQuery && (
-              <div className="absolute left-0 top-full mt-2 z-30 w-full bg-[#181B22] border border-purple-500/40 rounded-2xl p-2.5 shadow-2xl flex items-center justify-between gap-2 backdrop-blur-md">
-                <span className="text-xs text-zinc-300 truncate pl-1">
+              <div className="absolute left-0 top-full mt-2 z-30 w-full bg-surface border border-primary rounded-2xl p-2.5 shadow-xl flex items-center justify-between gap-2">
+                <span className="text-xs text-text-primary truncate pl-1 font-medium">
                   Nicht in Sammlung: &quot;{searchQuery}&quot;
                 </span>
                 <button
                   type="button"
                   onClick={() => onOpenAddModalWithQuery(searchQuery)}
-                  className="flex-shrink-0 px-3 py-1 rounded-full bg-purple-600 hover:bg-purple-500 text-white font-bold text-[11px] shadow-sm transition-all"
+                  className="flex-shrink-0 px-3 py-1 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground font-bold text-[11px] transition-all"
                 >
                   Im Katalog suchen &rarr;
                 </button>
@@ -172,7 +177,7 @@ export const Header: React.FC<HeaderProps> = ({
 
           {/* View Mode Switcher (Grid / List) */}
           {onViewModeChange && (
-            <div className="hidden sm:flex items-center bg-[#181B22] border border-[#282D37] rounded-full p-0.5">
+            <div className="hidden sm:flex items-center bg-surface border border-border rounded-full p-0.5">
               <button
                 type="button"
                 onClick={() => onViewModeChange('grid')}
@@ -181,7 +186,7 @@ export const Header: React.FC<HeaderProps> = ({
                 title="Kachelansicht"
                 className={cn(
                   'p-1.5 rounded-full transition-colors',
-                  viewMode === 'grid' ? 'bg-zinc-700 text-white' : 'text-zinc-400 hover:text-zinc-200'
+                  viewMode === 'grid' ? 'bg-primary text-primary-foreground' : 'text-text-muted hover:text-text-primary'
                 )}
               >
                 <LayoutGrid className="w-3.5 h-3.5" />
@@ -194,7 +199,7 @@ export const Header: React.FC<HeaderProps> = ({
                 title="Kompakte Listenansicht"
                 className={cn(
                   'p-1.5 rounded-full transition-colors',
-                  viewMode === 'list' ? 'bg-zinc-700 text-white' : 'text-zinc-400 hover:text-zinc-200'
+                  viewMode === 'list' ? 'bg-primary text-primary-foreground' : 'text-text-muted hover:text-text-primary'
                 )}
               >
                 <List className="w-3.5 h-3.5" />
@@ -210,10 +215,10 @@ export const Header: React.FC<HeaderProps> = ({
               aria-pressed={selectionMode}
               title="Mehrfachauswahl / Stapelbearbeitung"
               className={cn(
-                'hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold border transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70',
+                'hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold border transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
                 selectionMode
-                  ? 'bg-sky-500/20 text-sky-300 border-sky-500/40'
-                  : 'bg-[#181B22] hover:bg-[#20242D] text-zinc-400 hover:text-white border-[#282D37]'
+                  ? 'bg-accent text-accent-foreground border-primary'
+                  : 'bg-surface hover:bg-surfaceHover text-text-muted hover:text-text-primary border-border'
               )}
             >
               <CheckSquare className="w-3.5 h-3.5" />
@@ -221,11 +226,22 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
           )}
 
+          {/* Theme Toggle Button */}
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={resolvedTheme === 'dark' ? 'Zum Light Mode wechseln' : 'Zum Dark Mode wechseln'}
+            title={resolvedTheme === 'dark' ? 'Light Mode aktivieren' : 'Dark Mode aktivieren'}
+            className="p-2 rounded-full bg-surface hover:bg-surfaceHover text-text-muted hover:text-text-primary border border-border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+          >
+            {resolvedTheme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+          </button>
+
           {/* Add Media Button */}
           <button
             type="button"
             onClick={onOpenAddModal}
-            className="flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-zinc-100 hover:bg-white text-zinc-950 font-bold text-xs shadow-lg shadow-black/25 active:scale-95 transition-all shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70"
+            className="flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground font-bold text-xs shadow-sm active:scale-95 transition-all shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           >
             <Plus className="w-4 h-4 stroke-[2.5]" />
             <span className="hidden sm:inline">Medium hinzufügen</span>

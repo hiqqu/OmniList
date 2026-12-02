@@ -6,13 +6,20 @@ const config: Config = {
     "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
+    "./src/lib/**/*.{js,ts,jsx,tsx,mdx}",
   ],
   theme: {
     extend: {
       fontFamily: {
+        display: [
+          "SuisseIntlCond",
+          "Barlow Condensed",
+          "Arial Narrow",
+          "sans-serif",
+        ],
         sans: [
-          "Plus Jakarta Sans",
-          "Inter",
+          "SuisseIntl",
+          "IBM Plex Sans",
           "system-ui",
           "-apple-system",
           "BlinkMacSystemFont",
@@ -31,27 +38,31 @@ const config: Config = {
         ],
       },
       colors: {
-        background: "#0F1117",
-        surface: "#181B22",
-        surfaceHover: "#212631",
-        card: "#181B22",
-        border: "#282D37",
+        background: "var(--bg-canvas)",
+        surface: "var(--bg-surface)",
+        surfaceHover: "var(--bg-surface-hover)",
+        card: "var(--bg-surface)",
+        border: "var(--border-subtle)",
         primary: {
-          DEFAULT: "#E2E8F0",
-          hover: "#FFFFFF",
-          glow: "rgba(226, 232, 240, 0.2)",
-          foreground: "#0F1117",
+          DEFAULT: "var(--color-primary)",
+          hover: "var(--color-primary-hover)",
+          glow: "var(--color-primary-glow)",
+          foreground: "var(--color-primary-foreground)",
+        },
+        accent: {
+          DEFAULT: "var(--color-accent)",
+          foreground: "var(--color-accent-foreground)",
         },
         text: {
-          primary: "#F1F3F7",
-          muted: "#8E96A4",
+          primary: "var(--text-primary)",
+          muted: "var(--text-muted)",
         },
         badge: {
-          movie: "#fb7185",    // Rose
-          show: "#f59e0b",     // Amber
-          anime: "#38bdf8",    // Sky / Cyan
-          book: "#fb923c",     // Orange
-          game: "#c084fc",     // Purple
+          movie: "#e11d48",    // Rose
+          show: "#d97706",     // Amber
+          anime: "#0284c7",    // Sky / Cyan
+          book: "#ea580c",     // Orange
+          game: "#7c3aed",     // Purple
         },
       },
       aspectRatio: {

@@ -25,12 +25,12 @@ export const MediaOverviewTab: React.FC<MediaOverviewTabProps> = ({
     <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
       {/* Left 2 Cols */}
       <div className="md:col-span-2 space-y-6">
-        <div className="p-6 rounded-2xl bg-[#181B22] border border-[#282D37] space-y-4">
-          <h3 className="text-base font-bold text-[#F1F3F7]">Handlung &amp; Zusammenfassung</h3>
+        <div className="p-6 rounded-2xl bg-surface border border-border space-y-4">
+          <h3 className="text-base font-bold text-text-primary">Handlung &amp; Zusammenfassung</h3>
           <div className="relative">
             <p
               className={cn(
-                'text-sm text-zinc-300 leading-relaxed whitespace-pre-line transition-all duration-300',
+                'text-sm text-text-primary leading-relaxed whitespace-pre-line transition-all duration-300',
                 !isSummaryExpanded && item.summary && item.summary.length > 360 ? 'line-clamp-4' : ''
               )}
             >
@@ -58,15 +58,15 @@ export const MediaOverviewTab: React.FC<MediaOverviewTabProps> = ({
           </div>
 
           {item.genres && item.genres.length > 0 && (
-            <div className="pt-3 border-t border-[#282D37]">
-              <span className="text-xs font-bold text-zinc-400 uppercase tracking-wider block mb-2">
+            <div className="pt-3 border-t border-border">
+              <span className="text-xs font-bold text-text-muted uppercase tracking-wider block mb-2">
                 Genres &amp; Themen
               </span>
               <div className="flex flex-wrap gap-2">
                 {item.genres.map((g) => (
                   <span
                     key={g}
-                    className="text-xs px-3 py-1 rounded-full bg-zinc-800 text-zinc-200 border border-zinc-700 font-medium"
+                    className="text-xs px-3 py-1 rounded-full bg-surfaceHover text-text-primary border border-border font-medium"
                   >
                     {g}
                   </span>
@@ -78,9 +78,9 @@ export const MediaOverviewTab: React.FC<MediaOverviewTabProps> = ({
 
         {/* Series Seasons Overview with Interactive Click-to-Jump */}
         {item.type === 'show' && (item.progress.totalSeasons || item.progress.seasons) && (
-          <div className="p-6 rounded-2xl bg-[#181B22] border border-[#282D37] space-y-3">
+          <div className="p-6 rounded-2xl bg-surface border border-border space-y-3">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <h3 className="text-base font-bold text-[#F1F3F7] flex items-center gap-2">
+              <h3 className="text-base font-bold text-text-primary flex items-center gap-2">
                 <Film className="w-4 h-4 text-amber-400" />
                 <span>Staffeln &amp; Episoden</span>
               </h3>
@@ -110,27 +110,27 @@ export const MediaOverviewTab: React.FC<MediaOverviewTabProps> = ({
                           onJumpToSeason && 'hover:border-amber-400/60 cursor-pointer active:scale-95',
                           isCurrent
                             ? 'bg-amber-500/15 border-amber-500/40 text-amber-200 shadow-md shadow-amber-950/20'
-                            : 'bg-[#0F1117] border-[#282D37] text-zinc-300'
+                            : 'bg-background border-border text-text-primary'
                         )}
                       >
-                        <span className="text-[10px] text-zinc-400 uppercase font-bold block mb-0.5 truncate">
+                        <span className="text-[10px] text-text-muted uppercase font-bold block mb-0.5 truncate">
                           {s.name || `Staffel ${s.season}`}
                         </span>
-                        <span className="text-sm font-extrabold text-[#F1F3F7] tabular-nums">
-                          {s.episodes} <span className="text-xs font-normal text-zinc-400">Folgen</span>
+                        <span className="text-sm font-extrabold text-text-primary tabular-nums">
+                          {s.episodes} <span className="text-xs font-normal text-text-muted">Folgen</span>
                         </span>
                       </button>
                     );
                   })}
                 </div>
                 {onJumpToSeason && (
-                  <p className="text-[11px] text-zinc-500">
+                  <p className="text-[11px] text-text-muted">
                     Tipp: Klicke auf eine Staffel, um deinen Episoden-Fortschritt direkt dorthin zu setzen.
                   </p>
                 )}
               </>
             ) : (
-              <p className="text-xs text-zinc-400">
+              <p className="text-xs text-text-muted">
                 Insgesamt {item.progress.totalSeasons || 1} Staffeln mit {item.progress.total || 0} Episoden.
               </p>
             )}
@@ -139,19 +139,19 @@ export const MediaOverviewTab: React.FC<MediaOverviewTabProps> = ({
 
         {/* Game Playtime Stats */}
         {item.type === 'game' && details.playtime && (
-          <div className="p-6 rounded-2xl bg-[#181B22] border border-[#282D37] space-y-3">
-            <h3 className="text-base font-bold text-[#F1F3F7]">Durchschnittliche Spielzeit (HowLongToBeat)</h3>
+          <div className="p-6 rounded-2xl bg-surface border border-border space-y-3">
+            <h3 className="text-base font-bold text-text-primary">Durchschnittliche Spielzeit (HowLongToBeat)</h3>
             <div className="grid grid-cols-3 gap-3 pt-1">
-              <div className="p-3 rounded-xl bg-[#0F1117] border border-[#282D37] text-center">
-                <span className="text-[10px] text-zinc-400 uppercase font-bold block">Hauptstory</span>
-                <span className="text-sm font-bold text-[#F1F3F7]">{details.playtime.mainStory}</span>
+              <div className="p-3 rounded-xl bg-background border border-border text-center">
+                <span className="text-[10px] text-text-muted uppercase font-bold block">Hauptstory</span>
+                <span className="text-sm font-bold text-text-primary">{details.playtime.mainStory}</span>
               </div>
-              <div className="p-3 rounded-xl bg-[#0F1117] border border-[#282D37] text-center">
-                <span className="text-[10px] text-zinc-400 uppercase font-bold block">Story + Extras</span>
+              <div className="p-3 rounded-xl bg-background border border-border text-center">
+                <span className="text-[10px] text-text-muted uppercase font-bold block">Story + Extras</span>
                 <span className="text-sm font-bold text-amber-400">{details.playtime.extras}</span>
               </div>
-              <div className="p-3 rounded-xl bg-[#0F1117] border border-[#282D37] text-center">
-                <span className="text-[10px] text-zinc-400 uppercase font-bold block">Completionist (100%)</span>
+              <div className="p-3 rounded-xl bg-background border border-border text-center">
+                <span className="text-[10px] text-text-muted uppercase font-bold block">Completionist (100%)</span>
                 <span className="text-sm font-bold text-purple-400">{details.playtime.completionist}</span>
               </div>
             </div>
@@ -161,44 +161,44 @@ export const MediaOverviewTab: React.FC<MediaOverviewTabProps> = ({
 
       {/* Right Col: Key Metadata Sidebar */}
       <div className="space-y-4">
-        <div className="p-5 rounded-2xl bg-[#181B22] border border-[#282D37] space-y-3 text-xs">
-          <h4 className="font-bold text-[#F1F3F7] text-sm pb-2 border-b border-[#282D37]">
+        <div className="p-5 rounded-2xl bg-surface border border-border space-y-3 text-xs">
+          <h4 className="font-bold text-text-primary text-sm pb-2 border-b border-border">
             Wichtigste Daten
           </h4>
 
           {details.director && (
             <div>
-              <span className="text-zinc-500 block">Regie / Leitung:</span>
-              <span className="font-bold text-zinc-200">{details.director}</span>
+              <span className="text-text-muted block">Regie / Leitung:</span>
+              <span className="font-bold text-text-primary">{details.director}</span>
             </div>
           )}
 
           {details.studio && (
             <div>
-              <span className="text-zinc-500 block">Studio:</span>
-              <span className="font-bold text-zinc-200">{details.studio}</span>
+              <span className="text-text-muted block">Studio:</span>
+              <span className="font-bold text-text-primary">{details.studio}</span>
             </div>
           )}
 
           {details.developer && (
             <div>
-              <span className="text-zinc-500 block">Entwickler:</span>
-              <span className="font-bold text-zinc-200">{details.developer}</span>
+              <span className="text-text-muted block">Entwickler:</span>
+              <span className="font-bold text-text-primary">{details.developer}</span>
             </div>
           )}
 
           {details.publisher || item.publisher ? (
             <div className="flex items-center justify-between group">
               <div>
-                <span className="text-zinc-500 block">
+                <span className="text-text-muted block">
                   {item.type === 'book' ? 'Verlag / Herausgeber:' : 'Publisher / Verlag:'}
                 </span>
-                <span className="font-bold text-zinc-200">{item.publisher || details.publisher}</span>
+                <span className="font-bold text-text-primary">{item.publisher || details.publisher}</span>
               </div>
               <button
                 type="button"
                 onClick={onOpenEditModal}
-                className="opacity-0 group-hover:opacity-100 px-2 py-0.5 rounded-md bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white text-[11px] font-medium transition-all flex items-center gap-1"
+                className="opacity-0 group-hover:opacity-100 px-2 py-0.5 rounded-md bg-surfaceHover hover:bg-border text-text-primary hover:text-text-primary text-[11px] font-medium transition-all flex items-center gap-1"
                 title="Verlag anpassen"
               >
                 <Edit2 className="w-3 h-3 text-orange-400" />
@@ -208,8 +208,8 @@ export const MediaOverviewTab: React.FC<MediaOverviewTabProps> = ({
           ) : item.type === 'book' ? (
             <div className="flex items-center justify-between">
               <div>
-                <span className="text-zinc-500 block">Verlag / Herausgeber:</span>
-                <span className="text-zinc-500 text-xs italic">Kein Verlag hinterlegt</span>
+                <span className="text-text-muted block">Verlag / Herausgeber:</span>
+                <span className="text-text-muted text-xs italic">Kein Verlag hinterlegt</span>
               </div>
               <button
                 type="button"
@@ -224,45 +224,45 @@ export const MediaOverviewTab: React.FC<MediaOverviewTabProps> = ({
 
           {details.writers && details.writers.length > 0 && (
             <div>
-              <span className="text-zinc-500 block">
+              <span className="text-text-muted block">
                 {item.type === 'book' ? 'Autor / Verfasser:' : 'Autoren / Schöpfer:'}
               </span>
-              <span className="font-bold text-zinc-200">{details.writers.join(', ')}</span>
+              <span className="font-bold text-text-primary">{details.writers.join(', ')}</span>
             </div>
           )}
 
           {details.pageCount && (
             <div>
-              <span className="text-zinc-500 block">Umfang:</span>
-              <span className="font-bold text-zinc-200 tabular-nums">{details.pageCount} Seiten</span>
+              <span className="text-text-muted block">Umfang:</span>
+              <span className="font-bold text-text-primary tabular-nums">{details.pageCount} Seiten</span>
             </div>
           )}
 
           {details.isbn && (
             <div>
-              <span className="text-zinc-500 block">ISBN (Ausgabe):</span>
+              <span className="text-text-muted block">ISBN (Ausgabe):</span>
               <span className="font-mono font-bold text-orange-400">{details.isbn}</span>
             </div>
           )}
 
           {item.format && (
             <div>
-              <span className="text-zinc-500 block">Format:</span>
-              <span className="font-bold text-zinc-200">{item.format}</span>
+              <span className="text-text-muted block">Format:</span>
+              <span className="font-bold text-text-primary">{item.format}</span>
             </div>
           )}
 
           {(item.startedAt || item.finishedAt) && (
-            <div className="pt-2 border-t border-[#282D37] space-y-1">
+            <div className="pt-2 border-t border-border space-y-1">
               {item.startedAt && (
                 <div>
-                  <span className="text-zinc-500">Gestartet: </span>
-                  <span className="font-mono text-zinc-300">{item.startedAt}</span>
+                  <span className="text-text-muted">Gestartet: </span>
+                  <span className="font-mono text-text-primary">{item.startedAt}</span>
                 </div>
               )}
               {item.finishedAt && (
                 <div>
-                  <span className="text-zinc-500">Beendet: </span>
+                  <span className="text-text-muted">Beendet: </span>
                   <span className="font-mono text-emerald-300">{item.finishedAt}</span>
                 </div>
               )}
@@ -271,10 +271,10 @@ export const MediaOverviewTab: React.FC<MediaOverviewTabProps> = ({
 
           {details.platforms && details.platforms.length > 0 && (
             <div>
-              <span className="text-zinc-500 block mb-1">Verfügbare Plattformen:</span>
+              <span className="text-text-muted block mb-1">Verfügbare Plattformen:</span>
               <div className="flex flex-wrap gap-1">
                 {details.platforms.map((p) => (
-                  <span key={p} className="px-2 py-0.5 rounded bg-zinc-800 text-zinc-300 font-medium">
+                  <span key={p} className="px-2 py-0.5 rounded bg-surfaceHover text-text-primary font-medium">
                     {p}
                   </span>
                 ))}
@@ -283,9 +283,9 @@ export const MediaOverviewTab: React.FC<MediaOverviewTabProps> = ({
           )}
 
           {item.external_id && (
-            <div className="pt-2 border-t border-[#282D37]">
-              <span className="text-zinc-500 block">Daten-ID:</span>
-              <span className="font-mono text-[11px] text-zinc-400 break-all">{item.external_id}</span>
+            <div className="pt-2 border-t border-border">
+              <span className="text-text-muted block">Daten-ID:</span>
+              <span className="font-mono text-[11px] text-text-muted break-all">{item.external_id}</span>
             </div>
           )}
         </div>

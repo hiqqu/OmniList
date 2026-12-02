@@ -408,29 +408,29 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label="Medium zur Sammlung hinzufügen"
-        className="relative w-full max-w-3xl bg-[#181B22] border border-[#282D37] rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[88vh]"
+        className="relative w-full max-w-3xl bg-surface border border-border rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[88vh]"
       >
         {/* Header */}
-        <div className="p-3.5 sm:p-5 border-b border-[#282D37] flex items-center justify-between bg-[#0F1117]/60">
+        <div className="p-3.5 sm:p-5 border-b border-border flex items-center justify-between bg-background/70">
           <div>
-            <h2 className="text-base sm:text-lg font-bold text-[#F1F3F7] flex items-center gap-2">
-              <Plus className="w-5 h-5 text-zinc-300" />
+            <h2 className="text-base sm:text-lg font-bold text-text-primary flex items-center gap-2">
+              <Plus className="w-5 h-5 text-text-primary" />
               <span>Medium zur Sammlung hinzufügen</span>
             </h2>
-            <p className="text-[11px] sm:text-xs text-zinc-400 mt-0.5">
+            <p className="text-[11px] sm:text-xs text-text-muted mt-0.5">
               Live-Suche über TMDB, AniList, Open Library &amp; alle Konsolen / PC-Spieledatenbanken
             </p>
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-[#F1F3F7] flex items-center justify-center transition-colors shrink-0"
+            className="w-8 h-8 rounded-full bg-surfaceHover hover:bg-border text-text-muted hover:text-text-primary flex items-center justify-center transition-colors shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Type Preselection Tabs */}
-        <div className="px-3 sm:px-5 pt-3 sm:pt-4 pb-2 border-b border-[#282D37] bg-[#181B22]">
+        <div className="px-3 sm:px-5 pt-3 sm:pt-4 pb-2 border-b border-border bg-surface">
           <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto scrollbar-none pb-1 sm:flex-wrap">
             {tabs.map((tab) => {
               const isActive = activeTab === tab.id;
@@ -442,7 +442,7 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                     'flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-bold transition-all shrink-0 whitespace-nowrap',
                     isActive
                       ? tab.activeClass
-                      : 'bg-[#0F1117] text-zinc-400 hover:text-[#F1F3F7] hover:bg-zinc-800 border border-[#282D37]'
+                      : 'bg-background text-text-muted hover:text-text-primary hover:bg-surfaceHover border border-border'
                   )}
                 >
                   <span className={isActive ? 'text-inherit' : tab.color}>{tab.icon}</span>
@@ -455,7 +455,7 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
           {/* Search Input Bar */}
           <div className="relative mt-2.5 sm:mt-4 mb-2 flex items-center gap-2">
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 ref={inputRef}
                 type="text"
@@ -471,7 +471,7 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                     ? 'Titel, Autor oder ISBN (z. B. 978-3-442-17858-2)...'
                     : 'Videospielen (z. B. Batman Arkham, Zelda, Elden Ring)...'
                 }`}
-                className="w-full bg-[#0F1117] border border-[#282D37] focus:border-zinc-500 rounded-full pl-9 sm:pl-10 pr-9 sm:pr-20 py-2 sm:py-2.5 text-xs sm:text-sm text-[#F1F3F7] placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-600 transition-all"
+                className="w-full bg-background border border-border focus:border-zinc-500 rounded-full pl-9 sm:pl-10 pr-9 sm:pr-20 py-2 sm:py-2.5 text-xs sm:text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-1 focus:ring-zinc-600 transition-all"
               />
               {searchQuery && (
                 <button
@@ -479,7 +479,7 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                     setSearchQuery('');
                     executeSearch('', activeTab);
                   }}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-[#F1F3F7] p-0.5"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary p-0.5"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -489,9 +489,9 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
             <button
               onClick={() => executeSearch(searchQuery, activeTab)}
               disabled={isLoading}
-              className="px-3 sm:px-5 py-2 sm:py-2.5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-[#F1F3F7] font-bold text-xs border border-zinc-700 transition-colors flex items-center gap-1.5 shrink-0"
+              className="px-3 sm:px-5 py-2 sm:py-2.5 rounded-full bg-surfaceHover hover:bg-border text-text-primary font-bold text-xs border border-border transition-colors flex items-center gap-1.5 shrink-0"
             >
-              {isLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin text-zinc-300" /> : <Search className="w-3.5 h-3.5" />}
+              {isLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin text-text-primary" /> : <Search className="w-3.5 h-3.5" />}
               <span className="hidden xs:inline sm:inline">Suchen</span>
             </button>
           </div>
@@ -517,19 +517,19 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
           )}
 
           {/* Add-with-status selector */}
-          <div className="flex items-center justify-between text-xs text-zinc-400 py-1.5">
+          <div className="flex items-center justify-between text-xs text-text-muted py-1.5">
             <span className="flex items-center gap-1.5">
               {isShowingRecommendations ? (
                 <>
                   <Flame className="w-3.5 h-3.5 text-amber-400" />
-                  <span className="text-[#F1F3F7] font-bold">Beliebte Empfehlungen</span>
+                  <span className="text-text-primary font-bold">Beliebte Empfehlungen</span>
                 </>
               ) : (
                 <span>Suchergebnisse für &quot;{searchQuery}&quot;</span>
               )}
             </span>
             <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="text-[11px] text-zinc-400 hidden sm:inline">Status:</span>
+              <span className="text-[11px] text-text-muted hidden sm:inline">Status:</span>
               {activeTab === 'game' ? (
                 <>
                   <button
@@ -539,7 +539,7 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                       'px-3 py-1 rounded-full font-bold transition-colors text-[11px]',
                       selectedStatus === 'in_progress'
                         ? 'bg-zinc-100 text-zinc-950 shadow-sm'
-                        : 'bg-[#0F1117] text-zinc-400 hover:text-[#F1F3F7] border border-[#282D37]'
+                        : 'bg-background text-text-muted hover:text-text-primary border border-border'
                     )}
                   >
                     Gerade dabei
@@ -551,7 +551,7 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                       'px-3 py-1 rounded-full font-bold transition-colors text-[11px]',
                       selectedStatus === 'planned'
                         ? 'bg-zinc-100 text-zinc-950 shadow-sm'
-                        : 'bg-[#0F1117] text-zinc-400 hover:text-[#F1F3F7] border border-[#282D37]'
+                        : 'bg-background text-text-muted hover:text-text-primary border border-border'
                     )}
                   >
                     Geplant
@@ -563,7 +563,7 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                       'px-3 py-1 rounded-full font-bold transition-colors text-[11px]',
                       selectedStatus === 'completed'
                         ? 'bg-zinc-100 text-zinc-950 shadow-sm'
-                        : 'bg-[#0F1117] text-zinc-400 hover:text-[#F1F3F7] border border-[#282D37]'
+                        : 'bg-background text-text-muted hover:text-text-primary border border-border'
                     )}
                   >
                     Beendet
@@ -575,7 +575,7 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                       'px-3 py-1 rounded-full font-bold transition-colors text-[11px] flex items-center gap-1',
                       selectedStatus === '100_percent'
                         ? 'bg-amber-400 text-zinc-950 shadow-sm'
-                        : 'bg-[#0F1117] text-amber-300/80 hover:text-amber-300 border border-[#282D37]'
+                        : 'bg-background text-amber-300/80 hover:text-amber-300 border border-border'
                     )}
                   >
                     <Trophy className="w-3 h-3" />
@@ -588,7 +588,7 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                       'px-3 py-1 rounded-full font-bold transition-colors text-[11px] flex items-center gap-1',
                       selectedStatus === 'all_achievements'
                         ? 'bg-amber-400 text-zinc-950 shadow-sm'
-                        : 'bg-[#0F1117] text-amber-300/80 hover:text-amber-300 border border-[#282D37]'
+                        : 'bg-background text-amber-300/80 hover:text-amber-300 border border-border'
                     )}
                   >
                     <Award className="w-3 h-3" />
@@ -601,7 +601,7 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                       'px-3 py-1 rounded-full font-bold transition-colors text-[11px] flex items-center gap-1',
                       selectedStatus === 'dropped'
                         ? 'bg-rose-500 text-white shadow-sm'
-                        : 'bg-[#0F1117] text-rose-400/80 hover:text-rose-400 border border-[#282D37]'
+                        : 'bg-background text-rose-400/80 hover:text-rose-400 border border-border'
                     )}
                   >
                     <XCircle className="w-3 h-3" />
@@ -614,7 +614,7 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                       'px-3 py-1 rounded-full font-bold transition-colors text-[11px]',
                       selectedStatus === 'not_interested'
                         ? 'bg-zinc-600 text-white shadow-sm'
-                        : 'bg-[#0F1117] text-zinc-400 hover:text-zinc-200 border border-[#282D37]'
+                        : 'bg-background text-text-muted hover:text-text-primary border border-border'
                     )}
                   >
                     Kein Interesse
@@ -631,7 +631,7 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                         'px-3 py-1 rounded-full font-bold transition-colors text-[11px]',
                         selectedStatus === st
                           ? 'bg-zinc-100 text-zinc-950 shadow-sm'
-                          : 'bg-[#0F1117] text-zinc-400 hover:text-[#F1F3F7] border border-[#282D37]'
+                          : 'bg-background text-text-muted hover:text-text-primary border border-border'
                       )}
                     >
                       {st === 'in_progress' ? 'Gerade dabei' : st === 'planned' ? 'Geplant' : 'Beendet'}
@@ -644,7 +644,7 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                       'px-3 py-1 rounded-full font-bold transition-colors text-[11px] flex items-center gap-1',
                       selectedStatus === 'dropped'
                         ? 'bg-rose-500 text-white shadow-sm'
-                        : 'bg-[#0F1117] text-rose-400/80 hover:text-rose-400 border border-[#282D37]'
+                        : 'bg-background text-rose-400/80 hover:text-rose-400 border border-border'
                     )}
                   >
                     <XCircle className="w-3 h-3" />
@@ -657,7 +657,7 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                       'px-3 py-1 rounded-full font-bold transition-colors text-[11px]',
                       selectedStatus === 'not_interested'
                         ? 'bg-zinc-600 text-white shadow-sm'
-                        : 'bg-[#0F1117] text-zinc-400 hover:text-zinc-200 border border-[#282D37]'
+                        : 'bg-background text-text-muted hover:text-text-primary border border-border'
                     )}
                   >
                     Kein Interesse
@@ -674,11 +674,11 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                   'px-3 py-1 rounded-full font-bold transition-all text-[11px] flex items-center gap-1.5 border',
                   isOwned
                     ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50 shadow-sm'
-                    : 'bg-[#0F1117] text-zinc-400 hover:text-zinc-200 border-[#282D37]'
+                    : 'bg-background text-text-muted hover:text-text-primary border-border'
                 )}
                 title="Im Besitz"
               >
-                <PackageCheck className={cn('w-3.5 h-3.5', isOwned ? 'text-emerald-400' : 'text-zinc-500')} />
+                <PackageCheck className={cn('w-3.5 h-3.5', isOwned ? 'text-emerald-400' : 'text-text-muted')} />
                 <span>+ Im Besitz</span>
                 {isOwned && <Check className="w-3.5 h-3.5 text-emerald-400 stroke-[3]" />}
               </button>
@@ -693,13 +693,13 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
               {[1, 2, 3, 4].map((n) => (
                 <div
                   key={n}
-                  className="flex gap-4 p-3 rounded-2xl bg-[#0F1117]/50 border border-[#282D37] animate-pulse"
+                  className="flex gap-4 p-3 rounded-2xl bg-background/60 border border-border animate-pulse"
                 >
-                  <div className="w-16 h-24 bg-[#181B22] rounded-lg flex-shrink-0" />
+                  <div className="w-16 h-24 bg-surface rounded-lg flex-shrink-0" />
                   <div className="flex-1 space-y-2 py-1">
-                    <div className="h-4 bg-[#181B22] rounded w-1/3" />
-                    <div className="h-3 bg-[#181B22] rounded w-1/4" />
-                    <div className="h-3 bg-[#181B22] rounded w-2/3" />
+                    <div className="h-4 bg-surface rounded w-1/3" />
+                    <div className="h-3 bg-surface rounded w-1/4" />
+                    <div className="h-3 bg-surface rounded w-2/3" />
                   </div>
                 </div>
               ))}
@@ -716,12 +716,12 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
               return (
                 <div
                   key={result.id}
-                  className="flex flex-col items-stretch p-3.5 rounded-2xl bg-[#0F1117]/60 hover:bg-[#0F1117] border border-[#282D37] hover:border-zinc-600 transition-all"
+                  className="flex flex-col items-stretch p-3.5 rounded-2xl bg-background/70 hover:bg-background border border-border hover:border-zinc-600 transition-all"
                 >
                   <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 w-full">
                     <div className="flex items-center gap-3.5 min-w-0 flex-1">
                       {/* Cover Thumbnail */}
-                      <div className="w-14 h-20 rounded-lg overflow-hidden bg-[#0F1117] flex-shrink-0 border border-[#282D37]">
+                      <div className="w-14 h-20 rounded-lg overflow-hidden bg-background flex-shrink-0 border border-border">
                         <img
                           src={result.coverUrl}
                           alt={result.title}
@@ -769,17 +769,17 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                             </span>
                           )}
                           {result.type === 'movie' && result.totalUnits && (
-                            <span className="text-[11px] text-zinc-400 font-medium">
+                            <span className="text-[11px] text-text-muted font-medium">
                               {result.totalUnits} Min.
                             </span>
                           )}
                           {result.type === 'book' && result.totalUnits && (
-                            <span className="text-[11px] text-zinc-400 font-medium">
+                            <span className="text-[11px] text-text-muted font-medium">
                               {result.totalUnits} Seiten
                             </span>
                           )}
                           {result.releaseDate && (
-                            <span className="text-[11px] text-zinc-400 flex items-center gap-1">
+                            <span className="text-[11px] text-text-muted flex items-center gap-1">
                               <Calendar className="w-3 h-3" />
                               {result.releaseDate.split('-')[0]}
                             </span>
@@ -815,16 +815,16 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                           ) : null}
                         </div>
 
-                        <h4 className="font-bold text-sm text-[#F1F3F7] truncate">{result.title}</h4>
+                        <h4 className="font-bold text-sm text-text-primary truncate">{result.title}</h4>
 
-                        <p className="text-xs text-zinc-400 truncate">
+                        <p className="text-xs text-text-muted truncate">
                           {result.creator || result.originalTitle || '—'}
                         </p>
 
                         {result.genres && result.genres.length > 0 && (
                           <div className="flex flex-wrap gap-1 pt-0.5">
                             {result.genres.slice(0, 3).map((g) => (
-                              <span key={g} className="text-[10px] px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300 border border-zinc-700">
+                              <span key={g} className="text-[10px] px-2 py-0.5 rounded-full bg-surfaceHover text-text-primary border border-border">
                                 {g}
                               </span>
                             ))}
@@ -877,14 +877,14 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
 
                   {/* Collapsible Edition Selector Drawer */}
                   {expandedEditionItemId === result.id && (
-                    <div className="w-full mt-3 pt-3 border-t border-[#282D37] space-y-3 bg-[#181B22]/90 p-3.5 rounded-xl border border-orange-500/20">
+                    <div className="w-full mt-3 pt-3 border-t border-border space-y-3 bg-surface/90 p-3.5 rounded-xl border border-orange-500/20">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div>
                           <div className="text-xs font-bold text-orange-400 flex items-center gap-1.5">
                             <BookOpen className="w-3.5 h-3.5" />
                             <span>Verlagsausgaben für &quot;{result.title}&quot;</span>
                           </div>
-                          <p className="text-[11px] text-zinc-400 mt-0.5">
+                          <p className="text-[11px] text-text-muted mt-0.5">
                             Treffer der Deutschen Nationalbibliothek (DNB) &amp; Open Library
                           </p>
                         </div>
@@ -893,12 +893,12 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                           placeholder="Verlag filtern (z. B. Carlsen, Heyne, dtv)..."
                           value={editionFilter}
                           onChange={(e) => setEditionFilter(e.target.value)}
-                          className="bg-[#0F1117] border border-[#282D37] focus:border-orange-500 rounded-lg px-2.5 py-1 text-xs text-[#F1F3F7] placeholder-zinc-500 focus:outline-none w-full sm:w-60"
+                          className="bg-background border border-border focus:border-orange-500 rounded-lg px-2.5 py-1 text-xs text-text-primary placeholder:text-text-muted focus:outline-none w-full sm:w-60"
                         />
                       </div>
 
                       {loadingEditionsId === result.id ? (
-                        <div className="py-6 flex flex-col items-center justify-center gap-2 text-zinc-400">
+                        <div className="py-6 flex flex-col items-center justify-center gap-2 text-text-muted">
                           <Loader2 className="w-5 h-5 animate-spin text-orange-400" />
                           <span className="text-xs">Ausgaben und Verlage werden geladen...</span>
                         </div>
@@ -918,7 +918,7 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
 
                           if (filteredEditions.length === 0) {
                             return (
-                              <div className="py-4 text-center text-xs text-zinc-400">
+                              <div className="py-4 text-center text-xs text-text-muted">
                                 {allEditions.length === 0
                                   ? 'Keine alternativen Verlagsausgaben gefunden. Du kannst diese Standard-Ausgabe hinzufügen oder die ISBN manuell anpassen.'
                                   : `Keine Ausgabe für "${editionFilter}" gefunden.`}
@@ -936,10 +936,10 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                                 return (
                                   <div
                                     key={ed.id}
-                                    className="flex items-center justify-between gap-3 p-2.5 rounded-lg bg-[#0F1117]/80 hover:bg-[#0F1117] border border-[#282D37] transition-all"
+                                    className="flex items-center justify-between gap-3 p-2.5 rounded-lg bg-background/85 hover:bg-background border border-border transition-all"
                                   >
                                     <div className="flex items-center gap-3 min-w-0 flex-1">
-                                      <div className="w-10 h-14 rounded overflow-hidden bg-zinc-900 border border-zinc-800 flex-shrink-0">
+                                      <div className="w-10 h-14 rounded overflow-hidden bg-background border border-border flex-shrink-0">
                                         <img
                                           src={ed.coverUrl}
                                           alt={ed.title}
@@ -966,20 +966,20 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                                             </span>
                                           )}
                                           {ed.year && (
-                                            <span className="text-[10px] text-zinc-400">
+                                            <span className="text-[10px] text-text-muted">
                                               {ed.year}
                                             </span>
                                           )}
-                                          <span className="text-[10px] text-zinc-400">
+                                          <span className="text-[10px] text-text-muted">
                                             {ed.pages} Seiten
                                           </span>
                                         </div>
-                                        <p className="text-xs text-zinc-200 truncate">
+                                        <p className="text-xs text-text-primary truncate">
                                           {ed.title}
                                           {ed.subtitle ? ` – ${ed.subtitle}` : ''}
                                         </p>
                                         {ed.formattedIsbn && (
-                                          <p className="text-[10px] font-mono text-zinc-500">
+                                          <p className="text-[10px] font-mono text-text-muted">
                                             ISBN: {ed.formattedIsbn}
                                           </p>
                                         )}
@@ -1016,16 +1016,16 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
               );
             })
           ) : (
-            <div className="py-8 text-center text-zinc-400 space-y-4">
+            <div className="py-8 text-center text-text-muted space-y-4">
               {crossSuggestion && (
                 <div className="p-5 rounded-2xl bg-purple-950/40 border border-purple-500/40 text-left space-y-3">
                   <div className="flex items-center gap-2 text-purple-300">
                     <Gamepad2 className="w-5 h-5 text-purple-400" />
-                    <span className="font-bold text-sm text-[#F1F3F7]">
+                    <span className="font-bold text-sm text-text-primary">
                       Treffer in der Kategorie &quot;{crossSuggestion.label}&quot; gefunden!
                     </span>
                   </div>
-                  <p className="text-xs text-zinc-300 leading-relaxed">
+                  <p className="text-xs text-text-primary leading-relaxed">
                     Unter &quot;{tabs.find((t) => t.id === activeTab)?.label}&quot; gibt es keine Ergebnisse für &quot;{searchQuery}&quot;. In der Spieledatenbank wurden jedoch <strong className="text-purple-300 font-semibold">{crossSuggestion.count} Treffer</strong> gefunden (u. a. &quot;{crossSuggestion.sampleTitle}&quot;).
                   </p>
                   <button
@@ -1039,8 +1039,8 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
 
               <Search className="w-8 h-8 mx-auto text-zinc-600" />
               <div>
-                <p className="text-sm font-bold text-[#F1F3F7]">Keine externen Treffer für &quot;{searchQuery}&quot; unter {tabs.find((t) => t.id === activeTab)?.label}</p>
-                <p className="text-xs text-zinc-400 mt-1 max-w-sm mx-auto">
+                <p className="text-sm font-bold text-text-primary">Keine externen Treffer für &quot;{searchQuery}&quot; unter {tabs.find((t) => t.id === activeTab)?.label}</p>
+                <p className="text-xs text-text-muted mt-1 max-w-sm mx-auto">
                   Du kannst diesen Titel trotzdem sofort als individuelles Medium mit Titel und Typ zu deiner Sammlung hinzufügen.
                 </p>
               </div>

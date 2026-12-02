@@ -204,22 +204,22 @@ export const TrashModal: React.FC<TrashModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="trash-modal-title"
-        className="relative w-full max-w-2xl max-h-[90vh] bg-[#181B22] border border-[#282D37] rounded-3xl shadow-2xl flex flex-col overflow-hidden"
+        className="relative w-full max-w-2xl max-h-[90vh] bg-surface border border-border rounded-3xl shadow-2xl flex flex-col overflow-hidden"
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[#282D37] shrink-0 bg-[#181B22]/80">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-border shrink-0 bg-surface/80">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-zinc-800 border border-zinc-700 flex items-center justify-center shadow-inner">
-              <Trash2 className="w-5 h-5 text-zinc-300" />
+            <div className="w-10 h-10 rounded-2xl bg-surfaceHover border border-border flex items-center justify-center shadow-inner">
+              <Trash2 className="w-5 h-5 text-text-primary" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 id="trash-modal-title" className="text-base font-bold text-[#F1F3F7]">Papierkorb</h3>
-                <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-zinc-800 text-zinc-300 border border-zinc-700">
+                <h3 id="trash-modal-title" className="text-base font-bold text-text-primary">Papierkorb</h3>
+                <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-surfaceHover text-text-primary border border-border">
                   {trashList.length}
                 </span>
               </div>
-              <p className="text-xs text-zinc-400">
+              <p className="text-xs text-text-muted">
                 Gelöschte Medieneinträge und ignorierte Fortsetzungen wiederherstellen oder dauerhaft entfernen
               </p>
             </div>
@@ -227,7 +227,7 @@ export const TrashModal: React.FC<TrashModalProps> = ({
 
           <button
             onClick={onClose}
-            className="p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors"
+            className="p-2 rounded-xl text-text-muted hover:text-text-primary hover:bg-surfaceHover transition-colors"
             title="Schließen"
           >
             <X className="w-5 h-5" />
@@ -236,21 +236,21 @@ export const TrashModal: React.FC<TrashModalProps> = ({
 
         {/* Toolbar: Search & Type Filter */}
         {trashList.length > 0 && (
-          <div className="p-4 border-b border-[#282D37] bg-[#14161D] space-y-3 shrink-0">
+          <div className="p-4 border-b border-border bg-background space-y-3 shrink-0">
             {/* Search Input */}
             <div className="relative">
-              <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Im Papierkorb nach Titel, Genre oder Fortsetzung suchen..."
-                className="w-full bg-[#181B22] border border-[#282D37] focus:border-zinc-500 rounded-full pl-9 pr-8 py-2 text-xs text-[#F1F3F7] placeholder-zinc-500 focus:outline-none transition-all shadow-inner"
+                className="w-full bg-surface border border-border focus:border-zinc-500 rounded-full pl-9 pr-8 py-2 text-xs text-text-primary placeholder:text-text-muted focus:outline-none transition-all shadow-inner"
               />
               {searchQuery && (
                 <button
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white p-0.5"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary p-0.5"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -279,7 +279,7 @@ export const TrashModal: React.FC<TrashModalProps> = ({
                       'px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all shrink-0',
                       typeFilter === tf.id
                         ? 'bg-zinc-100 text-zinc-950 border-white'
-                        : 'bg-zinc-800/80 text-zinc-400 border-zinc-700 hover:text-zinc-200 hover:bg-zinc-700/60'
+                        : 'bg-surfaceHover text-text-muted border-border hover:text-text-primary hover:bg-border/60'
                     )}
                   >
                     {tf.label}
@@ -315,7 +315,7 @@ export const TrashModal: React.FC<TrashModalProps> = ({
                     </button>
                     <button
                       onClick={() => setConfirmClear(false)}
-                      className="px-2 py-1 rounded-full text-xs text-zinc-400 hover:text-white transition-colors"
+                      className="px-2 py-1 rounded-full text-xs text-text-muted hover:text-text-primary transition-colors"
                     >
                       Abbrechen
                     </button>
@@ -329,21 +329,21 @@ export const TrashModal: React.FC<TrashModalProps> = ({
         {/* Content Area */}
         <div className="flex-1 overflow-y-auto p-4 space-y-3 min-h-[220px]">
           {trashList.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12 text-center text-zinc-400 space-y-3">
-              <div className="w-14 h-14 rounded-full bg-zinc-800/80 border border-zinc-700/60 flex items-center justify-center text-zinc-500">
+            <div className="flex flex-col items-center justify-center py-12 text-center text-text-muted space-y-3">
+              <div className="w-14 h-14 rounded-full bg-surfaceHover border border-border/60 flex items-center justify-center text-text-muted">
                 <Inbox className="w-7 h-7" />
               </div>
               <div className="space-y-1">
-                <h4 className="text-sm font-bold text-[#F1F3F7]">Der Papierkorb ist leer</h4>
-                <p className="text-xs text-zinc-500 max-w-sm">
+                <h4 className="text-sm font-bold text-text-primary">Der Papierkorb ist leer</h4>
+                <p className="text-xs text-text-muted max-w-sm">
                   Gelöschte Filme, Serien, Spiele, Anime, Bücher oder ignorierte Fortsetzungen werden hier aufbewahrt und können jederzeit wiederhergestellt werden.
                 </p>
               </div>
             </div>
           ) : filteredTrash.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-10 text-center text-zinc-400 space-y-2">
-              <Search className="w-6 h-6 text-zinc-500" />
-              <p className="text-xs text-zinc-400">Keine gelöschten Einträge für diese Filterung gefunden.</p>
+            <div className="flex flex-col items-center justify-center py-10 text-center text-text-muted space-y-2">
+              <Search className="w-6 h-6 text-text-muted" />
+              <p className="text-xs text-text-muted">Keine gelöschten Einträge für diese Filterung gefunden.</p>
             </div>
           ) : (
             filteredTrash.map((entry) => {
@@ -363,12 +363,12 @@ export const TrashModal: React.FC<TrashModalProps> = ({
               return (
                 <div
                   key={entry.id}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-2xl bg-[#14161D] border border-[#282D37] hover:border-zinc-700 transition-all shadow-sm"
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-2xl bg-background border border-border hover:border-border transition-all shadow-sm"
                 >
                   {/* Left: Cover & Info */}
                   <div className="flex items-center gap-3.5 min-w-0 flex-1">
                     {/* Thumbnail */}
-                    <div className="relative w-12 h-16 rounded-xl overflow-hidden bg-zinc-900 border border-zinc-700/60 shrink-0">
+                    <div className="relative w-12 h-16 rounded-xl overflow-hidden bg-background border border-border/60 shrink-0">
                       <img
                         src={coverUrl}
                         alt={title}
@@ -402,7 +402,7 @@ export const TrashModal: React.FC<TrashModalProps> = ({
                         ) : statusBadge ? (
                           <span
                             className={cn(
-                              'px-2 py-0.5 rounded-full text-[10px] font-bold border border-zinc-700/60',
+                              'px-2 py-0.5 rounded-full text-[10px] font-bold border border-border/60',
                               statusBadge.colorClass,
                               statusBadge.bgClass
                             )}
@@ -412,8 +412,8 @@ export const TrashModal: React.FC<TrashModalProps> = ({
                         ) : null}
 
                         {!isSequel && item?.progress && typeof item.progress.total === 'number' && item.progress.total > 0 && (
-                          <span className="text-[10px] text-zinc-400 flex items-center gap-1 font-mono">
-                            <Clock className="w-3 h-3 text-zinc-500" />
+                          <span className="text-[10px] text-text-muted flex items-center gap-1 font-mono">
+                            <Clock className="w-3 h-3 text-text-muted" />
                             {item.progress.current} / {item.progress.total}{' '}
                             {item.progress.unit === 'episodes'
                               ? 'Folgen'
@@ -426,14 +426,14 @@ export const TrashModal: React.FC<TrashModalProps> = ({
                         )}
                       </div>
 
-                      <h4 className="text-sm font-bold text-[#F1F3F7] truncate" title={title}>
+                      <h4 className="text-sm font-bold text-text-primary truncate" title={title}>
                         {title}
                       </h4>
 
-                      <p className="text-[11px] text-zinc-500 flex items-center gap-1">
+                      <p className="text-[11px] text-text-muted flex items-center gap-1">
                         {isSequel && sequel?.parentMediaTitle && (
-                          <span className="text-zinc-400">
-                            Fortsetzung zu: <strong className="text-zinc-300">{sequel.parentMediaTitle}</strong> •
+                          <span className="text-text-muted">
+                            Fortsetzung zu: <strong className="text-text-primary">{sequel.parentMediaTitle}</strong> •
                           </span>
                         )}
                         <span>Gelöscht am {formatDeletionDate(entry.deletedAt)}</span>
@@ -442,7 +442,7 @@ export const TrashModal: React.FC<TrashModalProps> = ({
                   </div>
 
                   {/* Right: Actions */}
-                  <div className="flex items-center gap-2 justify-end shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-[#282D37]">
+                  <div className="flex items-center gap-2 justify-end shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-border">
                     <button
                       onClick={() => {
                         if (isSequel && sequel) {
@@ -460,7 +460,7 @@ export const TrashModal: React.FC<TrashModalProps> = ({
 
                     <button
                       onClick={() => handlePermanentDeleteSingle(entry.id, title)}
-                      className="p-1.5 rounded-xl text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
+                      className="p-1.5 rounded-xl text-text-muted hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
                       title="Endgültig löschen"
                       aria-label="Endgültig löschen"
                     >
@@ -474,11 +474,11 @@ export const TrashModal: React.FC<TrashModalProps> = ({
         </div>
 
         {/* Footer info note */}
-        <div className="px-5 py-3 border-t border-[#282D37] bg-[#14161D] flex items-center justify-between text-xs text-zinc-500 shrink-0">
+        <div className="px-5 py-3 border-t border-border bg-background flex items-center justify-between text-xs text-text-muted shrink-0">
           <span>Einträge bleiben im Papierkorb erhalten, bis du sie leerst oder endgültig löschst.</span>
           <button
             onClick={onClose}
-            className="px-4 py-1.5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-semibold text-xs transition-colors"
+            className="px-4 py-1.5 rounded-full bg-surfaceHover hover:bg-border text-text-primary font-semibold text-xs transition-colors"
           >
             Fertig
           </button>

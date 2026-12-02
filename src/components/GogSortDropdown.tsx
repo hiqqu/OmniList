@@ -91,7 +91,7 @@ export const GogSortDropdown: React.FC<GogSortDropdownProps> = ({
   return (
     <div className={cn('relative inline-block text-left', className)} ref={containerRef}>
       {/* Trigger Button */}
-      <div className="flex items-center bg-[#181B22] border border-[#282D37] hover:border-zinc-600 rounded-full text-xs text-zinc-300 transition-all shadow-sm">
+      <div className="flex items-center bg-surface border border-border hover:border-border rounded-full text-xs text-text-primary transition-all shadow-sm">
         <button
           type="button"
           onClick={() => {
@@ -100,12 +100,12 @@ export const GogSortDropdown: React.FC<GogSortDropdownProps> = ({
           }}
           aria-expanded={isOpen}
           aria-haspopup="menu"
-          className="flex items-center gap-1.5 px-3 py-1.5 hover:text-white transition-colors"
+          className="flex items-center gap-1.5 px-3 py-1.5 hover:text-text-primary transition-colors"
           title="Sortier- und Gruppierungsmenü öffnen"
         >
-          <ArrowUpDown className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
-          <span className="text-zinc-500 hidden sm:inline">Sortierung:</span>
-          <span className="font-semibold text-[#F1F3F7] truncate max-w-[110px] sm:max-w-none">{currentSortLabel}</span>
+          <ArrowUpDown className="w-3.5 h-3.5 text-text-muted shrink-0" />
+          <span className="text-text-muted hidden sm:inline">Sortierung:</span>
+          <span className="font-semibold text-text-primary truncate max-w-[110px] sm:max-w-none">{currentSortLabel}</span>
           {groupBy !== 'none' && (
             <span className="hidden lg:inline text-[10px] px-1.5 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">
               {currentGroupLabel}
@@ -113,19 +113,19 @@ export const GogSortDropdown: React.FC<GogSortDropdownProps> = ({
           )}
         </button>
 
-        <div className="w-[1px] h-4 bg-[#282D37]" />
+        <div className="w-[1px] h-4 bg-border" />
 
         <button
           type="button"
           onClick={onDirectionToggle}
-          className="px-2 py-1.5 hover:text-white text-zinc-400 transition-colors"
+          className="px-2 py-1.5 hover:text-text-primary text-text-muted transition-colors"
           title={sortDirection === 'asc' ? 'Aufsteigend' : 'Absteigend'}
           aria-label={`Sortierrichtung: ${sortDirection === 'asc' ? 'Aufsteigend' : 'Absteigend'}`}
         >
           {sortDirection === 'asc' ? (
-            <ArrowUp className="w-3.5 h-3.5 text-zinc-200" />
+            <ArrowUp className="w-3.5 h-3.5 text-text-primary" />
           ) : (
-            <ArrowDown className="w-3.5 h-3.5 text-zinc-200" />
+            <ArrowDown className="w-3.5 h-3.5 text-text-primary" />
           )}
         </button>
       </div>
@@ -138,13 +138,13 @@ export const GogSortDropdown: React.FC<GogSortDropdownProps> = ({
         >
           {/* Submenu pane */}
           {activeSubmenu === 'sort' && (
-            <div className="w-full sm:w-52 bg-[#1E2024] border border-[#2E323D] rounded-xl shadow-2xl py-1.5 overflow-hidden animate-fadeIn">
-              <div className="px-3 py-1 text-[10px] font-bold text-zinc-400 uppercase tracking-wider border-b border-[#2E323D]/60 mb-1 flex items-center justify-between">
+            <div className="w-full sm:w-52 bg-surface border border-border rounded-xl shadow-2xl py-1.5 overflow-hidden animate-fadeIn">
+              <div className="px-3 py-1 text-[10px] font-bold text-text-muted uppercase tracking-wider border-b border-border/60 mb-1 flex items-center justify-between">
                 <span>Sortieren nach</span>
                 <button
                   type="button"
                   onClick={onDirectionToggle}
-                  className="text-[10px] text-zinc-300 hover:text-white flex items-center gap-1 normal-case font-medium"
+                  className="text-[10px] text-text-primary hover:text-text-primary flex items-center gap-1 normal-case font-medium"
                 >
                   {sortDirection === 'asc' ? 'Aufsteigend' : 'Absteigend'}
                   {sortDirection === 'asc' ? <ArrowUp className="w-2.5 h-2.5" /> : <ArrowDown className="w-2.5 h-2.5" />}
@@ -166,12 +166,12 @@ export const GogSortDropdown: React.FC<GogSortDropdownProps> = ({
                       className={cn(
                         'w-full flex items-center justify-between px-3.5 py-1.5 text-xs text-left transition-colors',
                         isSelected
-                          ? 'bg-[#2A2E38] text-white font-semibold'
-                          : 'text-zinc-300 hover:bg-[#252830] hover:text-white'
+                          ? 'bg-primary text-primary-foreground font-semibold'
+                          : 'text-text-primary hover:bg-surfaceHover hover:text-text-primary'
                       )}
                     >
                       <span>{opt.label}</span>
-                      {isSelected && <Check className="w-3.5 h-3.5 text-zinc-200 shrink-0" />}
+                      {isSelected && <Check className="w-3.5 h-3.5 text-text-primary shrink-0" />}
                     </button>
                   );
                 })}
@@ -180,8 +180,8 @@ export const GogSortDropdown: React.FC<GogSortDropdownProps> = ({
           )}
 
           {activeSubmenu === 'group' && (
-            <div className="w-full sm:w-48 bg-[#1E2024] border border-[#2E323D] rounded-xl shadow-2xl py-1.5 overflow-hidden animate-fadeIn">
-              <div className="px-3 py-1 text-[10px] font-bold text-zinc-400 uppercase tracking-wider border-b border-[#2E323D]/60 mb-1 flex items-center gap-1.5">
+            <div className="w-full sm:w-48 bg-surface border border-border rounded-xl shadow-2xl py-1.5 overflow-hidden animate-fadeIn">
+              <div className="px-3 py-1 text-[10px] font-bold text-text-muted uppercase tracking-wider border-b border-border/60 mb-1 flex items-center gap-1.5">
                 <Layers className="w-3 h-3 text-purple-400" />
                 <span>Gruppieren nach</span>
               </div>
@@ -201,12 +201,12 @@ export const GogSortDropdown: React.FC<GogSortDropdownProps> = ({
                       className={cn(
                         'w-full flex items-center justify-between px-3.5 py-1.5 text-xs text-left transition-colors',
                         isSelected
-                          ? 'bg-[#2A2E38] text-white font-semibold'
-                          : 'text-zinc-300 hover:bg-[#252830] hover:text-white'
+                          ? 'bg-primary text-primary-foreground font-semibold'
+                          : 'text-text-primary hover:bg-surfaceHover hover:text-text-primary'
                       )}
                     >
                       <span>{opt.label}</span>
-                      {isSelected && <Check className="w-3.5 h-3.5 text-zinc-200 shrink-0" />}
+                      {isSelected && <Check className="w-3.5 h-3.5 text-text-primary shrink-0" />}
                     </button>
                   );
                 })}
@@ -215,7 +215,7 @@ export const GogSortDropdown: React.FC<GogSortDropdownProps> = ({
           )}
 
           {/* Main Switcher Card */}
-          <div className="w-full sm:w-48 bg-[#1E2024] border border-[#2E323D] rounded-xl shadow-2xl py-2 space-y-1">
+          <div className="w-full sm:w-48 bg-surface border border-border rounded-xl shadow-2xl py-2 space-y-1">
             <button
               type="button"
               onMouseEnter={() => setActiveSubmenu('sort')}
@@ -223,15 +223,15 @@ export const GogSortDropdown: React.FC<GogSortDropdownProps> = ({
               onClick={() => setActiveSubmenu('sort')}
               className={cn(
                 'w-full flex items-center justify-between px-3 py-1.5 text-xs transition-colors group text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-400/70',
-                activeSubmenu === 'sort' ? 'bg-[#2A2E38] text-white' : 'text-zinc-300 hover:bg-[#252830] hover:text-white'
+                activeSubmenu === 'sort' ? 'bg-primary text-primary-foreground' : 'text-text-primary hover:bg-surfaceHover hover:text-text-primary'
               )}
             >
               <span className="font-medium">Sortieren</span>
               <div className="flex items-center gap-1.5">
-                <span className="px-1.5 py-0.5 rounded bg-[#121316] text-[11px] text-zinc-300 border border-[#2E323D] truncate max-w-[85px]">
+                <span className="px-1.5 py-0.5 rounded bg-background text-[11px] text-text-primary border border-border truncate max-w-[85px]">
                   {currentSortLabel}
                 </span>
-                <ChevronRight className="w-3.5 h-3.5 text-zinc-400 group-hover:text-white hidden sm:block" />
+                <ChevronRight className="w-3.5 h-3.5 text-text-muted group-hover:text-text-primary hidden sm:block" />
               </div>
             </button>
 
@@ -242,15 +242,15 @@ export const GogSortDropdown: React.FC<GogSortDropdownProps> = ({
               onClick={() => setActiveSubmenu('group')}
               className={cn(
                 'w-full flex items-center justify-between px-3 py-1.5 text-xs transition-colors group text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-400/70',
-                activeSubmenu === 'group' ? 'bg-[#2A2E38] text-white' : 'text-zinc-300 hover:bg-[#252830] hover:text-white'
+                activeSubmenu === 'group' ? 'bg-primary text-primary-foreground' : 'text-text-primary hover:bg-surfaceHover hover:text-text-primary'
               )}
             >
               <span className="font-medium">Gruppieren</span>
               <div className="flex items-center gap-1.5">
-                <span className="px-1.5 py-0.5 rounded bg-[#121316] text-[11px] text-zinc-300 border border-[#2E323D] truncate max-w-[85px]">
+                <span className="px-1.5 py-0.5 rounded bg-background text-[11px] text-text-primary border border-border truncate max-w-[85px]">
                   {currentGroupLabel}
                 </span>
-                <ChevronRight className="w-3.5 h-3.5 text-zinc-400 group-hover:text-white hidden sm:block" />
+                <ChevronRight className="w-3.5 h-3.5 text-text-muted group-hover:text-text-primary hidden sm:block" />
               </div>
             </button>
           </div>

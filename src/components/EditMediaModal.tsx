@@ -296,21 +296,21 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label="Eintrag anpassen"
-        className="relative w-full max-w-lg bg-[#181B22] border border-[#282D37] rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92dvh]"
+        className="relative w-full max-w-lg bg-surface border border-border rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92dvh]"
       >
         {/* Header */}
-        <div className="p-3.5 sm:p-4 border-b border-[#282D37] flex items-center justify-between bg-[#0F1117]/60 shrink-0">
+        <div className="p-3.5 sm:p-4 border-b border-border flex items-center justify-between bg-background/70 shrink-0">
           <div className="flex items-center gap-2">
             <span
               className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${typeBadge.bgClass} ${typeBadge.colorClass}`}
             >
               {typeBadge.label}
             </span>
-            <h3 className="font-bold text-[#F1F3F7] text-sm sm:text-base">Eintrag anpassen</h3>
+            <h3 className="font-bold text-text-primary text-sm sm:text-base">Eintrag anpassen</h3>
           </div>
           <button
             onClick={onClose}
-            className="w-7 h-7 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-[#F1F3F7] flex items-center justify-center transition-colors shrink-0"
+            className="w-7 h-7 rounded-full bg-surfaceHover hover:bg-border text-text-muted hover:text-text-primary flex items-center justify-center transition-colors shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -321,17 +321,17 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
           {/* Title & Creator */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold text-zinc-400 mb-1">Titel</label>
+              <label className="block text-xs font-bold text-text-muted mb-1">Titel</label>
               <input
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="w-full bg-[#0F1117] border border-[#282D37] focus:border-zinc-500 rounded-xl px-3 py-2 text-sm text-[#F1F3F7] focus:outline-none"
+                className="w-full bg-background border border-border focus:border-zinc-500 rounded-xl px-3 py-2 text-sm text-text-primary focus:outline-none"
                 required
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-zinc-400 mb-1">
+              <label className="block text-xs font-bold text-text-muted mb-1">
                 {item.type === 'book'
                   ? 'Autor / Schriftsteller'
                   : item.type === 'movie' || item.type === 'show'
@@ -345,7 +345,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                 value={creator}
                 onChange={(e) => setCreator(e.target.value)}
                 placeholder={item.type === 'book' ? 'z. B. Albert Camus' : 'z. B. Regisseur oder Studio'}
-                className="w-full bg-[#0F1117] border border-[#282D37] focus:border-zinc-500 rounded-xl px-3 py-2 text-sm text-[#F1F3F7] placeholder-zinc-600 focus:outline-none"
+                className="w-full bg-background border border-border focus:border-zinc-500 rounded-xl px-3 py-2 text-sm text-text-primary placeholder-zinc-600 focus:outline-none"
               />
             </div>
           </div>
@@ -353,13 +353,13 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
           {/* Publisher / Verlag Field (Prominently editable for Books & Games) */}
           {(item.type === 'book' || item.type === 'game') && (
             <div>
-              <label className="block text-xs font-bold text-zinc-400 mb-1 flex items-center justify-between">
+              <label className="block text-xs font-bold text-text-muted mb-1 flex items-center justify-between">
                 <span className="flex items-center gap-1.5">
                   <Building2 className="w-3.5 h-3.5 text-orange-400" />
                   <span>{item.type === 'book' ? 'Verlag / Herausgeber' : 'Publisher'}</span>
                 </span>
                 {item.type === 'book' && (
-                  <span className="text-[10px] text-zinc-500 font-normal">
+                  <span className="text-[10px] text-text-muted font-normal">
                     Manuell anpassbar (z. B. Suhrkamp, dtv, Heyne, Carlsen...)
                   </span>
                 )}
@@ -369,7 +369,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                 value={publisher}
                 onChange={(e) => setPublisher(e.target.value)}
                 placeholder={item.type === 'book' ? 'Verlag manuell eingeben oder korrigieren...' : 'Publisher angeben...'}
-                className="w-full bg-[#0F1117] border border-[#282D37] focus:border-orange-500 rounded-xl px-3 py-2 text-sm text-[#F1F3F7] placeholder-zinc-600 focus:outline-none transition-colors"
+                className="w-full bg-background border border-border focus:border-orange-500 rounded-xl px-3 py-2 text-sm text-text-primary placeholder-zinc-600 focus:outline-none transition-colors"
               />
             </div>
           )}
@@ -377,7 +377,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
           {/* Status & Rating */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold text-zinc-400 mb-1">Status</label>
+              <label className="block text-xs font-bold text-text-muted mb-1">Status</label>
               <select
                 value={isGame && gameIsLiveService ? (status === 'planned' ? 'planned' : status === 'not_interested' ? 'not_interested' : 'in_progress') : status}
                 onChange={(e) => {
@@ -387,7 +387,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                     setCurrentProgress(totalProgress);
                   }
                 }}
-                className="w-full bg-[#0F1117] border border-[#282D37] focus:border-zinc-500 rounded-xl px-3 py-2 text-sm text-[#F1F3F7] focus:outline-none cursor-pointer"
+                className="w-full bg-background border border-border focus:border-zinc-500 rounded-xl px-3 py-2 text-sm text-text-primary focus:outline-none cursor-pointer"
               >
                 {isGame && gameIsLiveService ? (
                   <>
@@ -410,14 +410,14 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
 
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="block text-xs font-bold text-zinc-400">
+                <label className="block text-xs font-bold text-text-muted">
                   Eigene Bewertung (0.0 - 5.0)
                 </label>
                 {rating !== '' && (
                   <button
                     type="button"
                     onClick={() => setRating('')}
-                    className="text-[11px] text-zinc-500 hover:text-rose-400 transition-colors"
+                    className="text-[11px] text-text-muted hover:text-rose-400 transition-colors"
                   >
                     Bewertung entfernen
                   </button>
@@ -440,7 +440,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                       setRating(isNaN(num) ? '' : Math.min(5, Math.max(0, num)));
                     }
                   }}
-                  className="w-full bg-[#0F1117] border border-[#282D37] focus:border-zinc-500 rounded-xl pl-8 pr-3 py-2 text-sm text-[#F1F3F7] placeholder-zinc-600 focus:outline-none"
+                  className="w-full bg-background border border-border focus:border-zinc-500 rounded-xl pl-8 pr-3 py-2 text-sm text-text-primary placeholder-zinc-600 focus:outline-none"
                 />
                 <Star
                   className={cn(
@@ -453,14 +453,14 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
 
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="block text-xs font-bold text-zinc-400">
+                <label className="block text-xs font-bold text-text-muted">
                   Metacritic Score (0 – 100)
                 </label>
                 {metacritic !== '' && (
                   <button
                     type="button"
                     onClick={() => setMetacritic('')}
-                    className="text-[11px] text-zinc-500 hover:text-rose-400 transition-colors"
+                    className="text-[11px] text-text-muted hover:text-rose-400 transition-colors"
                   >
                     Entfernen
                   </button>
@@ -482,7 +482,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                       setMetacritic(isNaN(num) ? '' : Math.min(100, Math.max(0, num)));
                     }
                   }}
-                  className="w-full bg-[#0F1117] border border-[#282D37] focus:border-zinc-500 rounded-xl pl-8 pr-3 py-2 text-sm text-[#F1F3F7] placeholder-zinc-600 focus:outline-none"
+                  className="w-full bg-background border border-border focus:border-zinc-500 rounded-xl pl-8 pr-3 py-2 text-sm text-text-primary placeholder-zinc-600 focus:outline-none"
                 />
                 <span className="w-4 h-4 rounded bg-emerald-500/20 text-emerald-400 font-mono text-[9px] font-black absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none flex items-center justify-center">
                   M
@@ -492,12 +492,12 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
           </div>
 
           {/* Im Besitz Toggle (kombinierbar mit jedem Status) */}
-          <div className="flex items-center justify-between p-3.5 rounded-2xl bg-[#0F1117] border border-[#282D37] hover:border-zinc-600 transition-colors">
-            <label htmlFor="isOwned" className="text-xs font-bold text-zinc-300 cursor-pointer flex items-center gap-2.5 select-none flex-1">
-              <PackageCheck className={cn("w-4 h-4", isOwned ? "text-emerald-400" : "text-zinc-500")} />
+          <div className="flex items-center justify-between p-3.5 rounded-2xl bg-background border border-border hover:border-zinc-600 transition-colors">
+            <label htmlFor="isOwned" className="text-xs font-bold text-text-primary cursor-pointer flex items-center gap-2.5 select-none flex-1">
+              <PackageCheck className={cn("w-4 h-4", isOwned ? "text-emerald-400" : "text-text-muted")} />
               <div>
                 <span>Bereits gekauft / Im Besitz</span>
-                <span className="block text-[11px] font-normal text-zinc-400 mt-0.5">
+                <span className="block text-[11px] font-normal text-text-muted mt-0.5">
                   Kombinierbar mit jedem Status (z. B. Geplant + Im Besitz)
                 </span>
               </div>
@@ -507,13 +507,13 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
               id="isOwned"
               checked={isOwned}
               onChange={(e) => setIsOwned(e.target.checked)}
-              className="w-4 h-4 rounded border-zinc-700 bg-zinc-900 text-emerald-500 focus:ring-emerald-500 cursor-pointer accent-emerald-500 ml-3"
+              className="w-4 h-4 rounded border-border bg-background text-emerald-500 focus:ring-emerald-500 cursor-pointer accent-emerald-500 ml-3"
             />
           </div>
 
           {/* Progress / Game Tracker / Movie Runtime */}
           {item.type === 'game' ? (
-            <div className="p-4 rounded-2xl bg-[#0F1117] border border-purple-500/20 space-y-4">
+            <div className="p-4 rounded-2xl bg-background border border-purple-500/20 space-y-4">
               <label className="text-xs font-bold text-purple-400 flex items-center gap-1.5">
                 <Gamepad2 className="w-3.5 h-3.5" />
                 <span>Videospiel Tracker (Offene Spielzeit &amp; Erfolge)</span>
@@ -521,26 +521,26 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
 
               {/* Spielzeit (Stunden) */}
               <div>
-                <span className="text-[10px] text-zinc-400 block mb-1">Geloggte Spielzeit (in Stunden)</span>
+                <span className="text-[10px] text-text-muted block mb-1">Geloggte Spielzeit (in Stunden)</span>
                 <input
                   type="number"
                   min="0"
                   value={currentProgress}
                   onChange={(e) => setCurrentProgress(Math.max(0, parseInt(e.target.value) || 0))}
                   placeholder="z. B. 45"
-                  className="w-full bg-[#181B22] border border-[#282D37] focus:border-purple-500 rounded-xl px-3 py-2 text-sm text-[#F1F3F7] focus:outline-none"
+                  className="w-full bg-surface border border-border focus:border-purple-500 rounded-xl px-3 py-2 text-sm text-text-primary focus:outline-none"
                 />
               </div>
 
               {/* Live-Service Checkbox */}
-              <label className="flex items-center gap-2.5 p-2.5 rounded-xl bg-[#181B22] border border-[#282D37] cursor-pointer hover:border-cyan-500/40 transition-colors">
+              <label className="flex items-center gap-2.5 p-2.5 rounded-xl bg-surface border border-border cursor-pointer hover:border-cyan-500/40 transition-colors">
                 <input
                   type="checkbox"
                   checked={gameIsLiveService}
                   onChange={(e) => setGameIsLiveService(e.target.checked)}
-                  className="w-4 h-4 rounded border-zinc-700 bg-zinc-900 text-cyan-500 focus:ring-cyan-500 cursor-pointer accent-cyan-500"
+                  className="w-4 h-4 rounded border-border bg-background text-cyan-500 focus:ring-cyan-500 cursor-pointer accent-cyan-500"
                 />
-                <div className="flex items-center gap-1.5 text-xs font-bold text-zinc-300">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-text-primary">
                   <Infinity className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
                   <span>Live-Service / Endlos-Spiel (Multiplayer / keine Kampagne)</span>
                 </div>
@@ -549,59 +549,59 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
               {/* Checkboxes: Story, 100% & Alle Achievements */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 {!gameIsLiveService && (
-                  <label className="flex items-center gap-2 p-2.5 rounded-xl bg-[#181B22] border border-[#282D37] cursor-pointer hover:border-purple-500/40 transition-colors">
+                  <label className="flex items-center gap-2 p-2.5 rounded-xl bg-surface border border-border cursor-pointer hover:border-purple-500/40 transition-colors">
                     <input
                       type="checkbox"
                       checked={gameStoryCompleted}
                       onChange={(e) => setGameStoryCompleted(e.target.checked)}
-                      className="w-4 h-4 rounded border-zinc-700 bg-zinc-900 text-purple-500 focus:ring-purple-500 cursor-pointer accent-purple-500"
+                      className="w-4 h-4 rounded border-border bg-background text-purple-500 focus:ring-purple-500 cursor-pointer accent-purple-500"
                     />
-                    <span className="text-xs font-bold text-zinc-300">Story beendet</span>
+                    <span className="text-xs font-bold text-text-primary">Story beendet</span>
                   </label>
                 )}
 
-                <label className="flex items-center gap-2 p-2.5 rounded-xl bg-[#181B22] border border-[#282D37] cursor-pointer hover:border-amber-500/40 transition-colors">
+                <label className="flex items-center gap-2 p-2.5 rounded-xl bg-surface border border-border cursor-pointer hover:border-amber-500/40 transition-colors">
                   <input
                     type="checkbox"
                     checked={gameCompletionist100}
                     onChange={(e) => setGameCompletionist100(e.target.checked)}
-                    className="w-4 h-4 rounded border-zinc-700 bg-zinc-900 text-amber-500 focus:ring-amber-500 cursor-pointer accent-amber-500"
+                    className="w-4 h-4 rounded border-border bg-background text-amber-500 focus:ring-amber-500 cursor-pointer accent-amber-500"
                   />
-                  <span className="text-xs font-bold text-zinc-300">100% Meister</span>
+                  <span className="text-xs font-bold text-text-primary">100% Meister</span>
                 </label>
 
-                <label className="flex items-center gap-2 p-2.5 rounded-xl bg-[#181B22] border border-[#282D37] cursor-pointer hover:border-amber-500/40 transition-colors">
+                <label className="flex items-center gap-2 p-2.5 rounded-xl bg-surface border border-border cursor-pointer hover:border-amber-500/40 transition-colors">
                   <input
                     type="checkbox"
                     checked={gameAllAchievementsCompleted}
                     onChange={(e) => setGameAllAchievementsCompleted(e.target.checked)}
-                    className="w-4 h-4 rounded border-zinc-700 bg-zinc-900 text-amber-500 focus:ring-amber-500 cursor-pointer accent-amber-500"
+                    className="w-4 h-4 rounded border-border bg-background text-amber-500 focus:ring-amber-500 cursor-pointer accent-amber-500"
                   />
-                  <span className="text-xs font-bold text-zinc-300">Alle Erfolge</span>
+                  <span className="text-xs font-bold text-text-primary">Alle Erfolge</span>
                 </label>
               </div>
             </div>
           ) : item.type === 'movie' ? (
             /* Movie Progress: Runtime in Minutes */
-            <div className="p-4 rounded-2xl bg-[#0F1117] border border-rose-500/20 space-y-3">
+            <div className="p-4 rounded-2xl bg-background border border-rose-500/20 space-y-3">
               <label className="text-xs font-bold text-rose-400 flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5" />
                 <span>Spielfilm Laufzeit (in Minuten)</span>
               </label>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <span className="text-[10px] text-zinc-400 block mb-0.5">Laufzeit gesamt (Minuten)</span>
+                  <span className="text-[10px] text-text-muted block mb-0.5">Laufzeit gesamt (Minuten)</span>
                   <input
                     type="number"
                     min="1"
                     value={totalProgress || ''}
                     onChange={(e) => setTotalProgress(parseInt(e.target.value) || 0)}
                     placeholder="z. B. 155"
-                    className="w-full bg-[#181B22] border border-[#282D37] focus:border-rose-500 rounded-xl px-3 py-2 text-sm text-[#F1F3F7] focus:outline-none"
+                    className="w-full bg-surface border border-border focus:border-rose-500 rounded-xl px-3 py-2 text-sm text-text-primary focus:outline-none"
                   />
                 </div>
                 <div>
-                  <span className="text-[10px] text-zinc-400 block mb-0.5">Gesehen (Minuten)</span>
+                  <span className="text-[10px] text-text-muted block mb-0.5">Gesehen (Minuten)</span>
                   <input
                     type="number"
                     min="0"
@@ -609,7 +609,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                     value={currentProgress}
                     onChange={(e) => setCurrentProgress(Math.max(0, parseInt(e.target.value) || 0))}
                     placeholder="z. B. 155"
-                    className="w-full bg-[#181B22] border border-[#282D37] focus:border-rose-500 rounded-xl px-3 py-2 text-sm text-[#F1F3F7] focus:outline-none"
+                    className="w-full bg-surface border border-border focus:border-rose-500 rounded-xl px-3 py-2 text-sm text-text-primary focus:outline-none"
                   />
                 </div>
               </div>
@@ -617,14 +617,14 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
           ) : item.type === 'show' ? (
             /* Series Progress: Seasons & Episodes */
             <div className="space-y-3">
-              <div className="p-3.5 rounded-2xl bg-[#0F1117] border border-amber-500/20 space-y-2">
+              <div className="p-3.5 rounded-2xl bg-background border border-amber-500/20 space-y-2">
                 <label className="text-xs font-bold text-amber-400 flex items-center gap-1.5">
                   <Film className="w-3.5 h-3.5" />
                   <span>Serien-Staffeln</span>
                 </label>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <span className="text-[10px] text-zinc-400 block mb-0.5">Aktuelle Staffel</span>
+                    <span className="text-[10px] text-text-muted block mb-0.5">Aktuelle Staffel</span>
                     <input
                       type="number"
                       min="1"
@@ -635,11 +635,11 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                         setCurrentSeason(Math.max(1, val));
                       }}
                       placeholder="z. B. 1"
-                      className="w-full bg-[#181B22] border border-[#282D37] focus:border-amber-500 rounded-xl px-3 py-2 text-sm text-[#F1F3F7] focus:outline-none"
+                      className="w-full bg-surface border border-border focus:border-amber-500 rounded-xl px-3 py-2 text-sm text-text-primary focus:outline-none"
                     />
                   </div>
                   <div>
-                    <span className="text-[10px] text-zinc-400 block mb-0.5">Staffeln gesamt</span>
+                    <span className="text-[10px] text-text-muted block mb-0.5">Staffeln gesamt</span>
                     <input
                       type="number"
                       min="1"
@@ -649,17 +649,17 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                         setTotalSeasons(Math.max(1, val));
                       }}
                       placeholder="z. B. 5"
-                      className="w-full bg-[#181B22] border border-[#282D37] focus:border-amber-500 rounded-xl px-3 py-2 text-sm text-[#F1F3F7] focus:outline-none"
+                      className="w-full bg-surface border border-border focus:border-amber-500 rounded-xl px-3 py-2 text-sm text-text-primary focus:outline-none"
                     />
                   </div>
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-zinc-400 mb-1">Episoden-Fortschritt</label>
+                <label className="block text-xs font-bold text-text-muted mb-1">Episoden-Fortschritt</label>
                 <div className="grid grid-cols-3 gap-2">
                   <div>
-                    <span className="text-[10px] text-zinc-400 block mb-0.5">Gesehene Episoden</span>
+                    <span className="text-[10px] text-text-muted block mb-0.5">Gesehene Episoden</span>
                     <input
                       type="number"
                       min="0"
@@ -673,27 +673,27 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                           setCurrentProgress(Math.max(0, val));
                         }
                       }}
-                      className="w-full bg-[#0F1117] border border-[#282D37] focus:border-zinc-500 rounded-xl px-3 py-2 text-sm text-[#F1F3F7] focus:outline-none"
+                      className="w-full bg-background border border-border focus:border-zinc-500 rounded-xl px-3 py-2 text-sm text-text-primary focus:outline-none"
                     />
                   </div>
 
                   <div>
-                    <span className="text-[10px] text-zinc-400 block mb-0.5">Episoden gesamt</span>
+                    <span className="text-[10px] text-text-muted block mb-0.5">Episoden gesamt</span>
                     <input
                       type="number"
                       min="0"
                       value={totalProgress}
                       onChange={(e) => setTotalProgress(parseInt(e.target.value) || 0)}
-                      className="w-full bg-[#0F1117] border border-[#282D37] focus:border-zinc-500 rounded-xl px-3 py-2 text-sm text-[#F1F3F7] focus:outline-none"
+                      className="w-full bg-background border border-border focus:border-zinc-500 rounded-xl px-3 py-2 text-sm text-text-primary focus:outline-none"
                     />
                   </div>
 
                   <div>
-                    <span className="text-[10px] text-zinc-400 block mb-0.5">Einheit</span>
+                    <span className="text-[10px] text-text-muted block mb-0.5">Einheit</span>
                     <select
                       value={unit}
                       onChange={(e) => setUnit(e.target.value as ProgressUnit)}
-                      className="w-full bg-[#0F1117] border border-[#282D37] focus:border-zinc-500 rounded-xl px-2 py-2 text-xs text-[#F1F3F7] focus:outline-none cursor-pointer"
+                      className="w-full bg-background border border-border focus:border-zinc-500 rounded-xl px-2 py-2 text-xs text-text-primary focus:outline-none cursor-pointer"
                     >
                       <option value="episodes">Episoden</option>
                       <option value="seasons">Staffeln</option>
@@ -705,10 +705,10 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
           ) : (
             /* Standard Show / Anime / Book Progress */
             <div>
-              <label className="block text-xs font-bold text-zinc-400 mb-1">Fortschritt</label>
+              <label className="block text-xs font-bold text-text-muted mb-1">Fortschritt</label>
               <div className="grid grid-cols-3 gap-2">
                 <div>
-                  <span className="text-[10px] text-zinc-400 block mb-0.5">Aktuell</span>
+                  <span className="text-[10px] text-text-muted block mb-0.5">Aktuell</span>
                   <input
                     type="number"
                     min="0"
@@ -722,27 +722,27 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                         setCurrentProgress(Math.max(0, val));
                       }
                     }}
-                    className="w-full bg-[#0F1117] border border-[#282D37] focus:border-zinc-500 rounded-xl px-3 py-2 text-sm text-[#F1F3F7] focus:outline-none"
+                    className="w-full bg-background border border-border focus:border-zinc-500 rounded-xl px-3 py-2 text-sm text-text-primary focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <span className="text-[10px] text-zinc-400 block mb-0.5">Gesamt</span>
+                  <span className="text-[10px] text-text-muted block mb-0.5">Gesamt</span>
                   <input
                     type="number"
                     min="0"
                     value={totalProgress}
                     onChange={(e) => setTotalProgress(parseInt(e.target.value) || 0)}
-                    className="w-full bg-[#0F1117] border border-[#282D37] focus:border-zinc-500 rounded-xl px-3 py-2 text-sm text-[#F1F3F7] focus:outline-none"
+                    className="w-full bg-background border border-border focus:border-zinc-500 rounded-xl px-3 py-2 text-sm text-text-primary focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <span className="text-[10px] text-zinc-400 block mb-0.5">Einheit</span>
+                  <span className="text-[10px] text-text-muted block mb-0.5">Einheit</span>
                   <select
                     value={unit}
                     onChange={(e) => setUnit(e.target.value as ProgressUnit)}
-                    className="w-full bg-[#0F1117] border border-[#282D37] focus:border-zinc-500 rounded-xl px-2 py-2 text-xs text-[#F1F3F7] focus:outline-none cursor-pointer"
+                    className="w-full bg-background border border-border focus:border-zinc-500 rounded-xl px-2 py-2 text-xs text-text-primary focus:outline-none cursor-pointer"
                   >
                     <option value="episodes">Episoden</option>
                     <option value="pages">Seiten</option>
@@ -758,18 +758,18 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
 
           {/* Cover & ISBN Edition Matcher */}
           {item.type === 'book' ? (
-            <div className="p-3.5 rounded-2xl bg-[#0F1117] border border-orange-500/20 space-y-3">
+            <div className="p-3.5 rounded-2xl bg-background border border-orange-500/20 space-y-3">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-bold text-orange-400 flex items-center gap-1.5">
                   <BookOpen className="w-3.5 h-3.5" />
                   <span>Buch-Ausgabe, Verlag &amp; Cover abgleichen</span>
                 </label>
-                <span className="text-[10px] text-zinc-500 font-medium">DNB / Open Library</span>
+                <span className="text-[10px] text-text-muted font-medium">DNB / Open Library</span>
               </div>
 
               {/* Publisher Input */}
               <div>
-                <label className="text-[10px] text-zinc-400 block mb-1 font-semibold flex items-center gap-1">
+                <label className="text-[10px] text-text-muted block mb-1 font-semibold flex items-center gap-1">
                   <Building2 className="w-3 h-3 text-orange-400" />
                   <span>Verlag / Herausgeber</span>
                 </label>
@@ -778,7 +778,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                   value={publisher}
                   onChange={(e) => setPublisher(e.target.value)}
                   placeholder="z. B. Carlsen Verlag, Heyne, dtv, Klett-Cotta..."
-                  className="w-full bg-[#181B22] border border-[#282D37] focus:border-orange-500 rounded-xl px-3 py-2 text-xs text-[#F1F3F7] placeholder-zinc-500 focus:outline-none"
+                  className="w-full bg-surface border border-border focus:border-orange-500 rounded-xl px-3 py-2 text-xs text-text-primary placeholder:text-text-muted focus:outline-none"
                 />
               </div>
 
@@ -797,20 +797,20 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
 
               {/* Edition Picker Drawer */}
               {isEditionPickerOpen && (
-                <div className="space-y-2.5 p-3 rounded-xl bg-[#181B22] border border-[#282D37]">
+                <div className="space-y-2.5 p-3 rounded-xl bg-surface border border-border">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold text-zinc-300">Gefundene Ausgaben</span>
+                    <span className="text-[11px] font-bold text-text-primary">Gefundene Ausgaben</span>
                     <input
                       type="text"
                       placeholder="Verlag filtern (z. B. Carlsen)..."
                       value={editionPickerFilter}
                       onChange={(e) => setEditionPickerFilter(e.target.value)}
-                      className="bg-[#0F1117] border border-[#282D37] focus:border-orange-500 rounded-lg px-2 py-1 text-xs text-[#F1F3F7] placeholder-zinc-500 focus:outline-none w-44"
+                      className="bg-background border border-border focus:border-orange-500 rounded-lg px-2 py-1 text-xs text-text-primary placeholder:text-text-muted focus:outline-none w-44"
                     />
                   </div>
 
                   {isLoadingEditions ? (
-                    <div className="py-6 flex flex-col items-center justify-center gap-2 text-zinc-400">
+                    <div className="py-6 flex flex-col items-center justify-center gap-2 text-text-muted">
                       <Loader2 className="w-4 h-4 animate-spin text-orange-400" />
                       <span className="text-xs">Ausgaben werden geladen...</span>
                     </div>
@@ -829,7 +829,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
 
                       if (filtered.length === 0) {
                         return (
-                          <div className="py-3 text-center text-xs text-zinc-400">
+                          <div className="py-3 text-center text-xs text-text-muted">
                             {editionsList.length === 0
                               ? 'Keine Ausgaben gefunden.'
                               : `Keine Ausgabe für "${editionPickerFilter}" gefunden.`}
@@ -842,10 +842,10 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                           {filtered.map((ed) => (
                             <div
                               key={ed.id}
-                              className="flex items-center justify-between gap-2 p-2 rounded-lg bg-[#0F1117] border border-[#282D37] hover:border-zinc-700 transition-all text-xs"
+                              className="flex items-center justify-between gap-2 p-2 rounded-lg bg-background border border-border hover:border-border transition-all text-xs"
                             >
                               <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                                <div className="w-8 h-11 rounded overflow-hidden bg-zinc-900 border border-zinc-800 flex-shrink-0">
+                                <div className="w-8 h-11 rounded overflow-hidden bg-background border border-border flex-shrink-0">
                                   <img
                                     src={ed.coverUrl}
                                     alt={ed.title}
@@ -869,12 +869,12 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                                         DE
                                       </span>
                                     )}
-                                    <span className="text-[10px] text-zinc-400">{ed.pages} S.</span>
-                                    {ed.year && <span className="text-[10px] text-zinc-400">{ed.year}</span>}
+                                    <span className="text-[10px] text-text-muted">{ed.pages} S.</span>
+                                    {ed.year && <span className="text-[10px] text-text-muted">{ed.year}</span>}
                                   </div>
-                                  <p className="text-zinc-300 truncate text-[11px]">{ed.title}</p>
+                                  <p className="text-text-primary truncate text-[11px]">{ed.title}</p>
                                   {ed.formattedIsbn && (
-                                    <p className="text-[10px] font-mono text-zinc-500">ISBN: {ed.formattedIsbn}</p>
+                                    <p className="text-[10px] font-mono text-text-muted">ISBN: {ed.formattedIsbn}</p>
                                   )}
                                 </div>
                               </div>
@@ -894,7 +894,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                 </div>
               )}
 
-              <p className="text-[11px] text-zinc-400 leading-relaxed">
+              <p className="text-[11px] text-text-muted leading-relaxed">
                 Oder gib die ISBN deines physischen Buches direkt ein (Barcode auf der Rückseite):
               </p>
               <div className="flex items-center gap-2">
@@ -903,7 +903,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                   value={isbnInput}
                   onChange={(e) => setIsbnInput(e.target.value)}
                   placeholder="z. B. 978-3-442-17858-2"
-                  className="flex-1 bg-[#181B22] border border-[#282D37] focus:border-orange-500 rounded-xl px-3 py-2 text-xs text-[#F1F3F7] placeholder-zinc-500 focus:outline-none font-mono"
+                  className="flex-1 bg-surface border border-border focus:border-orange-500 rounded-xl px-3 py-2 text-xs text-text-primary placeholder:text-text-muted focus:outline-none font-mono"
                 />
                 <button
                   type="button"
@@ -930,7 +930,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
 
               {/* Cover Preview & URL */}
               <div className="flex items-center gap-3 pt-1">
-                <div className="w-10 h-14 rounded bg-zinc-900 border border-[#282D37] overflow-hidden flex-shrink-0">
+                <div className="w-10 h-14 rounded bg-background border border-border overflow-hidden flex-shrink-0">
                   <img
                     src={(coverUrl || item.coverUrl) && !(coverUrl || item.coverUrl).includes('images.unsplash.com') ? (coverUrl || item.coverUrl) : getMediaCoverFallback({ title, creator, publisher, type: item.type })}
                     alt={title}
@@ -947,20 +947,20 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                   />
                 </div>
                 <div className="flex-1">
-                  <span className="text-[10px] text-zinc-500 block mb-0.5">Cover-Bild URL:</span>
+                  <span className="text-[10px] text-text-muted block mb-0.5">Cover-Bild URL:</span>
                   <input
                     type="text"
                     value={coverUrl && !coverUrl.includes('images.unsplash.com') ? coverUrl : ''}
                     onChange={(e) => setCoverUrl(e.target.value)}
                     placeholder="https://..."
-                    className="w-full bg-[#181B22] border border-[#282D37] focus:border-zinc-500 rounded-lg px-2.5 py-1 text-[11px] text-zinc-300 focus:outline-none"
+                    className="w-full bg-surface border border-border focus:border-zinc-500 rounded-lg px-2.5 py-1 text-[11px] text-text-primary focus:outline-none"
                   />
                 </div>
               </div>
             </div>
           ) : (
-            <div className="p-3 rounded-xl bg-[#0F1117] border border-[#282D37] flex items-center gap-3">
-              <div className="w-10 h-14 rounded bg-zinc-900 border border-[#282D37] overflow-hidden flex-shrink-0">
+            <div className="p-3 rounded-xl bg-background border border-border flex items-center gap-3">
+              <div className="w-10 h-14 rounded bg-background border border-border overflow-hidden flex-shrink-0">
                 <img
                   src={(coverUrl || item.coverUrl) && !(coverUrl || item.coverUrl).includes('images.unsplash.com') ? (coverUrl || item.coverUrl) : getMediaCoverFallback({ title, creator, publisher, type: item?.type })}
                   alt={title}
@@ -977,8 +977,8 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                 />
               </div>
               <div className="flex-1">
-                <label className="text-[10px] font-bold text-zinc-400 block mb-0.5 flex items-center gap-1">
-                  <ImageIcon className="w-3 h-3 text-zinc-500" />
+                <label className="text-[10px] font-bold text-text-muted block mb-0.5 flex items-center gap-1">
+                  <ImageIcon className="w-3 h-3 text-text-muted" />
                   <span>Cover-Bild URL</span>
                 </label>
                 <input
@@ -986,7 +986,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                   value={coverUrl}
                   onChange={(e) => setCoverUrl(e.target.value)}
                   placeholder="https://..."
-                  className="w-full bg-[#181B22] border border-[#282D37] focus:border-zinc-500 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-none"
+                  className="w-full bg-surface border border-border focus:border-zinc-500 rounded-lg px-2.5 py-1.5 text-xs text-text-primary focus:outline-none"
                 />
               </div>
             </div>
@@ -994,7 +994,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
 
           {/* Summary */}
           <div>
-            <label className="block text-xs font-bold text-zinc-400 mb-1">
+            <label className="block text-xs font-bold text-text-muted mb-1">
               Handlung / Zusammenfassung
             </label>
             <textarea
@@ -1002,13 +1002,13 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
               value={summary}
               onChange={(e) => setSummary(e.target.value)}
               placeholder="Offizielle Inhaltsangabe..."
-              className="w-full bg-[#0F1117] border border-[#282D37] focus:border-zinc-500 rounded-xl p-3 text-xs text-[#F1F3F7] focus:outline-none resize-none"
+              className="w-full bg-background border border-border focus:border-zinc-500 rounded-xl p-3 text-xs text-text-primary focus:outline-none resize-none"
             />
           </div>
 
           {/* Personal Notes */}
           <div>
-            <label className="block text-xs font-bold text-zinc-400 mb-1">
+            <label className="block text-xs font-bold text-text-muted mb-1">
               Persönliche Notizen
             </label>
             <textarea
@@ -1016,55 +1016,55 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Eigene Gedanken, Zitate oder Notizen..."
-              className="w-full bg-[#0F1117] border border-[#282D37] focus:border-zinc-500 rounded-xl p-3 text-xs text-[#F1F3F7] focus:outline-none resize-none"
+              className="w-full bg-background border border-border focus:border-zinc-500 rounded-xl p-3 text-xs text-text-primary focus:outline-none resize-none"
             />
           </div>
 
           {/* Diary Dates & Custom Lists */}
-          <div className="p-3.5 rounded-2xl bg-[#0F1117] border border-[#282D37] space-y-3">
-            <div className="text-xs font-bold text-zinc-300 flex items-center gap-1.5">
+          <div className="p-3.5 rounded-2xl bg-background border border-border space-y-3">
+            <div className="text-xs font-bold text-text-primary flex items-center gap-1.5">
               <Calendar className="w-3.5 h-3.5 text-sky-400" />
               <span>Tagebuch &amp; Verlauf</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div>
-                <label className="text-[10px] text-zinc-400 block mb-0.5">Gestartet am</label>
+                <label className="text-[10px] text-text-muted block mb-0.5">Gestartet am</label>
                 <input
                   type="date"
                   value={startedAt}
                   onChange={(e) => setStartedAt(e.target.value)}
-                  className="w-full bg-[#181B22] border border-[#282D37] focus:border-sky-500 rounded-xl px-2.5 py-1.5 text-xs text-[#F1F3F7] focus:outline-none"
+                  className="w-full bg-surface border border-border focus:border-sky-500 rounded-xl px-2.5 py-1.5 text-xs text-text-primary focus:outline-none"
                 />
               </div>
               <div>
-                <label className="text-[10px] text-zinc-400 block mb-0.5">Beendet am</label>
+                <label className="text-[10px] text-text-muted block mb-0.5">Beendet am</label>
                 <input
                   type="date"
                   value={finishedAt}
                   onChange={(e) => setFinishedAt(e.target.value)}
-                  className="w-full bg-[#181B22] border border-[#282D37] focus:border-emerald-500 rounded-xl px-2.5 py-1.5 text-xs text-[#F1F3F7] focus:outline-none"
+                  className="w-full bg-surface border border-border focus:border-emerald-500 rounded-xl px-2.5 py-1.5 text-xs text-text-primary focus:outline-none"
                 />
               </div>
               <div>
-                <label className="text-[10px] text-zinc-400 block mb-0.5">Wiederholungen</label>
+                <label className="text-[10px] text-text-muted block mb-0.5">Wiederholungen</label>
                 <input
                   type="number"
                   min="0"
                   value={rewatchCount}
                   onChange={(e) => setRewatchCount(e.target.value ? Math.max(0, parseInt(e.target.value, 10)) : '')}
                   placeholder="0"
-                  className="w-full bg-[#181B22] border border-[#282D37] focus:border-zinc-500 rounded-xl px-2.5 py-1.5 text-xs text-[#F1F3F7] focus:outline-none"
+                  className="w-full bg-surface border border-border focus:border-zinc-500 rounded-xl px-2.5 py-1.5 text-xs text-text-primary focus:outline-none"
                 />
               </div>
             </div>
 
             {item.type === 'anime' && (
               <div>
-                <label className="text-[10px] text-zinc-400 block mb-0.5">Anime-Format</label>
+                <label className="text-[10px] text-text-muted block mb-0.5">Anime-Format</label>
                 <select
                   value={format}
                   onChange={(e) => setFormat(e.target.value)}
-                  className="w-full bg-[#181B22] border border-[#282D37] focus:border-sky-500 rounded-xl px-2.5 py-1.5 text-xs text-[#F1F3F7] focus:outline-none"
+                  className="w-full bg-surface border border-border focus:border-sky-500 rounded-xl px-2.5 py-1.5 text-xs text-text-primary focus:outline-none"
                 >
                   <option value="">Nicht festgelegt</option>
                   <option value="TV">TV-Serie</option>
@@ -1076,8 +1076,8 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
               </div>
             )}
 
-            <div className="pt-2 border-t border-[#282D37]/60 space-y-2">
-              <span className="text-[11px] font-bold text-zinc-300 flex items-center gap-1.5">
+            <div className="pt-2 border-t border-border/60 space-y-2">
+              <span className="text-[11px] font-bold text-text-primary flex items-center gap-1.5">
                 <ListChecks className="w-3.5 h-3.5 text-sky-400" />
                 <span>Eigene Listen / Sammlungen</span>
               </span>
@@ -1097,7 +1097,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                         'px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors',
                         active
                           ? 'bg-sky-500/20 text-sky-300 border-sky-500/40'
-                          : 'bg-[#181B22] text-zinc-400 border-[#282D37] hover:text-zinc-200'
+                          : 'bg-surface text-text-muted border-border hover:text-text-primary'
                       )}
                     >
                       {active ? '✓ ' : '+ '}
@@ -1121,7 +1121,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                     }
                   }}
                   placeholder="Neue Liste anlegen (z. B. 2026 Favoriten)..."
-                  className="flex-1 bg-[#181B22] border border-[#282D37] focus:border-sky-500 rounded-xl px-2.5 py-1.5 text-xs text-[#F1F3F7] focus:outline-none"
+                  className="flex-1 bg-surface border border-border focus:border-sky-500 rounded-xl px-2.5 py-1.5 text-xs text-text-primary focus:outline-none"
                 />
                 <button
                   type="button"
@@ -1142,7 +1142,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
           </div>
 
           {/* Actions */}
-          <div className="pt-3 border-t border-[#282D37] flex items-center justify-between">
+          <div className="pt-3 border-t border-border flex items-center justify-between">
             <button
               type="button"
               onClick={() => {
@@ -1159,7 +1159,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 rounded-full text-xs font-semibold text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200 transition-colors"
+                className="px-4 py-2 rounded-full text-xs font-semibold text-text-muted hover:bg-surfaceHover hover:text-text-primary transition-colors"
               >
                 Abbrechen
               </button>

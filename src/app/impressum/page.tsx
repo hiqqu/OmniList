@@ -5,17 +5,17 @@ import { LegalFooter } from '@/components/LegalFooter';
 
 export default function ImpressumPage() {
   return (
-    <div className="min-h-screen bg-[#0F1117] text-[#F1F3F7] flex flex-col">
-      <header className="sticky top-0 z-30 bg-[#0F1117]/90 backdrop-blur-md border-b border-[#282D37] px-4 sm:px-6 h-14 flex items-center">
+    <div className="min-h-screen bg-background text-text-primary flex flex-col">
+      <header className="sticky top-0 z-30 bg-background/90 backdrop-blur-md border-b border-border px-4 sm:px-6 h-14 flex items-center">
         <div className="max-w-4xl mx-auto w-full flex items-center justify-between gap-3">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#181B22] hover:bg-[#212631] border border-[#282D37] text-xs font-bold text-zinc-300 hover:text-white transition-all"
+            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface hover:bg-surfaceHover border border-border text-xs font-bold text-text-primary hover:text-text-primary transition-all"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Zur App</span>
           </Link>
-          <Link href="/welcome" className="text-xs font-semibold text-zinc-400 hover:text-white transition-colors">
+          <Link href="/welcome" className="text-xs font-semibold text-text-muted hover:text-text-primary transition-colors">
             Über OmniList
           </Link>
         </div>
@@ -23,12 +23,12 @@ export default function ImpressumPage() {
 
       <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-6">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-[#181B22] border border-[#282D37] flex items-center justify-center text-zinc-300">
+          <div className="w-10 h-10 rounded-2xl bg-surface border border-border flex items-center justify-center text-text-primary">
             <Scale className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#F1F3F7]">Impressum</h1>
-            <p className="text-xs text-zinc-400">Angaben gemäß § 5 DDG (Digitale-Dienste-Gesetz)</p>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-text-primary">Impressum</h1>
+            <p className="text-xs text-text-muted">Angaben gemäß § 5 DDG (Digitale-Dienste-Gesetz)</p>
           </div>
         </div>
 
@@ -41,9 +41,9 @@ export default function ImpressumPage() {
           </div>
         </div>
 
-        <div className="p-6 sm:p-8 rounded-3xl bg-[#181B22] border border-[#282D37] space-y-6 text-sm text-zinc-300 leading-relaxed">
+        <div className="p-6 sm:p-8 rounded-3xl bg-surface border border-border space-y-6 text-sm text-text-primary leading-relaxed">
           <section className="space-y-1.5">
-            <h2 className="text-base font-bold text-[#F1F3F7]">Anbieter / Betreiber</h2>
+            <h2 className="text-base font-bold text-text-primary">Anbieter / Betreiber</h2>
             <p>
               <strong>[Vorname Nachname / Unternehmensname]</strong>
               <br />
@@ -56,16 +56,16 @@ export default function ImpressumPage() {
           </section>
 
           <section className="space-y-1.5">
-            <h2 className="text-base font-bold text-[#F1F3F7]">Kontakt</h2>
+            <h2 className="text-base font-bold text-text-primary">Kontakt</h2>
             <p>
-              E-Mail: <span className="font-mono text-zinc-200">[deine@email-adresse.de]</span>
+              E-Mail: <span className="font-mono text-text-primary">[deine@email-adresse.de]</span>
               <br />
-              Telefon: <span className="text-zinc-400">[+49 ... optional]</span>
+              Telefon: <span className="text-text-muted">[+49 ... optional]</span>
             </p>
           </section>
 
           <section className="space-y-1.5">
-            <h2 className="text-base font-bold text-[#F1F3F7]">
+            <h2 className="text-base font-bold text-text-primary">
               Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV
             </h2>
             <p>
@@ -75,9 +75,9 @@ export default function ImpressumPage() {
             </p>
           </section>
 
-          <section className="space-y-2 pt-2 border-t border-[#282D37]">
-            <h2 className="text-base font-bold text-[#F1F3F7]">Haftung für Inhalte &amp; externe Links</h2>
-            <p className="text-xs text-zinc-400">
+          <section className="space-y-2 pt-2 border-t border-border">
+            <h2 className="text-base font-bold text-text-primary">Haftung für Inhalte &amp; externe Links</h2>
+            <p className="text-xs text-text-muted">
               OmniList ist eine Webanwendung zur Verwaltung persönlicher Medienlisten. Die dargestellten Metadaten,
               Coverbilder, Bewertungen und Links werden teilweise aus externen Katalogen und öffentlichen
               Schnittstellen (z. B. AniList, Open Library, Google Books, TVmaze, OMDb, TMDB, Wikipedia, Lutris, Steam,
@@ -87,8 +87,8 @@ export default function ImpressumPage() {
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-base font-bold text-[#F1F3F7]">Urheberrecht</h2>
-            <p className="text-xs text-zinc-400">
+            <h2 className="text-base font-bold text-text-primary">Urheberrecht</h2>
+            <p className="text-xs text-text-muted">
               Alle im Zusammenhang mit Filmen, Serien, Anime, Büchern und Videospielen angezeigten Titel, Marken, Logos
               und Coverbilder gehören den jeweiligen Rechteinhabern.
             </p>

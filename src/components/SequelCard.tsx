@@ -31,11 +31,11 @@ export const SequelCard: React.FC<SequelCardProps> = ({ sequel, onAccept, onDism
   const coverSrc = sequel.sequelCoverUrl || sequel.parentCoverUrl || fallbackCover;
 
   return (
-    <div className="relative group bg-[#181B22] rounded-2xl overflow-hidden border border-[#282D37] hover:border-rose-500/40 shadow-xl hover:shadow-2xl hover:shadow-rose-950/20 transition-all duration-300 flex flex-col sm:flex-row">
+    <div className="relative group bg-surface rounded-2xl overflow-hidden border border-border hover:border-rose-500/40 shadow-xl hover:shadow-2xl hover:shadow-rose-950/20 transition-all duration-300 flex flex-col sm:flex-row">
       <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-rose-500 via-amber-500 to-indigo-500" />
 
       {/* Poster */}
-      <div className="relative w-full sm:w-40 md:w-48 h-44 sm:h-auto aspect-[16/9] sm:aspect-poster sm:min-h-[200px] flex-shrink-0 overflow-hidden bg-[#0F1117]">
+      <div className="relative w-full sm:w-40 md:w-48 h-44 sm:h-auto aspect-[16/9] sm:aspect-poster sm:min-h-[200px] flex-shrink-0 overflow-hidden bg-background">
         <img
           src={coverSrc}
           alt={sequel.sequelTitle}
@@ -44,7 +44,7 @@ export const SequelCard: React.FC<SequelCardProps> = ({ sequel, onAccept, onDism
             (e.target as HTMLImageElement).src = fallbackCover;
           }}
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#181B22] via-transparent to-transparent sm:hidden" />
+        <div className="absolute inset-0 bg-gradient-to-t from-surface via-transparent to-transparent sm:hidden" />
 
         <div className="absolute top-2.5 left-2.5 sm:top-3 sm:left-3">
           <span
@@ -70,7 +70,7 @@ export const SequelCard: React.FC<SequelCardProps> = ({ sequel, onAccept, onDism
                 <span className="truncate">Fortsetzung zu: {sequel.parentMediaTitle}</span>
               </div>
 
-              <h3 className="text-sm sm:text-base md:text-lg font-bold text-[#F1F3F7] group-hover:text-rose-300 transition-colors line-clamp-1">
+              <h3 className="text-sm sm:text-base md:text-lg font-bold text-text-primary group-hover:text-rose-300 transition-colors line-clamp-1">
                 {sequel.sequelTitle}
               </h3>
             </div>
@@ -78,7 +78,7 @@ export const SequelCard: React.FC<SequelCardProps> = ({ sequel, onAccept, onDism
             <button
               type="button"
               onClick={() => onDismiss(sequel)}
-              className="w-7 h-7 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-[#F1F3F7] flex items-center justify-center transition-colors flex-shrink-0"
+              className="w-7 h-7 rounded-full bg-surfaceHover hover:bg-border text-text-muted hover:text-text-primary flex items-center justify-center transition-colors flex-shrink-0"
               title="Ignorieren"
               aria-label={`${sequel.sequelTitle} ignorieren`}
             >
@@ -102,8 +102,8 @@ export const SequelCard: React.FC<SequelCardProps> = ({ sequel, onAccept, onDism
             </span>
 
             {sequel.releaseDate && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-medium bg-zinc-900 text-zinc-400 border border-zinc-800 tabular-nums">
-                <Calendar className="w-3 h-3 text-zinc-400" />
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-medium bg-background text-text-muted border border-border tabular-nums">
+                <Calendar className="w-3 h-3 text-text-muted" />
                 {sequel.releaseDate}
               </span>
             )}
@@ -116,13 +116,13 @@ export const SequelCard: React.FC<SequelCardProps> = ({ sequel, onAccept, onDism
           </div>
 
           {sequel.description && (
-            <p className="text-[11px] sm:text-xs text-zinc-400 mt-2 line-clamp-2 md:line-clamp-3 leading-relaxed">
+            <p className="text-[11px] sm:text-xs text-text-muted mt-2 line-clamp-2 md:line-clamp-3 leading-relaxed">
               {sequel.description}
             </p>
           )}
         </div>
 
-        <div className="pt-2.5 sm:pt-3 border-t border-[#282D37] flex flex-wrap items-center gap-2">
+        <div className="pt-2.5 sm:pt-3 border-t border-border flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => onAccept(sequel, 'planned')}
@@ -135,7 +135,7 @@ export const SequelCard: React.FC<SequelCardProps> = ({ sequel, onAccept, onDism
           <button
             type="button"
             onClick={() => onAccept(sequel, 'in_progress')}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-full bg-zinc-800 hover:bg-zinc-700 text-[#F1F3F7] font-semibold text-xs border border-zinc-700 transition-all active:scale-95"
+            className="flex items-center gap-1.5 px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-full bg-surfaceHover hover:bg-border text-text-primary font-semibold text-xs border border-border transition-all active:scale-95"
           >
             <Play className="w-3 h-3 text-emerald-400 fill-emerald-400" />
             <span>Direkt starten</span>

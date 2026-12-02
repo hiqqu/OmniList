@@ -316,9 +316,9 @@ export const CloudSyncTab: React.FC<CloudSyncTabProps> = ({
 
   return (
     <div className="space-y-4">
-      <div className="p-4 rounded-2xl bg-[#0F1117] border border-[#282D37] space-y-3">
+      <div className="p-4 rounded-2xl bg-background border border-border space-y-3">
         <div className="flex items-center justify-between">
-          <label htmlFor="omni-sync-code" className="text-xs font-bold text-zinc-300 flex items-center gap-1.5">
+          <label htmlFor="omni-sync-code" className="text-xs font-bold text-text-primary flex items-center gap-1.5">
             <Key className="w-3.5 h-3.5 text-emerald-400" />
             <span>Dein persönlicher Sync-Code</span>
           </label>
@@ -331,9 +331,9 @@ export const CloudSyncTab: React.FC<CloudSyncTabProps> = ({
           </button>
         </div>
 
-        <p className="text-xs text-zinc-400 leading-relaxed">
+        <p className="text-xs text-text-muted leading-relaxed">
           Nutze diesen Code auf all deinen Geräten, um deine Mediensammlung abzugleichen. Tipp: Verwende lange Codes wie{' '}
-          <code className="text-zinc-300 font-mono">OMNI-XXXX-XXXX</code> für bessere Sicherheit.
+          <code className="text-text-primary font-mono">OMNI-XXXX-XXXX</code> für bessere Sicherheit.
         </p>
 
         <div className="flex items-center gap-2">
@@ -343,12 +343,12 @@ export const CloudSyncTab: React.FC<CloudSyncTabProps> = ({
             value={syncCode}
             onChange={(e) => setSyncCode(e.target.value.toUpperCase())}
             placeholder="OMNI-XXXX-XXXX"
-            className="flex-1 bg-[#181B22] border border-[#282D37] focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-sm font-mono font-bold tracking-wider text-emerald-300 focus:outline-none uppercase"
+            className="flex-1 bg-surface border border-border focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-sm font-mono font-bold tracking-wider text-emerald-300 focus:outline-none uppercase"
           />
           <button
             type="button"
             onClick={handleCopyCode}
-            className="p-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-[#F1F3F7] border border-zinc-700 transition-colors shrink-0"
+            className="p-2.5 rounded-xl bg-surfaceHover hover:bg-border text-text-primary hover:text-text-primary border border-border transition-colors shrink-0"
             title="Code kopieren"
             aria-label="Sync-Code kopieren"
           >
@@ -357,8 +357,8 @@ export const CloudSyncTab: React.FC<CloudSyncTabProps> = ({
         </div>
 
         {/* Optional E2E Encryption Passphrase */}
-        <div className="pt-2 border-t border-[#282D37]/60 space-y-1.5">
-          <label htmlFor="omni-sync-passphrase" className="text-[11px] font-semibold text-zinc-300 flex items-center gap-1.5">
+        <div className="pt-2 border-t border-border space-y-1.5">
+          <label htmlFor="omni-sync-passphrase" className="text-[11px] font-semibold text-text-primary flex items-center gap-1.5">
             <Lock className="w-3.5 h-3.5 text-sky-400" />
             <span>Optionales Sync-Passwort (Ende-zu-Ende-Verschlüsselung)</span>
           </label>
@@ -368,7 +368,7 @@ export const CloudSyncTab: React.FC<CloudSyncTabProps> = ({
             value={passphrase}
             onChange={(e) => setPassphrase(e.target.value)}
             placeholder="Leer lassen für unverschlüsselten Sync oder Passwort setzen..."
-            className="w-full bg-[#181B22] border border-[#282D37] focus:border-sky-500 rounded-xl px-3.5 py-2 text-xs text-[#F1F3F7] focus:outline-none"
+            className="w-full bg-surface border border-border focus:border-sky-500 rounded-xl px-3.5 py-2 text-xs text-text-primary focus:outline-none"
           />
           {passphrase.trim() && (
             <p className="text-[10px] text-sky-300 flex items-center gap-1">
@@ -379,17 +379,17 @@ export const CloudSyncTab: React.FC<CloudSyncTabProps> = ({
         </div>
 
         {/* Privacy option: Gaming Tokens */}
-        <div className="pt-2 border-t border-[#282D37]/60 space-y-1.5">
-          <label className="flex items-start gap-2 text-xs text-zinc-300 cursor-pointer">
+        <div className="pt-2 border-t border-border space-y-1.5">
+          <label className="flex items-start gap-2 text-xs text-text-primary cursor-pointer">
             <input
               type="checkbox"
               checked={includeGamingTokens}
               onChange={(e) => setIncludeGamingTokens(e.target.checked)}
-              className="mt-0.5 w-4 h-4 rounded border-zinc-700 bg-zinc-900 text-emerald-500 accent-emerald-500 cursor-pointer"
+              className="mt-0.5 w-4 h-4 rounded border-border bg-background text-emerald-500 accent-emerald-500 cursor-pointer"
             />
             <span>
               <span className="font-medium block">Gaming-Zugangsdaten (Steam/PSN/GOG) mit in Cloud speichern</span>
-              <span className="text-[10px] text-zinc-500 block">
+              <span className="text-[10px] text-text-muted block">
                 Standardmäßig deaktiviert. Empfehlung: Nur mit Sync-Passwort aktivieren.
               </span>
             </span>
@@ -404,15 +404,15 @@ export const CloudSyncTab: React.FC<CloudSyncTabProps> = ({
       </div>
 
       {/* Pull Mode Selector */}
-      <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#0F1117] border border-[#282D37] text-xs">
-        <span className="text-[11px] font-semibold text-zinc-400">Beim Laden (Pull):</span>
-        <div className="flex items-center gap-1 bg-[#181B22] p-1 rounded-lg border border-[#282D37]">
+      <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-background border border-border text-xs">
+        <span className="text-[11px] font-semibold text-text-muted">Beim Laden (Pull):</span>
+        <div className="flex items-center gap-1 bg-surface p-1 rounded-lg border border-border">
           <button
             type="button"
             onClick={() => setPullMode('merge')}
             className={cn(
               'inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors',
-              pullMode === 'merge' ? 'bg-emerald-500/20 text-emerald-300' : 'text-zinc-400 hover:text-zinc-200'
+              pullMode === 'merge' ? 'bg-emerald-500/20 text-emerald-300' : 'text-text-muted hover:text-text-primary'
             )}
           >
             <GitMerge className="w-3 h-3" />
@@ -423,7 +423,7 @@ export const CloudSyncTab: React.FC<CloudSyncTabProps> = ({
             onClick={() => setPullMode('replace')}
             className={cn(
               'inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors',
-              pullMode === 'replace' ? 'bg-amber-500/20 text-amber-300' : 'text-zinc-400 hover:text-zinc-200'
+              pullMode === 'replace' ? 'bg-amber-500/20 text-amber-300' : 'text-text-muted hover:text-text-primary'
             )}
           >
             <Replace className="w-3 h-3" />
@@ -451,11 +451,11 @@ export const CloudSyncTab: React.FC<CloudSyncTabProps> = ({
           type="button"
           onClick={handlePullFromCloud}
           disabled={isLoading}
-          className="flex flex-col items-center justify-center p-3.5 rounded-2xl bg-[#181B22] hover:bg-zinc-800 text-zinc-200 hover:text-white font-bold text-xs border border-[#282D37] transition-all active:scale-95 disabled:opacity-50 gap-1.5 text-center"
+          className="flex flex-col items-center justify-center p-3.5 rounded-2xl bg-surface hover:bg-surfaceHover text-text-primary hover:text-text-primary font-bold text-xs border border-border transition-all active:scale-95 disabled:opacity-50 gap-1.5 text-center"
         >
           <Download className="w-4 h-4 text-emerald-400" />
           <span>Aus Cloud laden (Pull)</span>
-          <span className="text-[10px] font-normal text-zinc-400">
+          <span className="text-[10px] font-normal text-text-muted">
             {pullMode === 'merge' ? 'Mit lokaler Liste abgleichen' : 'Lokale Liste überschreiben'}
           </span>
         </button>

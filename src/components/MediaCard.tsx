@@ -153,15 +153,15 @@ export const MediaCard: React.FC<MediaCardProps> = ({
   return (
     <div
       className={cn(
-        'group relative flex flex-col h-full bg-[#181B22] rounded-2xl border transition-all duration-300',
+        'group relative flex flex-col h-full bg-surface rounded-2xl border transition-all duration-300',
         isSelected
           ? 'border-sky-400 ring-2 ring-sky-400/30 shadow-xl'
-          : 'border-[#282D37] hover:border-zinc-500/50 hover:shadow-2xl',
+          : 'border-border hover:border-zinc-500/50 hover:shadow-2xl',
         showMenu ? 'z-50' : 'overflow-hidden'
       )}
     >
       {/* Zone 1: 2:3 Poster */}
-      <div className="relative aspect-poster w-full bg-[#0F1117] overflow-hidden rounded-t-2xl shrink-0">
+      <div className="relative aspect-poster w-full bg-background overflow-hidden rounded-t-2xl shrink-0">
         {selectionMode && onToggleSelect ? (
           <button
             type="button"
@@ -202,7 +202,7 @@ export const MediaCard: React.FC<MediaCardProps> = ({
           </Link>
         )}
 
-        <div className="absolute inset-0 bg-gradient-to-t from-[#181B22] via-[#0F1117]/30 to-black/25 pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-black/20 pointer-events-none" />
 
         {/* Top Bar: Type Pill / Selection Checkbox + Owned Icon + Menu */}
         <div className="absolute top-2 left-2 right-2 sm:top-2.5 sm:left-2.5 sm:right-2.5 flex items-center justify-between gap-1 z-20">
@@ -216,7 +216,7 @@ export const MediaCard: React.FC<MediaCardProps> = ({
                 'w-6 h-6 rounded-lg border-2 flex items-center justify-center shadow-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70',
                 isSelected
                   ? 'bg-sky-500 border-sky-400 text-white'
-                  : 'bg-[#0F1117]/80 border-zinc-400 text-transparent hover:border-white'
+                  : 'bg-background/85 border-zinc-400 text-transparent hover:border-white'
               )}
             >
               <Check className="w-3.5 h-3.5 stroke-[3]" />
@@ -250,7 +250,7 @@ export const MediaCard: React.FC<MediaCardProps> = ({
               aria-expanded={showMenu}
               aria-haspopup="menu"
               aria-label={`Aktionen für ${item.title}`}
-              className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#0F1117]/75 hover:bg-[#0F1117] text-zinc-300 hover:text-white flex items-center justify-center backdrop-blur transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70"
+              className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-surface/90 hover:bg-background text-text-primary hover:text-text-primary flex items-center justify-center backdrop-blur transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70"
             >
               <MoreVertical className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </button>
@@ -304,11 +304,11 @@ export const MediaCard: React.FC<MediaCardProps> = ({
           <div className="fixed inset-0 z-40" onClick={() => setShowMenu(false)} />
           <div
             role="menu"
-            className="absolute right-2 top-10 sm:top-11 w-48 max-w-[calc(100%-16px)] rounded-xl bg-[#181B22] border border-[#282D37] shadow-2xl py-1 z-50 text-xs"
+            className="absolute right-2 top-10 sm:top-11 w-48 max-w-[calc(100%-16px)] rounded-xl bg-surface border border-border shadow-2xl py-1 z-50 text-xs"
           >
             {onSetRating && (
-              <div className="px-3 py-1.5 border-b border-[#282D37]">
-                <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-1">
+              <div className="px-3 py-1.5 border-b border-border">
+                <span className="text-[10px] font-bold text-text-muted uppercase tracking-wider block mb-1">
                   Schnellwertung
                 </span>
                 <div className="flex items-center gap-1">
@@ -337,7 +337,7 @@ export const MediaCard: React.FC<MediaCardProps> = ({
               </div>
             )}
 
-            <div className="px-3 py-1 text-[10px] font-bold text-zinc-400 uppercase tracking-wider">
+            <div className="px-3 py-1 text-[10px] font-bold text-text-muted uppercase tracking-wider">
               Status ändern
             </div>
 
@@ -347,8 +347,8 @@ export const MediaCard: React.FC<MediaCardProps> = ({
                   type="button"
                   onClick={() => { onUpdateStatus(item.id, 'in_progress'); setShowMenu(false); }}
                   className={cn(
-                    'w-full px-3 py-1.5 flex items-center justify-between hover:bg-[#212631] text-left transition-colors',
-                    item.status !== 'planned' ? 'text-cyan-300 font-semibold bg-[#212631]/50' : 'text-[#F1F3F7]'
+                    'w-full px-3 py-1.5 flex items-center justify-between hover:bg-surfaceHover text-left transition-colors',
+                    item.status !== 'planned' ? 'text-cyan-300 font-semibold bg-surfaceHover/50' : 'text-text-primary'
                   )}
                 >
                   <div className="flex items-center gap-2 min-w-0">
@@ -361,8 +361,8 @@ export const MediaCard: React.FC<MediaCardProps> = ({
                   type="button"
                   onClick={() => { onUpdateStatus(item.id, 'planned'); setShowMenu(false); }}
                   className={cn(
-                    'w-full px-3 py-1.5 flex items-center justify-between hover:bg-[#212631] text-left transition-colors',
-                    item.status === 'planned' ? 'text-sky-300 font-semibold bg-[#212631]/50' : 'text-[#F1F3F7]'
+                    'w-full px-3 py-1.5 flex items-center justify-between hover:bg-surfaceHover text-left transition-colors',
+                    item.status === 'planned' ? 'text-sky-300 font-semibold bg-surfaceHover/50' : 'text-text-primary'
                   )}
                 >
                   <div className="flex items-center gap-2 min-w-0">
@@ -375,15 +375,15 @@ export const MediaCard: React.FC<MediaCardProps> = ({
                   type="button"
                   onClick={() => { onUpdateStatus(item.id, 'not_interested'); setShowMenu(false); }}
                   className={cn(
-                    'w-full px-3 py-1.5 flex items-center justify-between hover:bg-[#212631] text-left transition-colors',
-                    item.status === 'not_interested' ? 'text-zinc-200 font-semibold bg-[#212631]/50' : 'text-zinc-400'
+                    'w-full px-3 py-1.5 flex items-center justify-between hover:bg-surfaceHover text-left transition-colors',
+                    item.status === 'not_interested' ? 'text-text-primary font-semibold bg-surfaceHover/50' : 'text-text-muted'
                   )}
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    <Ban className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                    <Ban className="w-3.5 h-3.5 text-text-muted shrink-0" />
                     <span className="truncate">Kein Interesse</span>
                   </div>
-                  {item.status === 'not_interested' && <span className="text-[10px] text-zinc-300 ml-1">✓</span>}
+                  {item.status === 'not_interested' && <span className="text-[10px] text-text-primary ml-1">✓</span>}
                 </button>
               </>
             ) : (
@@ -394,15 +394,15 @@ export const MediaCard: React.FC<MediaCardProps> = ({
                   { id: 'completed' as MediaStatus, label: 'Beendet', icon: <CheckCircle2 className="w-3.5 h-3.5 text-indigo-400 shrink-0" />, activeText: 'text-indigo-300' },
                   { id: 'paused' as MediaStatus, label: 'Pausiert', icon: <PauseCircle className="w-3.5 h-3.5 text-amber-400 shrink-0" />, activeText: 'text-amber-300' },
                   { id: 'dropped' as MediaStatus, label: 'Abgebrochen', icon: <XCircle className="w-3.5 h-3.5 text-rose-400 shrink-0" />, activeText: 'text-rose-300' },
-                  { id: 'not_interested' as MediaStatus, label: 'Kein Interesse', icon: <Ban className="w-3.5 h-3.5 text-zinc-400 shrink-0" />, activeText: 'text-zinc-200' },
+                  { id: 'not_interested' as MediaStatus, label: 'Kein Interesse', icon: <Ban className="w-3.5 h-3.5 text-text-muted shrink-0" />, activeText: 'text-text-primary' },
                 ].map((opt) => (
                   <button
                     key={opt.id}
                     type="button"
                     onClick={() => { onUpdateStatus(item.id, opt.id); setShowMenu(false); }}
                     className={cn(
-                      'w-full px-3 py-1.5 flex items-center justify-between hover:bg-[#212631] text-left transition-colors',
-                      item.status === opt.id ? `${opt.activeText} font-semibold bg-[#212631]/50` : 'text-[#F1F3F7]'
+                      'w-full px-3 py-1.5 flex items-center justify-between hover:bg-surfaceHover text-left transition-colors',
+                      item.status === opt.id ? `${opt.activeText} font-semibold bg-surfaceHover/50` : 'text-text-primary'
                     )}
                   >
                     <div className="flex items-center gap-2 min-w-0">
@@ -415,22 +415,22 @@ export const MediaCard: React.FC<MediaCardProps> = ({
               </>
             )}
 
-            <div className="border-t border-[#282D37] my-1" />
+            <div className="border-t border-border my-1" />
 
             {onToggleOwned && (
               <button
                 type="button"
                 onClick={() => { onToggleOwned(item.id); setShowMenu(false); }}
                 className={cn(
-                  'w-full px-3 py-1.5 flex items-center justify-between hover:bg-[#212631] text-left transition-colors',
-                  item.isOwned ? 'text-emerald-300 font-semibold' : 'text-zinc-300'
+                  'w-full px-3 py-1.5 flex items-center justify-between hover:bg-surfaceHover text-left transition-colors',
+                  item.isOwned ? 'text-emerald-300 font-semibold' : 'text-text-primary'
                 )}
               >
                 <div className="flex items-center gap-2 min-w-0">
-                  <PackageCheck className={cn('w-3.5 h-3.5 shrink-0', item.isOwned ? 'text-emerald-400' : 'text-zinc-400')} />
+                  <PackageCheck className={cn('w-3.5 h-3.5 shrink-0', item.isOwned ? 'text-emerald-400' : 'text-text-muted')} />
                   <span className="truncate">Im Besitz</span>
                 </div>
-                <span className={cn('text-[10px] font-bold', item.isOwned ? 'text-emerald-300' : 'text-zinc-400')}>
+                <span className={cn('text-[10px] font-bold', item.isOwned ? 'text-emerald-300' : 'text-text-muted')}>
                   {item.isOwned ? 'Ja ✓' : 'Nein'}
                 </span>
               </button>
@@ -441,15 +441,15 @@ export const MediaCard: React.FC<MediaCardProps> = ({
                 type="button"
                 onClick={() => { onToggleLiveService(item.id); setShowMenu(false); }}
                 className={cn(
-                  'w-full px-3 py-1.5 flex items-center justify-between hover:bg-[#212631] text-left transition-colors',
-                  isLiveService ? 'text-cyan-300 font-semibold' : 'text-zinc-300'
+                  'w-full px-3 py-1.5 flex items-center justify-between hover:bg-surfaceHover text-left transition-colors',
+                  isLiveService ? 'text-cyan-300 font-semibold' : 'text-text-primary'
                 )}
               >
                 <div className="flex items-center gap-2 min-w-0">
-                  <Infinity className={cn('w-3.5 h-3.5 shrink-0', isLiveService ? 'text-cyan-400' : 'text-zinc-400')} />
+                  <Infinity className={cn('w-3.5 h-3.5 shrink-0', isLiveService ? 'text-cyan-400' : 'text-text-muted')} />
                   <span className="truncate">Live-Service</span>
                 </div>
-                <span className={cn('text-[10px] font-bold', isLiveService ? 'text-cyan-300' : 'text-zinc-400')}>
+                <span className={cn('text-[10px] font-bold', isLiveService ? 'text-cyan-300' : 'text-text-muted')}>
                   {isLiveService ? 'Aktiv ✓' : 'Aus'}
                 </span>
               </button>
@@ -459,7 +459,7 @@ export const MediaCard: React.FC<MediaCardProps> = ({
               <button
                 type="button"
                 onClick={() => { onToggleGameStory(item.id); setShowMenu(false); }}
-                className="w-full px-3 py-1.5 flex items-center justify-between hover:bg-[#212631] text-left text-purple-300"
+                className="w-full px-3 py-1.5 flex items-center justify-between hover:bg-surfaceHover text-left text-purple-300"
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <CheckCircle2 className="w-3.5 h-3.5 text-purple-400 shrink-0" />
@@ -473,7 +473,7 @@ export const MediaCard: React.FC<MediaCardProps> = ({
               <button
                 type="button"
                 onClick={() => { onToggleGame100(item.id); setShowMenu(false); }}
-                className="w-full px-3 py-1.5 flex items-center justify-between hover:bg-[#212631] text-left text-amber-300"
+                className="w-full px-3 py-1.5 flex items-center justify-between hover:bg-surfaceHover text-left text-amber-300"
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <Trophy className="w-3.5 h-3.5 text-amber-400 shrink-0" />
@@ -487,7 +487,7 @@ export const MediaCard: React.FC<MediaCardProps> = ({
               <button
                 type="button"
                 onClick={() => { onToggleGameAchievements(item.id); setShowMenu(false); }}
-                className="w-full px-3 py-1.5 flex items-center justify-between hover:bg-[#212631] text-left text-amber-300"
+                className="w-full px-3 py-1.5 flex items-center justify-between hover:bg-surfaceHover text-left text-amber-300"
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <Award className="w-3.5 h-3.5 text-amber-400 shrink-0" />
@@ -497,21 +497,21 @@ export const MediaCard: React.FC<MediaCardProps> = ({
               </button>
             )}
 
-            <div className="my-1 border-t border-[#282D37]" />
+            <div className="my-1 border-t border-border" />
 
             <Link
               href={`/media/${encodeURIComponent(item.id)}`}
               onClick={() => setShowMenu(false)}
-              className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-[#212631] text-left text-[#F1F3F7]"
+              className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-surfaceHover text-left text-text-primary"
             >
-              <Info className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+              <Info className="w-3.5 h-3.5 text-text-muted shrink-0" />
               <span className="truncate">Details öffnen</span>
             </Link>
 
             <button
               type="button"
               onClick={() => { onEdit(item); setShowMenu(false); }}
-              className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-[#212631] text-left text-zinc-300"
+              className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-surfaceHover text-left text-text-primary"
             >
               <Edit2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />
               <span>Bearbeiten</span>
@@ -532,20 +532,20 @@ export const MediaCard: React.FC<MediaCardProps> = ({
       )}
 
       {/* Zone 2 & 3: Info + Progress */}
-      <div className="p-2.5 sm:p-3.5 flex flex-col flex-1 justify-between gap-2 bg-[#181B22] rounded-b-2xl">
+      <div className="p-2.5 sm:p-3.5 flex flex-col flex-1 justify-between gap-2 bg-surface rounded-b-2xl">
         <div className="space-y-1.5">
           <div>
             <Link
               href={`/media/${encodeURIComponent(item.id)}`}
               className={cn(
-                'font-bold text-xs sm:text-sm text-[#F1F3F7] transition-colors line-clamp-1 block',
+                'font-bold text-xs sm:text-sm text-text-primary transition-colors line-clamp-1 block',
                 typeTextHover[item.type]
               )}
               title={item.title}
             >
               {item.title}
             </Link>
-            <p className="text-[10px] sm:text-xs text-zinc-400 truncate mt-0.5">
+            <p className="text-[10px] sm:text-xs text-text-muted truncate mt-0.5">
               {item.creator || (item.releaseDate ? item.releaseDate.split('-')[0] : '—')}
             </p>
           </div>
@@ -628,13 +628,13 @@ export const MediaCard: React.FC<MediaCardProps> = ({
 
         {/* Zone 3: Progress */}
         {isGame ? (
-          <div className="space-y-1.5 pt-1.5 border-t border-[#282D37]">
-            <div className="flex items-center justify-between text-[10px] sm:text-[11px] font-medium text-zinc-400">
+          <div className="space-y-1.5 pt-1.5 border-t border-border">
+            <div className="flex items-center justify-between text-[10px] sm:text-[11px] font-medium text-text-muted">
               <span className="flex items-center gap-1">
                 <Clock className="w-3 h-3 text-purple-400 shrink-0" />
                 <span>Spielzeit</span>
               </span>
-              <span className="text-[#F1F3F7] font-bold tabular-nums">{gamePlaytime} Std.</span>
+              <span className="text-text-primary font-bold tabular-nums">{gamePlaytime} Std.</span>
             </div>
 
             <div className="flex items-center gap-1 flex-wrap">
@@ -651,7 +651,7 @@ export const MediaCard: React.FC<MediaCardProps> = ({
                     'text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded transition-all flex items-center gap-1 border',
                     isGameStoryDone
                       ? 'bg-purple-500/20 text-purple-300 border-purple-500/40'
-                      : 'bg-zinc-800 text-zinc-400 hover:text-zinc-200 border-zinc-700'
+                      : 'bg-surfaceHover text-text-muted hover:text-text-primary border-border'
                   )}
                   title="Story abgeschlossen umschalten"
                 >
@@ -667,7 +667,7 @@ export const MediaCard: React.FC<MediaCardProps> = ({
                   'text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded transition-all flex items-center gap-1 border',
                   isGame100Done
                     ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
-                    : 'bg-zinc-800 text-zinc-400 hover:text-zinc-200 border-zinc-700'
+                    : 'bg-surfaceHover text-text-muted hover:text-text-primary border-border'
                 )}
                 title="100% Meisterung umschalten"
               >
@@ -682,7 +682,7 @@ export const MediaCard: React.FC<MediaCardProps> = ({
                   'text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded transition-all flex items-center gap-1 border tabular-nums',
                   isGameAchievementsDone
                     ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
-                    : 'bg-zinc-800 text-zinc-400 hover:text-zinc-200 border-zinc-700'
+                    : 'bg-surfaceHover text-text-muted hover:text-text-primary border-border'
                 )}
                 title={
                   achievements && achievements.total > 0
@@ -690,7 +690,7 @@ export const MediaCard: React.FC<MediaCardProps> = ({
                     : 'Alle Erfolge umschalten'
                 }
               >
-                <Trophy className={cn('w-2.5 h-2.5 shrink-0', isGameAchievementsDone ? 'text-amber-400' : 'text-zinc-400')} />
+                <Trophy className={cn('w-2.5 h-2.5 shrink-0', isGameAchievementsDone ? 'text-amber-400' : 'text-text-muted')} />
                 {achievements && achievements.total > 0 ? (
                   <span>
                     {achievements.current}/{achievements.total}
@@ -701,7 +701,7 @@ export const MediaCard: React.FC<MediaCardProps> = ({
               </button>
             </div>
 
-            <div className="w-full h-1 sm:h-1.5 bg-[#0F1117] rounded-full overflow-hidden">
+            <div className="w-full h-1 sm:h-1.5 bg-background rounded-full overflow-hidden">
               <div
                 className={cn(
                   'h-full transition-all duration-300 rounded-full',
@@ -723,16 +723,16 @@ export const MediaCard: React.FC<MediaCardProps> = ({
             </div>
           </div>
         ) : isMovie ? (
-          <div className="space-y-1 pt-1.5 border-t border-[#282D37]">
-            <div className="flex items-center justify-between text-[10px] sm:text-[11px] font-medium text-zinc-400">
+          <div className="space-y-1 pt-1.5 border-t border-border">
+            <div className="flex items-center justify-between text-[10px] sm:text-[11px] font-medium text-text-muted">
               <span>{isCompleted ? 'Laufzeit' : 'Fortschritt'}</span>
-              <span className="text-[#F1F3F7] font-bold tabular-nums">
+              <span className="text-text-primary font-bold tabular-nums">
                 {isCompleted
                   ? `${totalProgress || currentProgress} Min.`
                   : `${currentProgress} / ${totalProgress || currentProgress} Min.`}
               </span>
             </div>
-            <div className="w-full h-1.5 bg-[#0F1117] rounded-full overflow-hidden">
+            <div className="w-full h-1.5 bg-background rounded-full overflow-hidden">
               <div
                 className={cn('h-full transition-all duration-300 rounded-full', isCompleted ? 'bg-emerald-400' : 'bg-rose-500')}
                 style={{ width: `${isCompleted ? 100 : percentage}%` }}
@@ -740,8 +740,8 @@ export const MediaCard: React.FC<MediaCardProps> = ({
             </div>
           </div>
         ) : (
-          <div className="space-y-1 pt-1.5 border-t border-[#282D37]">
-            <div className="flex items-center justify-between text-[10px] sm:text-[11px] font-medium text-zinc-400">
+          <div className="space-y-1 pt-1.5 border-t border-border">
+            <div className="flex items-center justify-between text-[10px] sm:text-[11px] font-medium text-text-muted">
               <span>
                 {item.type === 'show' && item.progress.totalSeasons ? (
                   <span className="text-amber-300 font-semibold">
@@ -751,7 +751,7 @@ export const MediaCard: React.FC<MediaCardProps> = ({
                   'Fortschritt'
                 )}
               </span>
-              <span className="text-[#F1F3F7] font-bold tabular-nums">
+              <span className="text-text-primary font-bold tabular-nums">
                 {currentProgress}
                 {totalProgress > 0 ? ` / ${totalProgress}` : ''}{' '}
                 {item.progress.unit === 'episodes'
@@ -763,7 +763,7 @@ export const MediaCard: React.FC<MediaCardProps> = ({
                   : ''}
               </span>
             </div>
-            <div className="w-full h-1.5 bg-[#0F1117] rounded-full overflow-hidden">
+            <div className="w-full h-1.5 bg-background rounded-full overflow-hidden">
               <div
                 className={cn(
                   'h-full transition-all duration-300 rounded-full',

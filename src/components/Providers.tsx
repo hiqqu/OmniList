@@ -2,7 +2,12 @@
 
 import React from 'react';
 import { LibraryProvider } from '@/context/LibraryContext';
+import { ThemeProvider } from '@/context/ThemeContext';
 
 export function Providers({ children }: { children: React.ReactNode }) {
-  return <LibraryProvider>{children}</LibraryProvider>;
+  return (
+    <ThemeProvider>
+      <LibraryProvider>{children}</LibraryProvider>
+    </ThemeProvider>
+  );
 }

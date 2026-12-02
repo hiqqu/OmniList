@@ -88,7 +88,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         label: item.title,
         subtitle: item.creator || badge.label,
         badge: badge.label,
-        icon: <ArrowRight className="w-4 h-4 text-zinc-400" />,
+        icon: <ArrowRight className="w-4 h-4 text-text-muted" />,
         run: () => {
           onClose();
           router.push(`/media/${encodeURIComponent(item.id)}`);
@@ -157,7 +157,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         id: 'nav:trash',
         label: 'Papierkorb öffnen',
         subtitle: 'Gelöschte Einträge wiederherstellen',
-        icon: <Trash2 className="w-4 h-4 text-zinc-400" />,
+        icon: <Trash2 className="w-4 h-4 text-text-muted" />,
         run: () => {
           onClose();
           onOpenTrashModal();
@@ -166,7 +166,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       {
         id: 'filter:all',
         label: 'Alle Medien anzeigen',
-        icon: <Library className="w-4 h-4 text-zinc-300" />,
+        icon: <Library className="w-4 h-4 text-text-primary" />,
         run: () => {
           onClose();
           onSelectView('dashboard');
@@ -276,23 +276,23 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label="Schnellbefehle und Navigation"
-        className="w-full max-w-xl bg-[#181B22] border border-[#282D37] rounded-2xl shadow-2xl overflow-hidden flex flex-col"
+        className="w-full max-w-xl bg-surface border border-border rounded-2xl shadow-2xl overflow-hidden flex flex-col"
       >
-        <div className="flex items-center gap-3 px-4 py-3 border-b border-[#282D37] bg-[#13161C]">
-          <Search className="w-4 h-4 text-zinc-400 shrink-0" />
+        <div className="flex items-center gap-3 px-4 py-3 border-b border-border bg-background">
+          <Search className="w-4 h-4 text-text-muted shrink-0" />
           <input
             ref={inputRef}
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Suche Medien, Listen, Statistiken oder Befehle..."
-            className="flex-1 bg-transparent text-sm text-[#F1F3F7] placeholder-zinc-500 focus:outline-none"
+            className="flex-1 bg-transparent text-sm text-text-primary placeholder:text-text-muted focus:outline-none"
           />
           <button
             type="button"
             onClick={onClose}
             aria-label="Schließen"
-            className="p-1 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors"
+            className="p-1 rounded-lg text-text-muted hover:text-text-primary hover:bg-surfaceHover transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -300,7 +300,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
         <div className="max-h-[380px] overflow-y-auto p-2 space-y-0.5">
           {commands.length === 0 ? (
-            <div className="p-6 text-center text-xs text-zinc-500">Keine passenden Befehle gefunden.</div>
+            <div className="p-6 text-center text-xs text-text-muted">Keine passenden Befehle gefunden.</div>
           ) : (
             commands.map((cmd, idx) => (
               <button
@@ -310,20 +310,20 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                 onMouseEnter={() => setSelectedIndex(idx)}
                 className={cn(
                   'w-full flex items-center justify-between gap-3 px-3 py-2 rounded-xl text-left transition-colors',
-                  idx === selectedIndex ? 'bg-[#262B36] text-white' : 'text-zinc-300 hover:bg-[#20242D]'
+                  idx === selectedIndex ? 'bg-primary text-primary-foreground' : 'text-text-primary hover:bg-surfaceHover'
                 )}
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-7 h-7 rounded-lg bg-[#0F1117] border border-[#282D37] flex items-center justify-center shrink-0">
+                  <div className="w-7 h-7 rounded-lg bg-background border border-border flex items-center justify-center shrink-0">
                     {cmd.icon}
                   </div>
                   <div className="min-w-0">
                     <div className="text-xs font-semibold truncate">{cmd.label}</div>
-                    {cmd.subtitle && <div className="text-[11px] text-zinc-400 truncate">{cmd.subtitle}</div>}
+                    {cmd.subtitle && <div className="text-[11px] text-text-muted truncate">{cmd.subtitle}</div>}
                   </div>
                 </div>
                 {cmd.badge && (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#0F1117] text-zinc-400 border border-[#282D37] shrink-0">
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-background text-text-muted border border-border shrink-0">
                     {cmd.badge}
                   </span>
                 )}
@@ -332,7 +332,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           )}
         </div>
 
-        <div className="px-4 py-2 border-t border-[#282D37] bg-[#13161C] flex items-center justify-between text-[10px] text-zinc-500">
+        <div className="px-4 py-2 border-t border-border bg-background flex items-center justify-between text-[10px] text-text-muted">
           <span>↑↓ navigieren • Enter öffnen • Esc schließen</span>
           <span className="font-mono">Strg+K</span>
         </div>

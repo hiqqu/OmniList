@@ -12,34 +12,37 @@ export const LegalFooter: React.FC<{ compact?: boolean }> = ({ compact = false }
     <footer
       className={
         compact
-          ? 'mt-12 pt-5 border-t border-[#282D37]/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-zinc-400'
-          : 'border-t border-[#282D37] bg-[#0B0D12] py-8 px-4 sm:px-6 text-xs text-zinc-400'
+          ? 'mt-12 pt-5 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-text-muted'
+          : 'border-t border-border bg-surface py-8 px-4 sm:px-6 text-xs text-text-muted'
       }
     >
       <div className={compact ? 'contents' : 'max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4'}>
-        <div className="flex items-center gap-2 text-zinc-400">
-          <Radar className="w-3.5 h-3.5 text-zinc-400" />
-          <span className="font-semibold text-zinc-300">OmniList</span>
-          <span className="text-zinc-500">•</span>
+        <div className="flex items-center gap-2 text-text-muted">
+          <Radar className="w-3.5 h-3.5 text-text-primary" />
+          <span className="font-display font-bold uppercase tracking-tight text-sm text-text-primary">OmniList</span>
+          <span className="text-border">•</span>
           <span>All-in-One Medien-Tracker &amp; Sequel Radar</span>
         </div>
 
         <nav aria-label="Rechtliches und Navigation" className="flex items-center flex-wrap justify-center gap-4 sm:gap-5">
           {pathname !== '/' && (
-            <Link href="/" className="hover:text-zinc-200 transition-colors">
+            <Link href="/" className="hover:text-text-primary transition-colors">
               App öffnen
             </Link>
           )}
-          <Link href="/welcome" className="hover:text-zinc-200 transition-colors">
+          <Link href="/welcome" className="hover:text-text-primary transition-colors">
             Über OmniList
           </Link>
-          <Link href="/stats" className="hover:text-zinc-200 transition-colors">
+          <Link href="/stats" className="hover:text-text-primary transition-colors">
             Statistiken
           </Link>
-          <Link href="/impressum" className="hover:text-zinc-200 transition-colors">
+          <Link href="/darkmode" className="hover:text-text-primary transition-colors">
+            Dark Mode
+          </Link>
+          <Link href="/impressum" className="hover:text-text-primary transition-colors">
             Impressum
           </Link>
-          <Link href="/datenschutz" className="hover:text-zinc-200 transition-colors">
+          <Link href="/datenschutz" className="hover:text-text-primary transition-colors">
             Datenschutz (DSGVO)
           </Link>
         </nav>

@@ -34,7 +34,7 @@ export const MediaCastTab: React.FC<MediaCastTabProps> = ({ item, details }) => 
   return (
     <div className="space-y-6">
       <div>
-        <h3 className="text-lg font-bold text-[#F1F3F7]">
+        <h3 className="text-lg font-bold text-text-primary">
           {item.type === 'anime'
             ? 'Charaktere & Synchronsprecher (Seiyuu)'
             : item.type === 'book'
@@ -43,7 +43,7 @@ export const MediaCastTab: React.FC<MediaCastTabProps> = ({ item, details }) => 
             ? 'Besetzung, Sprecher & Game Director'
             : 'Schauspieler & Rollenbesetzung'}
         </h3>
-        <p className="text-xs text-zinc-400 mt-0.5">
+        <p className="text-xs text-text-muted mt-0.5">
           {item.type === 'book'
             ? 'Schriftsteller, Verfasser und Übersetzung'
             : item.type === 'anime'
@@ -55,12 +55,12 @@ export const MediaCastTab: React.FC<MediaCastTabProps> = ({ item, details }) => 
       </div>
 
       {details.cast.length === 0 ? (
-        <div className="p-8 rounded-2xl bg-[#181B22] border border-[#282D37] text-center space-y-2">
+        <div className="p-8 rounded-2xl bg-surface border border-border text-center space-y-2">
           <Users className="w-8 h-8 text-zinc-600 mx-auto" />
-          <p className="text-sm font-semibold text-zinc-300">
+          <p className="text-sm font-semibold text-text-primary">
             Keine Besetzungs- oder Mitwirkenden-Daten hinterlegt
           </p>
-          <p className="text-xs text-zinc-500 max-w-md mx-auto">
+          <p className="text-xs text-text-muted max-w-md mx-auto">
             Für diesen Titel wurden keine detaillierten Mitwirkenden im lokalen Datenbestand hinterlegt.
           </p>
         </div>
@@ -73,12 +73,12 @@ export const MediaCastTab: React.FC<MediaCastTabProps> = ({ item, details }) => 
             return (
               <div
                 key={i}
-                className="p-4 rounded-2xl bg-[#181B22] border border-[#282D37] flex items-start gap-3.5 hover:border-zinc-600 transition-all"
+                className="p-4 rounded-2xl bg-surface border border-border flex items-start gap-3.5 hover:border-zinc-600 transition-all"
               >
                 <div
                   className={cn(
                     'w-12 h-12 rounded-xl flex items-center justify-center overflow-hidden flex-shrink-0 border font-bold text-sm',
-                    hasRealAvatar ? 'bg-zinc-800 border-zinc-700' : toneClass
+                    hasRealAvatar ? 'bg-surfaceHover border-border' : toneClass
                   )}
                 >
                   {hasRealAvatar ? (
@@ -89,8 +89,8 @@ export const MediaCastTab: React.FC<MediaCastTabProps> = ({ item, details }) => 
                 </div>
 
                 <div className="min-w-0 flex-1">
-                  <h4 className="font-bold text-sm text-[#F1F3F7] truncate">{c.name}</h4>
-                  <p className="text-xs text-zinc-400 font-medium truncate">{c.role}</p>
+                  <h4 className="font-bold text-sm text-text-primary truncate">{c.name}</h4>
+                  <p className="text-xs text-text-muted font-medium truncate">{c.role}</p>
 
                   {c.voiceActorJp && (
                     <div className="mt-2 text-[11px] text-sky-300 bg-sky-950/30 border border-sky-900/40 rounded px-2 py-0.5 truncate">

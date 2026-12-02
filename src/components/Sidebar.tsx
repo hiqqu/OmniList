@@ -136,49 +136,49 @@ export const Sidebar: React.FC<SidebarProps> = ({
       id: 'all',
       label: 'Alle Medien',
       icon: <Library className="w-4 h-4" />,
-      color: 'text-slate-400',
-      activeStyle: 'bg-zinc-800 text-zinc-100 border-zinc-700 shadow-sm',
-      hoverStyle: 'text-zinc-400 hover:bg-zinc-800/60 hover:text-zinc-200',
+      color: 'text-text-muted',
+      activeStyle: 'bg-primary text-primary-foreground border-primary font-semibold',
+      hoverStyle: 'text-text-muted hover:bg-surfaceHover hover:text-text-primary',
     },
     {
       id: 'movie',
       label: 'Filme',
       icon: <Film className="w-4 h-4" />,
-      color: 'text-rose-400',
-      activeStyle: 'bg-rose-500/15 text-rose-300 border-rose-500/30 shadow-sm shadow-rose-950/20 font-semibold',
-      hoverStyle: 'text-zinc-400 hover:bg-rose-500/10 hover:text-rose-300',
+      color: 'text-rose-600',
+      activeStyle: 'bg-rose-100 text-rose-900 border-rose-300 font-semibold',
+      hoverStyle: 'text-text-muted hover:bg-rose-50 hover:text-rose-800',
     },
     {
       id: 'show',
       label: 'Serien',
       icon: <Tv className="w-4 h-4" />,
-      color: 'text-amber-400',
-      activeStyle: 'bg-amber-500/15 text-amber-300 border-amber-500/30 shadow-sm shadow-amber-950/20 font-semibold',
-      hoverStyle: 'text-zinc-400 hover:bg-amber-500/10 hover:text-amber-300',
+      color: 'text-amber-600',
+      activeStyle: 'bg-amber-100 text-amber-900 border-amber-300 font-semibold',
+      hoverStyle: 'text-text-muted hover:bg-amber-50 hover:text-amber-800',
     },
     {
       id: 'anime',
       label: 'Anime',
       icon: <Sparkles className="w-4 h-4" />,
-      color: 'text-sky-400',
-      activeStyle: 'bg-sky-500/15 text-sky-300 border-sky-500/30 shadow-sm shadow-sky-950/20 font-semibold',
-      hoverStyle: 'text-zinc-400 hover:bg-sky-500/10 hover:text-sky-300',
+      color: 'text-sky-600',
+      activeStyle: 'bg-sky-100 text-sky-900 border-sky-300 font-semibold',
+      hoverStyle: 'text-text-muted hover:bg-sky-50 hover:text-sky-800',
     },
     {
       id: 'book',
       label: 'Bücher',
       icon: <BookOpen className="w-4 h-4" />,
-      color: 'text-orange-400',
-      activeStyle: 'bg-orange-500/15 text-orange-300 border-orange-500/30 shadow-sm shadow-orange-950/20 font-semibold',
-      hoverStyle: 'text-zinc-400 hover:bg-orange-500/10 hover:text-orange-300',
+      color: 'text-orange-600',
+      activeStyle: 'bg-orange-100 text-orange-900 border-orange-300 font-semibold',
+      hoverStyle: 'text-text-muted hover:bg-orange-50 hover:text-orange-800',
     },
     {
       id: 'game',
       label: 'Videospiele',
       icon: <Gamepad2 className="w-4 h-4" />,
-      color: 'text-purple-400',
-      activeStyle: 'bg-purple-500/15 text-purple-300 border-purple-500/30 shadow-sm shadow-purple-950/20 font-semibold',
-      hoverStyle: 'text-zinc-400 hover:bg-purple-500/10 hover:text-purple-300',
+      color: 'text-purple-600',
+      activeStyle: 'bg-purple-100 text-purple-900 border-purple-300 font-semibold',
+      hoverStyle: 'text-text-muted hover:bg-purple-50 hover:text-purple-800',
     },
   ];
 
@@ -193,71 +193,71 @@ export const Sidebar: React.FC<SidebarProps> = ({
       id: 'all',
       label: 'Alle Status',
       icon: <Library className="w-3.5 h-3.5" />,
-      activeStyle: 'bg-zinc-800 text-zinc-100 border-zinc-700 shadow-sm',
-      hoverStyle: 'text-zinc-400 hover:bg-zinc-800/60 hover:text-zinc-200',
+      activeStyle: 'bg-primary text-primary-foreground border-primary font-semibold',
+      hoverStyle: 'text-text-muted hover:bg-surfaceHover hover:text-text-primary',
     },
     {
       id: 'in_progress',
       label: 'Gerade dabei',
-      icon: <Clock className="w-3.5 h-3.5 text-emerald-400" />,
-      activeStyle: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30 shadow-sm font-semibold',
-      hoverStyle: 'text-zinc-400 hover:bg-emerald-500/10 hover:text-emerald-300',
+      icon: <Clock className="w-3.5 h-3.5 text-emerald-600" />,
+      activeStyle: 'bg-emerald-100 text-emerald-900 border-emerald-300 font-semibold',
+      hoverStyle: 'text-text-muted hover:bg-emerald-50 hover:text-emerald-800',
     },
     {
       id: 'planned',
       label: 'Geplant',
-      icon: <BookmarkCheck className="w-3.5 h-3.5 text-sky-400" />,
-      activeStyle: 'bg-sky-500/15 text-sky-300 border-sky-500/30 shadow-sm font-semibold',
-      hoverStyle: 'text-zinc-400 hover:bg-sky-500/10 hover:text-sky-300',
+      icon: <BookmarkCheck className="w-3.5 h-3.5 text-sky-600" />,
+      activeStyle: 'bg-sky-100 text-sky-900 border-sky-300 font-semibold',
+      hoverStyle: 'text-text-muted hover:bg-sky-50 hover:text-sky-800',
     },
     {
       id: 'completed',
       label: 'Beendet',
-      icon: <CheckCircle2 className="w-3.5 h-3.5 text-indigo-400" />,
-      activeStyle: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30 shadow-sm font-semibold',
-      hoverStyle: 'text-zinc-400 hover:bg-indigo-500/10 hover:text-indigo-300',
+      icon: <CheckCircle2 className="w-3.5 h-3.5 text-indigo-600" />,
+      activeStyle: 'bg-indigo-100 text-indigo-900 border-indigo-300 font-semibold',
+      hoverStyle: 'text-text-muted hover:bg-indigo-50 hover:text-indigo-800',
     },
     {
       id: 'paused',
       label: 'Pausiert',
-      icon: <PauseCircle className="w-3.5 h-3.5 text-amber-400" />,
-      activeStyle: 'bg-amber-500/15 text-amber-300 border-amber-500/30 shadow-sm font-semibold',
-      hoverStyle: 'text-zinc-400 hover:bg-amber-500/10 hover:text-amber-300',
+      icon: <PauseCircle className="w-3.5 h-3.5 text-amber-600" />,
+      activeStyle: 'bg-amber-100 text-amber-900 border-amber-300 font-semibold',
+      hoverStyle: 'text-text-muted hover:bg-amber-50 hover:text-amber-800',
     },
     {
       id: 'dropped',
       label: 'Abgebrochen',
-      icon: <XCircle className="w-3.5 h-3.5 text-rose-400" />,
-      activeStyle: 'bg-rose-500/15 text-rose-300 border-rose-500/30 shadow-sm font-semibold',
-      hoverStyle: 'text-zinc-400 hover:bg-rose-500/10 hover:text-rose-300',
+      icon: <XCircle className="w-3.5 h-3.5 text-rose-600" />,
+      activeStyle: 'bg-rose-100 text-rose-900 border-rose-300 font-semibold',
+      hoverStyle: 'text-text-muted hover:bg-rose-50 hover:text-rose-800',
     },
     {
       id: 'not_interested',
       label: 'Kein Interesse',
-      icon: <Ban className="w-3.5 h-3.5 text-zinc-400" />,
-      activeStyle: 'bg-zinc-700/40 text-zinc-200 border-zinc-600/50 shadow-sm font-semibold',
-      hoverStyle: 'text-zinc-400 hover:bg-zinc-800/70 hover:text-zinc-200',
+      icon: <Ban className="w-3.5 h-3.5 text-text-muted" />,
+      activeStyle: 'bg-surfaceHover text-text-primary border-border font-semibold',
+      hoverStyle: 'text-text-muted hover:bg-surfaceHover hover:text-text-primary',
     },
     {
       id: 'live_service',
       label: 'Live-Service',
-      icon: <Infinity className="w-3.5 h-3.5 text-cyan-400" />,
-      activeStyle: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30 shadow-sm font-semibold',
-      hoverStyle: 'text-zinc-400 hover:bg-cyan-500/10 hover:text-cyan-300',
+      icon: <Infinity className="w-3.5 h-3.5 text-cyan-600" />,
+      activeStyle: 'bg-cyan-100 text-cyan-900 border-cyan-300 font-semibold',
+      hoverStyle: 'text-text-muted hover:bg-cyan-50 hover:text-cyan-800',
     },
   ];
 
   const renderContent = (isMobile: boolean) => (
     <>
       {/* Brand Header */}
-      <div className="p-4 sm:p-5 border-b border-[#282D37] flex items-center justify-between">
+      <div className="p-4 sm:p-5 border-b border-border flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-zinc-700 to-zinc-500 flex items-center justify-center shadow-lg shadow-black/30 border border-zinc-600/50">
-            <Radar className="w-5 h-5 text-white" />
+          <div className="w-9 h-9 rounded-lg bg-[#0a0a0a] text-[#c8e636] border border-border flex items-center justify-center shrink-0">
+            <Radar className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-lg font-bold tracking-tight text-[#F1F3F7]">OmniList</h1>
-            <p className="text-xs text-zinc-400">Medien-Tracker &amp; Radar</p>
+            <h1 className="font-display text-xl font-extrabold uppercase tracking-tight text-text-primary leading-none">OmniList</h1>
+            <p className="text-[11px] text-text-muted mt-0.5">Medien-Tracker &amp; Radar</p>
           </div>
         </div>
 
@@ -265,7 +265,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             type="button"
             onClick={onCloseMobile}
-            className="w-8 h-8 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center transition-colors"
+            className="w-8 h-8 rounded-full bg-background hover:bg-surfaceHover text-text-muted hover:text-text-primary flex items-center justify-center transition-colors border border-border"
             title="Menü schließen"
             aria-label="Menü schließen"
           >
@@ -275,7 +275,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             type="button"
             onClick={onOpenCommandPalette}
-            className="p-2 rounded-xl bg-[#0F1117] border border-[#282D37] hover:border-zinc-500 text-zinc-400 hover:text-white transition-colors"
+            className="p-2 rounded-xl bg-background border border-border hover:border-primary text-text-muted hover:text-text-primary transition-colors"
             title="Schnellsuche (Strg+K)"
             aria-label="Befehlspalette öffnen"
           >
@@ -287,7 +287,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Navigation Links */}
       <div className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
         <div>
-          <div className="px-3 mb-2 text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+          <div className="px-3 mb-2 text-[11px] font-bold uppercase tracking-wider text-text-muted">
             Hauptmenü
           </div>
           <div className="space-y-1.5">
@@ -297,8 +297,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
               className={cn(
                 'w-full flex items-center justify-between px-3.5 py-2.5 rounded-full text-sm font-bold transition-all',
                 currentView === 'dashboard'
-                  ? 'bg-zinc-100 text-zinc-950 shadow-md shadow-black/20'
-                  : 'text-zinc-400 hover:bg-zinc-800/60 hover:text-zinc-200'
+                  ? 'bg-primary text-primary-foreground shadow-sm'
+                  : 'text-text-muted hover:bg-surfaceHover hover:text-text-primary'
               )}
             >
               <div className="flex items-center gap-3">
@@ -308,7 +308,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <span
                 className={cn(
                   'text-xs px-2 py-0.5 rounded-full font-bold tabular-nums',
-                  currentView === 'dashboard' ? 'bg-zinc-950/15 text-zinc-950' : 'bg-zinc-900 text-zinc-400'
+                  currentView === 'dashboard' ? 'bg-white/20 text-white' : 'bg-background text-text-muted'
                 )}
               >
                 {totalMediaCount}
@@ -321,8 +321,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
               className={cn(
                 'w-full flex items-center justify-between px-3.5 py-2.5 rounded-full text-sm font-bold transition-all',
                 currentView === 'sequel_radar'
-                  ? 'bg-rose-500 text-white shadow-md shadow-rose-950/30'
-                  : 'text-zinc-400 hover:bg-rose-500/10 hover:text-rose-300'
+                  ? 'bg-rose-600 text-white shadow-sm'
+                  : 'text-text-muted hover:bg-rose-50 hover:text-rose-700'
               )}
             >
               <div className="flex items-center gap-3">
@@ -330,11 +330,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <Radar
                     className={cn(
                       'w-4 h-4',
-                      sequelCount > 0 && (currentView === 'sequel_radar' ? 'text-white' : 'text-rose-400')
+                      sequelCount > 0 && (currentView === 'sequel_radar' ? 'text-white' : 'text-rose-600')
                     )}
                   />
                   {sequelCount > 0 && (
-                    <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-rose-500 animate-ping" />
+                    <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-rose-600 animate-ping" />
                   )}
                 </div>
                 <span>Sequel Radar</span>
@@ -343,7 +343,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <span
                   className={cn(
                     'text-xs px-2 py-0.5 rounded-full font-bold tabular-nums',
-                    currentView === 'sequel_radar' ? 'bg-white/20 text-white' : 'bg-rose-500 text-white'
+                    currentView === 'sequel_radar' ? 'bg-white/20 text-white' : 'bg-rose-600 text-white'
                   )}
                 >
                   {sequelCount} neu
@@ -354,13 +354,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <Link
               href="/stats"
               onClick={() => onCloseMobile?.()}
-              className="w-full flex items-center justify-between px-3.5 py-2 rounded-full text-xs font-semibold text-zinc-400 hover:bg-sky-500/10 hover:text-sky-300 transition-all"
+              className="w-full flex items-center justify-between px-3.5 py-2 rounded-full text-xs font-semibold text-text-muted hover:bg-surfaceHover hover:text-text-primary transition-all"
             >
               <div className="flex items-center gap-3">
-                <BarChart3 className="w-4 h-4 text-sky-400" />
+                <BarChart3 className="w-4 h-4 text-text-primary" />
                 <span>Statistiken &amp; Auswertung</span>
               </div>
-              <span className="text-[10px] text-zinc-500">&rarr;</span>
+              <span className="text-[10px] text-text-muted">&rarr;</span>
             </Link>
           </div>
         </div>
@@ -368,7 +368,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* Medientypen Filter */}
         {currentView === 'dashboard' && (
           <div>
-            <div className="px-3 mb-2 text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+            <div className="px-3 mb-2 text-[11px] font-bold uppercase tracking-wider text-text-muted">
               Medientypen
             </div>
             <div className="space-y-1">
@@ -384,7 +384,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       isActive ? tf.activeStyle : `border-transparent ${tf.hoverStyle}`
                     )}
                   >
-                    <span className={tf.color}>{tf.icon}</span>
+                    <span className={isActive && tf.id === 'all' ? 'text-primary-foreground' : tf.color}>{tf.icon}</span>
                     <span>{tf.label}</span>
                   </button>
                 );
@@ -396,13 +396,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* Custom Lists */}
         {currentView === 'dashboard' && onToggleCustomList && (
           <div>
-            <div className="px-3 mb-2 text-[11px] font-bold uppercase tracking-wider text-zinc-400 flex items-center justify-between">
+            <div className="px-3 mb-2 text-[11px] font-bold uppercase tracking-wider text-text-muted flex items-center justify-between">
               <span>Eigene Listen</span>
               {onCreateCustomList && (
                 <button
                   type="button"
                   onClick={() => setShowNewListInput((prev) => !prev)}
-                  className="text-zinc-400 hover:text-white p-0.5 rounded transition-colors"
+                  className="text-text-muted hover:text-text-primary p-0.5 rounded transition-colors"
                   title="Neue Liste erstellen"
                   aria-label="Neue Liste erstellen"
                 >
@@ -419,11 +419,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   onChange={(e) => setNewListName(e.target.value)}
                   placeholder="Listenname..."
                   autoFocus
-                  className="flex-1 min-w-0 bg-[#0F1117] border border-[#282D37] focus:border-sky-500 rounded-lg px-2.5 py-1 text-xs text-zinc-100 focus:outline-none"
+                  className="flex-1 min-w-0 bg-background border border-border focus:border-primary rounded-lg px-2.5 py-1 text-xs text-text-primary focus:outline-none"
                 />
                 <button
                   type="submit"
-                  className="px-2 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold"
+                  className="px-2 py-1 rounded-lg bg-primary hover:bg-primary-hover text-primary-foreground text-[11px] font-bold"
                 >
                   OK
                 </button>
@@ -431,7 +431,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             )}
 
             {customLists.length === 0 ? (
-              <p className="px-3 text-[11px] text-zinc-500">
+              <p className="px-3 text-[11px] text-text-muted">
                 Keine eigenen Listen. Klicke auf + um z. B. &ldquo;Favoriten&rdquo; anzulegen.
               </p>
             ) : (
@@ -446,15 +446,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       className={cn(
                         'w-full flex items-center justify-between px-3 py-1.5 rounded-xl text-xs font-medium border transition-all text-left',
                         isActive
-                          ? 'bg-sky-500/15 text-sky-300 border-sky-500/30 font-semibold'
-                          : 'border-transparent text-zinc-400 hover:bg-zinc-800/60 hover:text-zinc-200'
+                          ? 'bg-accent/40 text-text-primary border-primary font-semibold'
+                          : 'border-transparent text-text-muted hover:bg-surfaceHover hover:text-text-primary'
                       )}
                     >
                       <span className="flex items-center gap-2.5 truncate">
-                        <ListChecks className={cn('w-3.5 h-3.5 shrink-0', isActive ? 'text-sky-400' : 'text-zinc-500')} />
+                        <ListChecks className={cn('w-3.5 h-3.5 shrink-0', isActive ? 'text-text-primary' : 'text-text-muted')} />
                         <span className="truncate">{listName}</span>
                       </span>
-                      {isActive && <Check className="w-3 h-3 text-sky-400 shrink-0" />}
+                      {isActive && <Check className="w-3 h-3 text-text-primary shrink-0" />}
                     </button>
                   );
                 })}
@@ -466,7 +466,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* Status Filter */}
         {currentView === 'dashboard' && (
           <div>
-            <div className="px-3 mb-2 text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+            <div className="px-3 mb-2 text-[11px] font-bold uppercase tracking-wider text-text-muted">
               Status
             </div>
             <div className="space-y-1">
@@ -490,25 +490,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </div>
 
             {onToggleOnlyOwned && (
-              <div className="mt-4 pt-3 border-t border-[#282D37]">
+              <div className="mt-4 pt-3 border-t border-border">
                 <button
                   type="button"
                   onClick={() => handleItemClick(() => onToggleOnlyOwned())}
                   className={cn(
                     'w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium border transition-all',
                     onlyOwned
-                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 shadow-sm font-semibold'
-                      : 'border-[#282D37] text-zinc-400 hover:bg-[#212631] hover:text-zinc-200'
+                      ? 'bg-emerald-100 text-emerald-900 border-emerald-400 font-semibold'
+                      : 'border-border text-text-muted hover:bg-surfaceHover hover:text-text-primary'
                   )}
                 >
                   <div className="flex items-center gap-2.5">
-                    <PackageCheck className={cn('w-4 h-4', onlyOwned ? 'text-emerald-400' : 'text-zinc-500')} />
+                    <PackageCheck className={cn('w-4 h-4', onlyOwned ? 'text-emerald-700' : 'text-text-muted')} />
                     <span>Nur im Besitz</span>
                   </div>
                   <div
                     className={cn(
                       'w-4 h-4 rounded border flex items-center justify-center transition-colors',
-                      onlyOwned ? 'bg-emerald-500 border-emerald-500 text-black' : 'border-zinc-600 bg-zinc-900'
+                      onlyOwned ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-border bg-background'
                     )}
                   >
                     {onlyOwned && <Check className="w-3 h-3 stroke-[3]" />}
@@ -521,16 +521,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* Footer Actions */}
-      <div className="p-3 border-t border-[#282D37] space-y-2 bg-[#181B22]/50">
+      <div className="p-3 border-t border-border space-y-2 bg-background/60">
         {onQuickGamingSync && (
           <button
             type="button"
             onClick={() => handleItemClick(() => onQuickGamingSync())}
             disabled={isQuickSyncing}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-full text-xs font-semibold bg-purple-500/15 hover:bg-purple-500/25 text-purple-300 border border-purple-500/30 transition-all active:scale-95 shadow-sm disabled:opacity-50"
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-full text-xs font-semibold bg-surface hover:bg-surfaceHover text-text-primary border border-border transition-all active:scale-95 disabled:opacity-50"
             title="Gleicht Spielzeiten, Erfolge und neue Titel von Steam, PSN & GOG ab"
           >
-            <RefreshCw className={cn('w-3.5 h-3.5 text-purple-400', isQuickSyncing && 'animate-spin')} />
+            <RefreshCw className={cn('w-3.5 h-3.5 text-purple-600', isQuickSyncing && 'animate-spin')} />
             <span>{isQuickSyncing ? 'Gleicht ab...' : 'Gaming-Sync'}</span>
           </button>
         )}
@@ -539,9 +539,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             type="button"
             onClick={() => handleItemClick(() => onOpenSyncModal())}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-full text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition-all active:scale-95 shadow-sm"
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-full text-xs font-semibold bg-surface hover:bg-surfaceHover text-text-primary border border-border transition-all active:scale-95"
           >
-            <Cloud className="w-3.5 h-3.5 text-emerald-400" />
+            <Cloud className="w-3.5 h-3.5 text-emerald-600" />
             <span>Sync &amp; Import</span>
           </button>
         )}
@@ -550,13 +550,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             type="button"
             onClick={() => handleItemClick(() => onOpenTrashModal())}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-full text-xs font-semibold bg-zinc-800/80 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 transition-all active:scale-95 shadow-sm"
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-full text-xs font-semibold bg-surface hover:bg-surfaceHover text-text-primary border border-border transition-all active:scale-95"
             title="Gelöschte Medien & Fortsetzungen anzeigen"
           >
-            <Trash2 className="w-3.5 h-3.5 text-zinc-400" />
+            <Trash2 className="w-3.5 h-3.5 text-text-muted" />
             <span>Papierkorb</span>
             {trashCount > 0 && (
-              <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-zinc-700 text-zinc-200 tabular-nums">
+              <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-primary text-primary-foreground tabular-nums">
                 {trashCount}
               </span>
             )}
@@ -567,31 +567,31 @@ export const Sidebar: React.FC<SidebarProps> = ({
           type="button"
           onClick={onCheckSequels}
           disabled={isCheckingSequels}
-          className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-full text-xs font-semibold bg-zinc-800/80 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 transition-all disabled:opacity-50"
+          className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-full text-xs font-semibold bg-primary hover:bg-primary-hover text-primary-foreground transition-all disabled:opacity-50"
         >
-          <RefreshCw className={cn('w-3.5 h-3.5', isCheckingSequels && 'animate-spin text-zinc-300')} />
+          <RefreshCw className={cn('w-3.5 h-3.5', isCheckingSequels && 'animate-spin')} />
           <span>{isCheckingSequels ? 'Prüfe Fortsetzungen...' : 'Sequel Radar prüfen'}</span>
         </button>
 
         <button
           type="button"
           onClick={() => handleItemClick(() => onResetLibrary())}
-          className="w-full flex items-center justify-center gap-2 px-3 py-1.5 rounded-full text-[11px] font-medium text-zinc-400 hover:text-rose-400 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70"
+          className="w-full flex items-center justify-center gap-2 px-3 py-1.5 rounded-full text-[11px] font-medium text-text-muted hover:text-rose-600 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
         >
           <RotateCcw className="w-3 h-3" />
           <span>Sammlung zurücksetzen</span>
         </button>
 
-        <div className="pt-2 border-t border-[#282D37]/70 flex items-center justify-center gap-2 text-[11px] text-zinc-400">
-          <Link href="/welcome" onClick={() => onCloseMobile?.()} className="hover:text-zinc-200 transition-colors">
+        <div className="pt-2 border-t border-border flex items-center justify-center gap-2 text-[11px] text-text-muted">
+          <Link href="/welcome" onClick={() => onCloseMobile?.()} className="hover:text-text-primary transition-colors">
             Über
           </Link>
           <span>•</span>
-          <Link href="/impressum" onClick={() => onCloseMobile?.()} className="hover:text-zinc-200 transition-colors">
+          <Link href="/impressum" onClick={() => onCloseMobile?.()} className="hover:text-text-primary transition-colors">
             Impressum
           </Link>
           <span>•</span>
-          <Link href="/datenschutz" onClick={() => onCloseMobile?.()} className="hover:text-zinc-200 transition-colors">
+          <Link href="/datenschutz" onClick={() => onCloseMobile?.()} className="hover:text-text-primary transition-colors">
             DSGVO
           </Link>
         </div>
@@ -603,12 +603,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <>
       {isMobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="fixed inset-0 bg-black/75 backdrop-blur-sm transition-opacity" onClick={onCloseMobile} />
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity" onClick={onCloseMobile} />
           <aside
             role="dialog"
             aria-modal="true"
             aria-label="Navigation und Filter"
-            className="relative z-50 w-72 max-w-[85vw] h-full bg-[#181B22] border-r border-[#282D37] flex flex-col shadow-2xl animate-slideRight select-none"
+            className="relative z-50 w-72 max-w-[85vw] h-full bg-surface border-r border-border flex flex-col shadow-2xl animate-slideRight select-none"
           >
             {renderContent(true)}
           </aside>
@@ -617,7 +617,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       <aside
         className={cn(
-          'hidden lg:flex w-64 xl:w-72 flex-shrink-0 bg-[#181B22]/95 backdrop-blur border-r border-[#282D37] flex-col h-screen sticky top-0 select-none z-30',
+          'hidden lg:flex w-64 xl:w-72 flex-shrink-0 bg-surface border-r border-border flex-col h-screen sticky top-0 select-none z-30',
           className
         )}
       >

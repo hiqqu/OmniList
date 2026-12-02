@@ -69,19 +69,19 @@ export const SyncModal: React.FC<SyncModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="sync-modal-title"
-        className="w-full max-w-xl bg-[#181B22] border border-[#282D37] rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]"
+        className="w-full max-w-xl bg-surface border border-border rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]"
       >
         {/* Header */}
-        <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-[#282D37] flex items-center justify-between shrink-0">
+        <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-border flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-full bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
               <Cloud className="w-4 h-4" />
             </div>
             <div>
-              <h3 id="sync-modal-title" className="font-bold text-[#F1F3F7] text-sm sm:text-base">
+              <h3 id="sync-modal-title" className="font-bold text-text-primary text-sm sm:text-base">
                 Geräte-Sync &amp; Import
               </h3>
-              <p className="text-[10px] sm:text-[11px] text-zinc-400">
+              <p className="text-[10px] sm:text-[11px] text-text-muted">
                 Cloud-Backup, Spiele-Accounts (Steam, PSN, GOG) &amp; CSV/JSON-Import
               </p>
             </div>
@@ -90,22 +90,22 @@ export const SyncModal: React.FC<SyncModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Dialog schließen"
-            className="w-7 h-7 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-[#F1F3F7] flex items-center justify-center transition-colors shrink-0"
+            className="w-7 h-7 rounded-full bg-surfaceHover hover:bg-border text-text-muted hover:text-text-primary flex items-center justify-center transition-colors shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Tab Switcher */}
-        <div className="flex border-b border-[#282D37] bg-[#0F1117]/40 px-3 sm:px-4 pt-2 gap-2 overflow-x-auto scrollbar-none shrink-0">
+        <div className="flex border-b border-border bg-background/40 px-3 sm:px-4 pt-2 gap-2 overflow-x-auto scrollbar-none shrink-0">
           <button
             type="button"
             onClick={() => { setActiveTab('cloud'); setFeedback(null); }}
             className={cn(
               'flex items-center gap-2 px-3.5 py-2 text-xs font-bold rounded-t-xl transition-all border-b-2 whitespace-nowrap',
               activeTab === 'cloud'
-                ? 'border-emerald-500 text-emerald-300 bg-[#181B22]'
-                : 'border-transparent text-zinc-400 hover:text-zinc-200'
+                ? 'border-emerald-500 text-emerald-300 bg-surface'
+                : 'border-transparent text-text-muted hover:text-text-primary'
             )}
           >
             <Cloud className="w-3.5 h-3.5" />
@@ -118,8 +118,8 @@ export const SyncModal: React.FC<SyncModalProps> = ({
             className={cn(
               'flex items-center gap-2 px-3.5 py-2 text-xs font-bold rounded-t-xl transition-all border-b-2 whitespace-nowrap',
               activeTab === 'gaming'
-                ? 'border-blue-500 text-blue-300 bg-[#181B22]'
-                : 'border-transparent text-zinc-400 hover:text-zinc-200'
+                ? 'border-blue-500 text-blue-300 bg-surface'
+                : 'border-transparent text-text-muted hover:text-text-primary'
             )}
           >
             <Gamepad2 className="w-3.5 h-3.5 text-blue-400" />
@@ -132,8 +132,8 @@ export const SyncModal: React.FC<SyncModalProps> = ({
             className={cn(
               'flex items-center gap-2 px-3.5 py-2 text-xs font-bold rounded-t-xl transition-all border-b-2 whitespace-nowrap',
               activeTab === 'file'
-                ? 'border-sky-500 text-sky-300 bg-[#181B22]'
-                : 'border-transparent text-zinc-400 hover:text-zinc-200'
+                ? 'border-sky-500 text-sky-300 bg-surface'
+                : 'border-transparent text-text-muted hover:text-text-primary'
             )}
           >
             <HardDrive className="w-3.5 h-3.5 text-sky-400" />

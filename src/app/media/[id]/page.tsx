@@ -198,7 +198,7 @@ export default function MediaDetailPage() {
 
   if (!isLoaded) {
     return (
-      <div className="min-h-screen bg-[#0F1117] flex items-center justify-center">
+      <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="w-8 h-8 border-2 border-zinc-400 border-t-transparent rounded-full animate-spin" />
       </div>
     );
@@ -206,9 +206,9 @@ export default function MediaDetailPage() {
 
   if (!item || !details) {
     return (
-      <div className="min-h-screen bg-[#0F1117] text-[#F1F3F7] flex flex-col items-center justify-center p-6 text-center">
+      <div className="min-h-screen bg-background text-text-primary flex flex-col items-center justify-center p-6 text-center">
         <h2 className="text-xl font-bold mb-2">Medium nicht gefunden</h2>
-        <p className="text-sm text-zinc-400 mb-6">
+        <p className="text-sm text-text-muted mb-6">
           Dieser Eintrag wurde möglicherweise gelöscht oder existiert nicht.
         </p>
         <Link
@@ -242,13 +242,13 @@ export default function MediaDetailPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0F1117] text-[#F1F3F7]">
+    <div className="min-h-screen bg-background text-text-primary">
       {/* Top Sticky Bar */}
-      <header className="sticky top-0 z-30 bg-[#0F1117]/90 backdrop-blur-md border-b border-[#282D37] px-3.5 sm:px-6 h-12 sm:h-14 flex items-center">
+      <header className="sticky top-0 z-30 bg-background/90 backdrop-blur-md border-b border-border px-3.5 sm:px-6 h-12 sm:h-14 flex items-center">
         <div className="max-w-6xl mx-auto w-full flex items-center justify-between gap-2">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 rounded-full bg-[#181B22] hover:bg-[#212631] border border-[#282D37] text-xs font-bold text-zinc-300 hover:text-white transition-all shadow-sm"
+            className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 rounded-full bg-surface hover:bg-surfaceHover border border-border text-xs font-bold text-text-primary hover:text-text-primary transition-all shadow-sm"
           >
             <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             <span className="hidden xs:inline">Zurück</span>
@@ -258,7 +258,7 @@ export default function MediaDetailPage() {
           <button
             type="button"
             onClick={() => setIsEditModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-full bg-[#181B22] hover:bg-zinc-800 border border-[#282D37] text-xs font-bold text-zinc-300 hover:text-white transition-all shadow-sm"
+            className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-full bg-surface hover:bg-surfaceHover border border-border text-xs font-bold text-text-primary hover:text-text-primary transition-all shadow-sm"
           >
             <Edit2 className="w-3.5 h-3.5 text-amber-400" />
             <span>Bearbeiten</span>
@@ -284,7 +284,7 @@ export default function MediaDetailPage() {
       />
 
       {/* Sticky Sub-Navigation Tabs */}
-      <div className="bg-[#181B22]/95 backdrop-blur border-b border-[#282D37] sticky top-12 sm:top-14 z-20">
+      <div className="bg-surface/95 backdrop-blur border-b border-border sticky top-12 sm:top-14 z-20">
         <div className="max-w-6xl mx-auto px-3.5 sm:px-6 flex items-center gap-2 overflow-x-auto py-2 scrollbar-none">
           <button
             type="button"
@@ -293,7 +293,7 @@ export default function MediaDetailPage() {
               'px-4 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap',
               activeTab === 'overview'
                 ? 'bg-zinc-100 text-zinc-950 shadow-md'
-                : 'text-zinc-400 hover:text-white hover:bg-zinc-800'
+                : 'text-text-muted hover:text-text-primary hover:bg-surfaceHover'
             )}
           >
             <Info className="w-3.5 h-3.5" />
@@ -307,7 +307,7 @@ export default function MediaDetailPage() {
               'px-4 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap',
               activeTab === 'cast'
                 ? 'bg-zinc-100 text-zinc-950 shadow-md'
-                : 'text-zinc-400 hover:text-white hover:bg-zinc-800'
+                : 'text-text-muted hover:text-text-primary hover:bg-surfaceHover'
             )}
           >
             {item.type === 'book' ? <BookOpen className="w-3.5 h-3.5" /> : <Users className="w-3.5 h-3.5" />}
@@ -329,7 +329,7 @@ export default function MediaDetailPage() {
               'px-4 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap',
               activeTab === 'reviews'
                 ? 'bg-zinc-100 text-zinc-950 shadow-md'
-                : 'text-zinc-400 hover:text-white hover:bg-zinc-800'
+                : 'text-text-muted hover:text-text-primary hover:bg-surfaceHover'
             )}
           >
             <Award className="w-3.5 h-3.5" />
@@ -343,7 +343,7 @@ export default function MediaDetailPage() {
               'px-4 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap',
               activeTab === 'notes'
                 ? 'bg-zinc-100 text-zinc-950 shadow-md'
-                : 'text-zinc-400 hover:text-white hover:bg-zinc-800'
+                : 'text-text-muted hover:text-text-primary hover:bg-surfaceHover'
             )}
           >
             <MessageSquare className="w-3.5 h-3.5" />

@@ -86,36 +86,36 @@ const FEATURES = [
     title: 'Listen, Tagebuch & Strg+K',
     description:
       'Eigene Sammlungslisten, Start-/Enddaten, Kachel- oder kompakte Tabellenansicht sowie schnelle Befehlspalette.',
-    icon: <Command className="w-5 h-5 text-zinc-200" />,
+    icon: <Command className="w-5 h-5 text-text-primary" />,
   },
 ];
 
 export default function WelcomePage() {
   return (
-    <div className="min-h-screen bg-[#0F1117] text-[#F1F3F7] flex flex-col">
+    <div className="min-h-screen bg-background text-text-primary flex flex-col">
       {/* Top Navbar */}
-      <header className="sticky top-0 z-30 bg-[#0F1117]/90 backdrop-blur-md border-b border-[#282D37]">
+      <header className="sticky top-0 z-30 bg-background/90 backdrop-blur-md border-b border-border">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <Link href="/welcome" className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-zinc-700 to-zinc-500 flex items-center justify-center border border-zinc-600/50 shadow-lg">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-zinc-700 to-zinc-500 flex items-center justify-center border border-border/50 shadow-lg">
               <Radar className="w-5 h-5 text-white" />
             </div>
             <div>
-              <span className="font-bold text-base tracking-tight text-[#F1F3F7] block leading-none">
+              <span className="font-bold text-base tracking-tight text-text-primary block leading-none">
                 OmniList
               </span>
-              <span className="text-[11px] text-zinc-400">Medien-Tracker &amp; Radar</span>
+              <span className="text-[11px] text-text-muted">Medien-Tracker &amp; Radar</span>
             </div>
           </Link>
 
           <div className="flex items-center gap-3 sm:gap-5 text-xs font-semibold">
-            <a href="#features" className="hidden sm:inline text-zinc-400 hover:text-white transition-colors">
+            <a href="#features" className="hidden sm:inline text-text-muted hover:text-text-primary transition-colors">
               Features
             </a>
-            <Link href="/impressum" className="hidden md:inline text-zinc-400 hover:text-white transition-colors">
+            <Link href="/impressum" className="hidden md:inline text-text-muted hover:text-text-primary transition-colors">
               Impressum
             </Link>
-            <Link href="/datenschutz" className="hidden md:inline text-zinc-400 hover:text-white transition-colors">
+            <Link href="/datenschutz" className="hidden md:inline text-text-muted hover:text-text-primary transition-colors">
               Datenschutz
             </Link>
             <Link
@@ -131,23 +131,23 @@ export default function WelcomePage() {
 
       <main className="flex-1">
         {/* Hero */}
-        <section className="relative overflow-hidden border-b border-[#282D37]">
+        <section className="relative overflow-hidden border-b border-border">
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(56,189,248,0.12),transparent_60%)] pointer-events-none" />
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24 relative z-10">
             <div className="max-w-3xl mx-auto text-center space-y-6">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#181B22] border border-[#282D37] text-xs font-semibold text-zinc-300">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-surface border border-border text-xs font-semibold text-text-primary">
                 <Radar className="w-3.5 h-3.5 text-rose-400" />
                 <span>Filme, Serien, Anime, Bücher &amp; Videospiele an einem Ort</span>
               </div>
 
-              <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#F1F3F7] leading-[1.12]">
+              <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-text-primary leading-[1.12]">
                 Alle deine Medien. <br className="hidden sm:inline" />
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-purple-400 to-rose-400">
                   Ein Tracker. Kein Chaos.
                 </span>
               </h1>
 
-              <p className="text-sm sm:text-base text-zinc-400 max-w-2xl mx-auto leading-relaxed">
+              <p className="text-sm sm:text-base text-text-muted max-w-2xl mx-auto leading-relaxed">
                 Verwalte deinen gesamten Backlog lokal im Browser – ohne Account-Zwang, mit automatischem Sequel Radar,
                 Steam/PSN/GOG-Abgleich und Import für Letterboxd, IMDb, Goodreads &amp; AniList.
               </p>
@@ -162,14 +162,14 @@ export default function WelcomePage() {
                 </Link>
                 <Link
                   href="/stats"
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-[#181B22] hover:bg-[#212631] border border-[#282D37] text-zinc-200 font-semibold text-sm transition-all"
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-surface hover:bg-surfaceHover border border-border text-text-primary font-semibold text-sm transition-all"
                 >
                   <BarChart3 className="w-4 h-4 text-sky-400" />
                   <span>Statistiken ansehen</span>
                 </Link>
               </div>
 
-              <div className="flex flex-wrap items-center justify-center gap-4 pt-3 text-xs text-zinc-400">
+              <div className="flex flex-wrap items-center justify-center gap-4 pt-3 text-xs text-text-muted">
                 <span className="inline-flex items-center gap-1.5">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
                   Keine Registrierung nötig
@@ -190,10 +190,10 @@ export default function WelcomePage() {
         {/* 5 Categories */}
         <section className="max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-16 space-y-8">
           <div className="text-center space-y-2">
-            <h2 className="text-xl sm:text-2xl font-bold text-[#F1F3F7]">
+            <h2 className="text-xl sm:text-2xl font-bold text-text-primary">
               Spezialisiert auf fünf Medienwelten
             </h2>
-            <p className="text-xs sm:text-sm text-zinc-400">
+            <p className="text-xs sm:text-sm text-text-muted">
               Jede Kategorie bringt eigene Einheiten, Filter und Metadaten-Quellen mit.
             </p>
           </div>
@@ -202,26 +202,26 @@ export default function WelcomePage() {
             {CATEGORIES.map((cat) => (
               <div
                 key={cat.label}
-                className="p-5 rounded-2xl bg-[#181B22] border border-[#282D37] space-y-3 hover:border-zinc-600 transition-colors"
+                className="p-5 rounded-2xl bg-surface border border-border space-y-3 hover:border-border transition-colors"
               >
                 <div className={`w-10 h-10 rounded-xl border flex items-center justify-center ${cat.tone}`}>
                   {cat.icon}
                 </div>
-                <h3 className="text-sm font-bold text-[#F1F3F7]">{cat.label}</h3>
-                <p className="text-xs text-zinc-400 leading-relaxed">{cat.detail}</p>
+                <h3 className="text-sm font-bold text-text-primary">{cat.label}</h3>
+                <p className="text-xs text-text-muted leading-relaxed">{cat.detail}</p>
               </div>
             ))}
           </div>
         </section>
 
         {/* Features Grid */}
-        <section id="features" className="border-t border-[#282D37] bg-[#13161C]/60">
+        <section id="features" className="border-t border-border bg-surface/60">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-20 space-y-10">
             <div className="text-center space-y-2">
-              <h2 className="text-xl sm:text-2xl font-bold text-[#F1F3F7]">
+              <h2 className="text-xl sm:text-2xl font-bold text-text-primary">
                 Durchdachte Werkzeuge für große Sammlungen
               </h2>
-              <p className="text-xs sm:text-sm text-zinc-400">
+              <p className="text-xs sm:text-sm text-text-muted">
                 Vom schnellen `+1`-Klick bis zur detaillierten Auswertung.
               </p>
             </div>
@@ -230,21 +230,21 @@ export default function WelcomePage() {
               {FEATURES.map((feat) => (
                 <div
                   key={feat.title}
-                  className="p-6 rounded-2xl bg-[#181B22] border border-[#282D37] space-y-2.5"
+                  className="p-6 rounded-2xl bg-surface border border-border space-y-2.5"
                 >
-                  <div className="w-10 h-10 rounded-xl bg-[#0F1117] border border-[#282D37] flex items-center justify-center">
+                  <div className="w-10 h-10 rounded-xl bg-background border border-border flex items-center justify-center">
                     {feat.icon}
                   </div>
-                  <h3 className="text-sm font-bold text-[#F1F3F7]">{feat.title}</h3>
-                  <p className="text-xs text-zinc-400 leading-relaxed">{feat.description}</p>
+                  <h3 className="text-sm font-bold text-text-primary">{feat.title}</h3>
+                  <p className="text-xs text-text-muted leading-relaxed">{feat.description}</p>
                 </div>
               ))}
             </div>
 
             {/* Bottom CTA */}
-            <div className="p-8 rounded-3xl bg-gradient-to-r from-sky-950/30 via-[#181B22] to-rose-950/30 border border-[#282D37] text-center space-y-4">
-              <h3 className="text-xl font-bold text-[#F1F3F7]">Bereit für mehr Überblick?</h3>
-              <p className="text-xs sm:text-sm text-zinc-400 max-w-lg mx-auto">
+            <div className="p-8 rounded-3xl bg-surface border border-border text-center space-y-4">
+              <h3 className="text-xl font-bold text-text-primary">Bereit für mehr Überblick?</h3>
+              <p className="text-xs sm:text-sm text-text-muted max-w-lg mx-auto">
                 Starte direkt in deiner lokalen Sammlung oder importiere deine bestehenden Listen in wenigen Sekunden.
               </p>
               <Link

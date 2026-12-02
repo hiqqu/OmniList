@@ -44,9 +44,9 @@ export const MediaListView: React.FC<MediaListViewProps> = ({
   onToggleSelect,
 }) => {
   return (
-    <div className="bg-[#181B22] border border-[#282D37] rounded-2xl overflow-hidden shadow-lg">
+    <div className="bg-surface border border-border rounded-2xl overflow-hidden shadow-lg">
       {/* Desktop Header */}
-      <div className="hidden md:grid grid-cols-[minmax(0,2.4fr)_130px_145px_minmax(0,1.4fr)_125px_84px] items-center gap-3 px-4 py-2.5 border-b border-[#282D37] bg-[#13161C] text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+      <div className="hidden md:grid grid-cols-[minmax(0,2.4fr)_130px_145px_minmax(0,1.4fr)_125px_84px] items-center gap-3 px-4 py-2.5 border-b border-border bg-background text-[10px] font-bold uppercase tracking-wider text-text-muted">
         <span>Titel</span>
         <span>Kategorie</span>
         <span>Status</span>
@@ -55,7 +55,7 @@ export const MediaListView: React.FC<MediaListViewProps> = ({
         <span className="text-right">Aktionen</span>
       </div>
 
-      <div className="divide-y divide-[#282D37]/70">
+      <div className="divide-y divide-border">
         {items.map((item) => {
           const typeBadge = getMediaTypeBadge(item.type);
           const isGame = item.type === 'game';
@@ -82,7 +82,7 @@ export const MediaListView: React.FC<MediaListViewProps> = ({
             <div
               key={item.id}
               className={cn(
-                'grid grid-cols-1 md:grid-cols-[minmax(0,2.4fr)_130px_145px_minmax(0,1.4fr)_125px_84px] items-center gap-3 px-4 py-2.5 transition-colors hover:bg-[#1E222B]',
+                'grid grid-cols-1 md:grid-cols-[minmax(0,2.4fr)_130px_145px_minmax(0,1.4fr)_125px_84px] items-center gap-3 px-4 py-2.5 transition-colors hover:bg-surfaceHover',
                 isSelected && 'bg-sky-500/10'
               )}
             >
@@ -98,7 +98,7 @@ export const MediaListView: React.FC<MediaListViewProps> = ({
                       'w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70',
                       isSelected
                         ? 'bg-sky-500 border-sky-400 text-white'
-                        : 'bg-[#0F1117] border-zinc-500 text-transparent hover:border-zinc-300'
+                        : 'bg-background border-zinc-500 text-transparent hover:border-zinc-300'
                     )}
                   >
                     <Check className="w-3 h-3 stroke-[3]" />
@@ -107,7 +107,7 @@ export const MediaListView: React.FC<MediaListViewProps> = ({
 
                 <Link
                   href={`/media/${encodeURIComponent(item.id)}`}
-                  className="w-10 h-14 rounded-lg overflow-hidden bg-[#0F1117] border border-[#282D37] shrink-0 block"
+                  className="w-10 h-14 rounded-lg overflow-hidden bg-background border border-border shrink-0 block"
                 >
                   <img
                     src={displayCover}
@@ -124,7 +124,7 @@ export const MediaListView: React.FC<MediaListViewProps> = ({
                   <div className="flex items-center gap-1.5 min-w-0">
                     <Link
                       href={`/media/${encodeURIComponent(item.id)}`}
-                      className="text-sm font-bold text-[#F1F3F7] hover:text-white truncate"
+                      className="text-sm font-bold text-text-primary hover:text-text-primary truncate"
                     >
                       {item.title}
                     </Link>
@@ -134,7 +134,7 @@ export const MediaListView: React.FC<MediaListViewProps> = ({
                       </span>
                     )}
                   </div>
-                  <div className="flex items-center gap-2 text-[11px] text-zinc-400 truncate mt-0.5">
+                  <div className="flex items-center gap-2 text-[11px] text-text-muted truncate mt-0.5">
                     <span className="truncate">{item.creator || item.releaseDate?.split('-')[0] || '—'}</span>
                     {item.customLists && item.customLists.length > 0 && (
                       <span className="hidden xl:inline-flex items-center gap-1 text-[10px] text-sky-300 bg-sky-500/10 border border-sky-500/20 px-1.5 py-0.2 rounded-full">
@@ -182,7 +182,7 @@ export const MediaListView: React.FC<MediaListViewProps> = ({
                     const val = e.target.value as MediaStatus;
                     onUpdateStatus(item.id, val === 'live_service' ? 'in_progress' : val);
                   }}
-                  className="w-full bg-[#0F1117] border border-[#282D37] hover:border-zinc-500 rounded-lg px-2 py-1 text-xs font-medium text-zinc-200 focus:outline-none focus:border-zinc-400"
+                  className="w-full bg-background border border-border hover:border-zinc-500 rounded-lg px-2 py-1 text-xs font-medium text-text-primary focus:outline-none focus:border-zinc-400"
                 >
                   <option value="in_progress">Gerade dabei</option>
                   <option value="planned">Geplant</option>
@@ -197,10 +197,10 @@ export const MediaListView: React.FC<MediaListViewProps> = ({
               {/* Column 4: Progress & Quick +1 */}
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between text-[11px] font-medium text-zinc-300 mb-1 tabular-nums">
+                  <div className="flex items-center justify-between text-[11px] font-medium text-text-primary mb-1 tabular-nums">
                     {isGame ? (
                       <>
-                        <span className="flex items-center gap-1 text-zinc-400">
+                        <span className="flex items-center gap-1 text-text-muted">
                           <Clock className="w-3 h-3 text-purple-400" />
                           {current} Std.
                         </span>
@@ -213,7 +213,7 @@ export const MediaListView: React.FC<MediaListViewProps> = ({
                       </>
                     ) : (
                       <>
-                        <span className="text-zinc-400">
+                        <span className="text-text-muted">
                           {item.type === 'show' && item.progress.totalSeasons
                             ? `S${item.progress.currentSeason || 1}`
                             : 'Stand'}
@@ -232,7 +232,7 @@ export const MediaListView: React.FC<MediaListViewProps> = ({
                       </>
                     )}
                   </div>
-                  <div className="w-full h-1.5 bg-[#0F1117] rounded-full overflow-hidden">
+                  <div className="w-full h-1.5 bg-background rounded-full overflow-hidden">
                     <div
                       className={cn(
                         'h-full rounded-full transition-all',
@@ -259,7 +259,7 @@ export const MediaListView: React.FC<MediaListViewProps> = ({
                     type="button"
                     onClick={() => onQuickIncrement(item.id)}
                     title={incrementInfo.label}
-                    className="p-1.5 rounded-lg bg-[#0F1117] hover:bg-zinc-800 border border-[#282D37] text-zinc-200 shrink-0 transition-colors"
+                    className="p-1.5 rounded-lg bg-background hover:bg-surfaceHover border border-border text-text-primary shrink-0 transition-colors"
                   >
                     <Plus className="w-3.5 h-3.5" />
                   </button>
@@ -301,7 +301,7 @@ export const MediaListView: React.FC<MediaListViewProps> = ({
                     M {metacriticScore}
                   </span>
                 ) : (
-                  <span className="text-xs text-zinc-400">—</span>
+                  <span className="text-xs text-text-muted">—</span>
                 )}
               </div>
 
@@ -312,7 +312,7 @@ export const MediaListView: React.FC<MediaListViewProps> = ({
                   onClick={() => onEdit(item)}
                   aria-label={`${item.title} bearbeiten`}
                   title="Bearbeiten"
-                  className="p-1.5 rounded-lg text-zinc-400 hover:text-amber-300 hover:bg-zinc-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70"
+                  className="p-1.5 rounded-lg text-text-muted hover:text-amber-300 hover:bg-surfaceHover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70"
                 >
                   <Edit2 className="w-3.5 h-3.5" />
                 </button>
@@ -321,7 +321,7 @@ export const MediaListView: React.FC<MediaListViewProps> = ({
                   onClick={() => onDelete(item.id)}
                   aria-label={`${item.title} in den Papierkorb verschieben`}
                   title="In den Papierkorb verschieben (Rückgängig möglich)"
-                  className="p-1.5 rounded-lg text-zinc-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70"
+                  className="p-1.5 rounded-lg text-text-muted hover:text-rose-400 hover:bg-rose-500/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>

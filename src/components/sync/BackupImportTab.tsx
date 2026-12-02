@@ -137,11 +137,11 @@ export const BackupImportTab: React.FC<BackupImportTabProps> = ({
   return (
     <div className="space-y-4">
       {/* Export Section */}
-      <div className="p-4 rounded-2xl bg-[#0F1117] border border-[#282D37] space-y-3">
+      <div className="p-4 rounded-2xl bg-background border border-border space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1">
-            <h4 className="text-xs font-bold text-zinc-200">Lokales JSON-Backup</h4>
-            <p className="text-[11px] text-zinc-400 leading-relaxed">
+            <h4 className="text-xs font-bold text-text-primary">Lokales JSON-Backup</h4>
+            <p className="text-[11px] text-text-muted leading-relaxed">
               Sichere deine komplette Sammlung ({media.length} Einträge) inklusive Bewertungen, Notizen und Listen.
             </p>
           </div>
@@ -155,25 +155,25 @@ export const BackupImportTab: React.FC<BackupImportTabProps> = ({
           </button>
         </div>
 
-        <label className="flex items-center gap-2 text-[11px] text-zinc-400 cursor-pointer pt-1 border-t border-[#282D37]/60">
+        <label className="flex items-center gap-2 text-[11px] text-text-muted cursor-pointer pt-1 border-t border-border">
           <input
             type="checkbox"
             checked={includeTokensInExport}
             onChange={(e) => setIncludeTokensInExport(e.target.checked)}
-            className="w-3.5 h-3.5 rounded border-zinc-700 bg-zinc-900 accent-emerald-500 cursor-pointer"
+            className="w-3.5 h-3.5 rounded border-border bg-background accent-emerald-500 cursor-pointer"
           />
           <span>Steam/PSN/GOG-Zugangsdaten ebenfalls in JSON einschließen</span>
         </label>
       </div>
 
       {/* Universal Importer Section */}
-      <div className="p-4 rounded-2xl bg-[#0F1117] border border-[#282D37] space-y-3">
+      <div className="p-4 rounded-2xl bg-background border border-border space-y-3">
         <div className="space-y-1">
-          <h4 className="text-xs font-bold text-zinc-200 flex items-center gap-1.5">
+          <h4 className="text-xs font-bold text-text-primary flex items-center gap-1.5">
             <FileSpreadsheet className="w-3.5 h-3.5 text-sky-400" />
             <span>Sammlung oder Exporte importieren</span>
           </h4>
-          <p className="text-[11px] text-zinc-400 leading-relaxed">
+          <p className="text-[11px] text-text-muted leading-relaxed">
             Unterstützt OmniList JSON sowie Exporte von <strong>Letterboxd</strong> (.csv), <strong>IMDb</strong> (.csv),{' '}
             <strong>Goodreads</strong> (.csv), <strong>AniList</strong> (.json) und <strong>MyAnimeList</strong> (.json).
           </p>
@@ -181,14 +181,14 @@ export const BackupImportTab: React.FC<BackupImportTabProps> = ({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
-            <label htmlFor="import-format-select" className="text-[10px] font-semibold text-zinc-400 block mb-1">
+            <label htmlFor="import-format-select" className="text-[10px] font-semibold text-text-muted block mb-1">
               Dateiformat
             </label>
             <select
               id="import-format-select"
               value={importFormat}
               onChange={(e) => setImportFormat(e.target.value as ImportFormat)}
-              className="w-full bg-[#181B22] border border-[#282D37] rounded-xl px-3 py-2 text-xs text-zinc-200 focus:outline-none focus:border-sky-500"
+              className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-xs text-text-primary focus:outline-none focus:border-sky-500"
             >
               <option value="auto">Automatisch erkennen</option>
               <option value="omnilist-json">OmniList JSON Backup</option>
@@ -201,14 +201,14 @@ export const BackupImportTab: React.FC<BackupImportTabProps> = ({
           </div>
 
           <div>
-            <span className="text-[10px] font-semibold text-zinc-400 block mb-1">Import-Modus</span>
-            <div className="flex items-center gap-1 bg-[#181B22] p-1 rounded-xl border border-[#282D37]">
+            <span className="text-[10px] font-semibold text-text-muted block mb-1">Import-Modus</span>
+            <div className="flex items-center gap-1 bg-surface p-1 rounded-xl border border-border">
               <button
                 type="button"
                 onClick={() => setImportMode('merge')}
                 className={cn(
                   'flex-1 inline-flex items-center justify-center gap-1 py-1.5 rounded-lg text-[11px] font-semibold transition-colors',
-                  importMode === 'merge' ? 'bg-sky-500/20 text-sky-300' : 'text-zinc-400 hover:text-zinc-200'
+                  importMode === 'merge' ? 'bg-sky-500/20 text-sky-300' : 'text-text-muted hover:text-text-primary'
                 )}
               >
                 <GitMerge className="w-3 h-3" />
@@ -219,7 +219,7 @@ export const BackupImportTab: React.FC<BackupImportTabProps> = ({
                 onClick={() => setImportMode('replace')}
                 className={cn(
                   'flex-1 inline-flex items-center justify-center gap-1 py-1.5 rounded-lg text-[11px] font-semibold transition-colors',
-                  importMode === 'replace' ? 'bg-amber-500/20 text-amber-300' : 'text-zinc-400 hover:text-zinc-200'
+                  importMode === 'replace' ? 'bg-amber-500/20 text-amber-300' : 'text-text-muted hover:text-text-primary'
                 )}
               >
                 <Replace className="w-3 h-3" />
@@ -232,11 +232,11 @@ export const BackupImportTab: React.FC<BackupImportTabProps> = ({
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
-          className="w-full flex flex-col items-center justify-center p-4 rounded-2xl bg-[#181B22] hover:bg-zinc-800/80 text-zinc-200 hover:text-white font-bold text-xs border border-dashed border-[#384152] hover:border-sky-400/60 transition-all active:scale-[0.99] gap-1.5 text-center"
+          className="w-full flex flex-col items-center justify-center p-4 rounded-2xl bg-surface hover:bg-surfaceHover text-text-primary hover:text-text-primary font-bold text-xs border border-dashed border-border hover:border-sky-400/60 transition-all active:scale-[0.99] gap-1.5 text-center"
         >
           <Upload className="w-5 h-5 text-sky-400" />
           <span>JSON- oder CSV-Datei zum Importieren auswählen</span>
-          <span className="text-[10px] font-normal text-zinc-400">
+          <span className="text-[10px] font-normal text-text-muted">
             {importMode === 'merge'
               ? 'Bestehende Notizen & Bewertungen bleiben geschützt'
               : 'Überschreibt die aktuelle Sammlung mit der Datei'}

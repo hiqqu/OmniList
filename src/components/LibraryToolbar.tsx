@@ -122,16 +122,16 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-zinc-800/80 border border-zinc-700/60 flex items-center justify-center">
-              {selectedType === 'all' && <Library className="w-4 h-4 text-zinc-300" />}
-              {selectedType === 'movie' && <Film className="w-4 h-4 text-rose-400" />}
-              {selectedType === 'show' && <Tv className="w-4 h-4 text-amber-400" />}
-              {selectedType === 'anime' && <Sparkles className="w-4 h-4 text-sky-400" />}
-              {selectedType === 'book' && <BookOpen className="w-4 h-4 text-orange-400" />}
-              {selectedType === 'game' && <Gamepad2 className="w-4 h-4 text-purple-400" />}
+            <div className="w-8 h-8 rounded-xl bg-surface border border-border flex items-center justify-center">
+              {selectedType === 'all' && <Library className="w-4 h-4 text-text-primary" />}
+              {selectedType === 'movie' && <Film className="w-4 h-4 text-rose-600" />}
+              {selectedType === 'show' && <Tv className="w-4 h-4 text-amber-600" />}
+              {selectedType === 'anime' && <Sparkles className="w-4 h-4 text-sky-600" />}
+              {selectedType === 'book' && <BookOpen className="w-4 h-4 text-orange-600" />}
+              {selectedType === 'game' && <Gamepad2 className="w-4 h-4 text-purple-600" />}
             </div>
-            <h2 className="text-lg font-bold text-[#F1F3F7] tracking-tight">{typeLabel}</h2>
-            <span className="text-xs px-2.5 py-0.5 rounded-full bg-zinc-800 text-zinc-300 font-bold border border-zinc-700 tabular-nums">
+            <h2 className="font-display text-2xl font-extrabold uppercase text-text-primary tracking-tight leading-none">{typeLabel}</h2>
+            <span className="text-xs px-2.5 py-0.5 rounded-full bg-surface text-text-primary font-bold border border-border tabular-nums">
               {filteredCount}
             </span>
           </div>
@@ -139,15 +139,15 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
           {/* Mobile View & Selection Controls */}
           <div className="flex sm:hidden items-center gap-1.5">
             {onViewModeChange && (
-              <div className="flex items-center bg-[#181B22] border border-[#282D37] rounded-full p-0.5">
+              <div className="flex items-center bg-surface border border-border rounded-full p-0.5">
                 <button
                   type="button"
                   onClick={() => onViewModeChange('grid')}
                   aria-label="Kachelansicht"
                   aria-pressed={viewMode === 'grid'}
                   className={cn(
-                    'p-1.5 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70',
-                    viewMode === 'grid' ? 'bg-zinc-700 text-white' : 'text-zinc-400 hover:text-zinc-200'
+                    'p-1.5 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
+                    viewMode === 'grid' ? 'bg-primary text-primary-foreground' : 'text-text-muted hover:text-text-primary'
                   )}
                 >
                   <LayoutGrid className="w-3.5 h-3.5" />
@@ -158,8 +158,8 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
                   aria-label="Listenansicht"
                   aria-pressed={viewMode === 'list'}
                   className={cn(
-                    'p-1.5 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70',
-                    viewMode === 'list' ? 'bg-zinc-700 text-white' : 'text-zinc-400 hover:text-zinc-200'
+                    'p-1.5 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
+                    viewMode === 'list' ? 'bg-primary text-primary-foreground' : 'text-text-muted hover:text-text-primary'
                   )}
                 >
                   <List className="w-3.5 h-3.5" />
@@ -173,10 +173,10 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
                 aria-label="Mehrfachauswahl umschalten"
                 aria-pressed={selectionMode}
                 className={cn(
-                  'p-2 rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70',
+                  'p-2 rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
                   selectionMode
-                    ? 'bg-sky-500/20 text-sky-300 border-sky-500/40'
-                    : 'bg-[#181B22] text-zinc-400 hover:text-white border-[#282D37]'
+                    ? 'bg-accent text-accent-foreground border-primary'
+                    : 'bg-surface text-text-muted hover:text-text-primary border-border'
                 )}
               >
                 <CheckSquare className="w-3.5 h-3.5" />
@@ -192,9 +192,9 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
               key={`plat:${p}`}
               type="button"
               onClick={() => removeFromArray('platforms', p)}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-purple-500/20 hover:bg-purple-500/30 text-purple-200 border border-purple-500/40 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-purple-100 hover:bg-purple-200 text-purple-900 border border-purple-300 transition-colors"
             >
-              <Gamepad2 className="w-3.5 h-3.5 text-purple-400" />
+              <Gamepad2 className="w-3.5 h-3.5 text-purple-700" />
               <span>Plattform: {p === 'steam' ? 'Steam' : p === 'psn' ? 'PlayStation' : p === 'gog' ? 'GOG.com' : 'Andere'}</span>
               <X className="w-3.5 h-3.5" />
             </button>
@@ -205,7 +205,7 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
               key={`con:${c}`}
               type="button"
               onClick={() => removeFromArray('consoles', c)}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-500/20 hover:bg-blue-500/30 text-blue-200 border border-blue-500/40 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-100 hover:bg-blue-200 text-blue-900 border border-blue-300 transition-colors"
             >
               <span>System: {c}</span>
               <X className="w-3.5 h-3.5" />
@@ -217,7 +217,7 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
               key={`st:${st}`}
               type="button"
               onClick={() => removeFromArray('statuses', st)}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-surface hover:bg-surfaceHover text-text-primary border border-border transition-colors"
             >
               <span>Status: {getMediaStatusBadge(st as MediaStatus).label}</span>
               <X className="w-3.5 h-3.5" />
@@ -229,9 +229,9 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
               key={`ow:${ow}`}
               type="button"
               onClick={() => removeFromArray('ownership', ow)}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-300 transition-colors"
             >
-              <PackageCheck className="w-3.5 h-3.5 text-emerald-400" />
+              <PackageCheck className="w-3.5 h-3.5 text-emerald-700" />
               <span>{ow === 'owned' ? 'Im Besitz' : 'Wunschliste'}</span>
               <X className="w-3.5 h-3.5" />
             </button>
@@ -242,7 +242,7 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
               key={`list:${listName}`}
               type="button"
               onClick={() => removeFromArray('customLists', listName)}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-sky-100 hover:bg-sky-200 text-sky-900 border border-sky-300 transition-colors"
             >
               <ListChecks className="w-3.5 h-3.5" />
               <span>Liste: {listName}</span>
@@ -255,7 +255,7 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
               key={`tag:${tag}`}
               type="button"
               onClick={() => removeFromArray('tags', tag)}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-200 border border-indigo-500/40 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-100 hover:bg-indigo-200 text-indigo-900 border border-indigo-300 transition-colors"
             >
               <span>Tag: {tag}</span>
               <X className="w-3.5 h-3.5" />
@@ -267,7 +267,7 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
               key={`rat:${r}`}
               type="button"
               onClick={() => removeFromArray('ratings', r)}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-500/40 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 transition-colors"
             >
               <span>Wertung: {r}</span>
               <X className="w-3.5 h-3.5" />
@@ -278,9 +278,9 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
             <button
               type="button"
               onClick={() => onGroupChange('none')}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-purple-500/20 hover:bg-purple-500/30 text-purple-200 border border-purple-500/40 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-purple-100 hover:bg-purple-200 text-purple-900 border border-purple-300 transition-colors"
             >
-              <Layers className="w-3.5 h-3.5 text-purple-400" />
+              <Layers className="w-3.5 h-3.5 text-purple-700" />
               <span>Gruppiert: {groupLabel}</span>
               <X className="w-3.5 h-3.5" />
             </button>
@@ -290,7 +290,7 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
             <button
               type="button"
               onClick={onResetAll}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white border border-zinc-700 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-surface hover:bg-surfaceHover text-text-muted hover:text-text-primary border border-border transition-colors"
             >
               <span>Alle Filter zurücksetzen</span>
             </button>
@@ -302,11 +302,11 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
       {selectedType === 'game' && (
         <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
           {[
-            { id: 'all' as const, label: 'Alle Plattformen', count: platformCounts.all, activeStyle: 'bg-zinc-800 border-zinc-500 text-white' },
-            { id: 'steam' as const, label: 'Steam', count: platformCounts.steam, activeStyle: 'bg-sky-500/20 border-sky-500/50 text-sky-200' },
-            { id: 'psn' as const, label: 'PlayStation', count: platformCounts.psn, activeStyle: 'bg-blue-500/20 border-blue-500/50 text-blue-200' },
-            { id: 'gog' as const, label: 'GOG Galaxy', count: platformCounts.gog, activeStyle: 'bg-purple-500/20 border-purple-500/50 text-purple-200' },
-            { id: 'other' as const, label: 'Andere', count: platformCounts.other, activeStyle: 'bg-zinc-700/40 border-zinc-500 text-zinc-200' },
+            { id: 'all' as const, label: 'Alle Plattformen', count: platformCounts.all, activeStyle: 'bg-primary border-primary text-primary-foreground' },
+            { id: 'steam' as const, label: 'Steam', count: platformCounts.steam, activeStyle: 'bg-sky-100 border-sky-400 text-sky-900' },
+            { id: 'psn' as const, label: 'PlayStation', count: platformCounts.psn, activeStyle: 'bg-blue-100 border-blue-400 text-blue-900' },
+            { id: 'gog' as const, label: 'GOG Galaxy', count: platformCounts.gog, activeStyle: 'bg-purple-100 border-purple-400 text-purple-900' },
+            { id: 'other' as const, label: 'Andere', count: platformCounts.other, activeStyle: 'bg-surfaceHover border-primary text-text-primary' },
           ].map((tab) => {
             const isAll = tab.id === 'all';
             const isActive = isAll ? filters.platforms.length === 0 : filters.platforms.includes(tab.id);
@@ -328,11 +328,11 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
                   'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold border transition-all whitespace-nowrap shrink-0',
                   isActive
                     ? tab.activeStyle
-                    : 'bg-[#181B22] border-[#282D37] text-zinc-400 hover:text-zinc-200 hover:border-zinc-600'
+                    : 'bg-surface border-border text-text-muted hover:text-text-primary hover:border-primary'
                 )}
               >
                 <span>{tab.label}</span>
-                <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-black/30 tabular-nums">{tab.count}</span>
+                <span className={cn('text-[10px] px-1.5 py-0.2 rounded-full tabular-nums', isActive && tab.id === 'all' ? 'bg-white/20 text-white' : 'bg-background text-text-primary')}>{tab.count}</span>
               </button>
             );
           })}
@@ -341,9 +341,9 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
 
       {/* Bulk Selection Action Bar */}
       {selectionMode && (
-        <div className="p-3 rounded-2xl bg-[#181B22] border border-sky-500/40 shadow-xl flex flex-wrap items-center justify-between gap-2.5 animate-fadeIn">
+        <div className="p-3 rounded-2xl bg-surface border border-primary shadow-sm flex flex-wrap items-center justify-between gap-2.5 animate-fadeIn">
           <div className="flex items-center gap-2.5 flex-wrap">
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-300">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-text-primary">
               <CheckSquare className="w-4 h-4" />
               <span className="tabular-nums">{selectedIds.size} gewählt</span>
             </span>
@@ -351,7 +351,7 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
               type="button"
               onClick={onSelectAllVisible}
               disabled={visibleIds.length === 0}
-              className="px-2.5 py-1 rounded-lg bg-[#0F1117] hover:bg-zinc-800 border border-[#282D37] text-[11px] font-semibold text-zinc-300"
+              className="px-2.5 py-1 rounded-lg bg-background hover:bg-surfaceHover border border-border text-[11px] font-semibold text-text-primary"
             >
               Alle {visibleIds.length} wählen
             </button>
@@ -359,7 +359,7 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
               <button
                 type="button"
                 onClick={onClearSelection}
-                className="px-2.5 py-1 rounded-lg bg-[#0F1117] hover:bg-zinc-800 border border-[#282D37] text-[11px] font-semibold text-zinc-400"
+                className="px-2.5 py-1 rounded-lg bg-background hover:bg-surfaceHover border border-border text-[11px] font-semibold text-text-muted"
               >
                 Auswahl leeren
               </button>
@@ -378,7 +378,7 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
                       e.target.value = '';
                     }
                   }}
-                  className="bg-[#0F1117] border border-[#282D37] rounded-lg px-2.5 py-1 text-xs text-zinc-200 focus:outline-none"
+                  className="bg-background border border-border rounded-lg px-2.5 py-1 text-xs text-text-primary focus:outline-none focus:border-primary"
                 >
                   <option value="" disabled>
                     Status setzen...
@@ -394,7 +394,7 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
                 <button
                   type="button"
                   onClick={() => onBulkOwned(true)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-semibold"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 text-emerald-900 text-xs font-semibold"
                 >
                   <PackageCheck className="w-3.5 h-3.5" />
                   <span>Im Besitz</span>
@@ -410,7 +410,7 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
                         setBulkListTarget('');
                         if (val) onBulkAssignList(val);
                       }}
-                      className="bg-[#0F1117] border border-[#282D37] rounded-lg px-2.5 py-1 text-xs text-sky-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70"
+                      className="bg-background border border-border rounded-lg px-2.5 py-1 text-xs text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
                     >
                       <option value="">Zu Liste...</option>
                       {customLists.map((l) => (
@@ -425,7 +425,7 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
                 <button
                   type="button"
                   onClick={onBulkDelete}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-semibold"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 border border-rose-300 text-rose-900 text-xs font-semibold"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span>Löschen</span>
@@ -436,7 +436,7 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
             <button
               type="button"
               onClick={onExitSelectionMode}
-              className="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold"
+              className="px-3 py-1 rounded-lg bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-semibold"
             >
               Fertig
             </button>

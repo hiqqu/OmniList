@@ -5,17 +5,17 @@ import { LegalFooter } from '@/components/LegalFooter';
 
 export default function DatenschutzPage() {
   return (
-    <div className="min-h-screen bg-[#0F1117] text-[#F1F3F7] flex flex-col">
-      <header className="sticky top-0 z-30 bg-[#0F1117]/90 backdrop-blur-md border-b border-[#282D37] px-4 sm:px-6 h-14 flex items-center">
+    <div className="min-h-screen bg-background text-text-primary flex flex-col">
+      <header className="sticky top-0 z-30 bg-background/90 backdrop-blur-md border-b border-border px-4 sm:px-6 h-14 flex items-center">
         <div className="max-w-4xl mx-auto w-full flex items-center justify-between gap-3">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#181B22] hover:bg-[#212631] border border-[#282D37] text-xs font-bold text-zinc-300 hover:text-white transition-all"
+            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface hover:bg-surfaceHover border border-border text-xs font-bold text-text-primary hover:text-text-primary transition-all"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Zur App</span>
           </Link>
-          <Link href="/welcome" className="text-xs font-semibold text-zinc-400 hover:text-white transition-colors">
+          <Link href="/welcome" className="text-xs font-semibold text-text-muted hover:text-text-primary transition-colors">
             Über OmniList
           </Link>
         </div>
@@ -27,10 +27,10 @@ export default function DatenschutzPage() {
             <ShieldCheck className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#F1F3F7]">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-text-primary">
               Datenschutzerklärung (DSGVO)
             </h1>
-            <p className="text-xs text-zinc-400">Informationen zur Verarbeitung personenbezogener Daten</p>
+            <p className="text-xs text-text-muted">Informationen zur Verarbeitung personenbezogener Daten</p>
           </div>
         </div>
 
@@ -44,35 +44,35 @@ export default function DatenschutzPage() {
           </div>
         </div>
 
-        <div className="p-6 sm:p-8 rounded-3xl bg-[#181B22] border border-[#282D37] space-y-6 text-xs sm:text-sm text-zinc-300 leading-relaxed">
+        <div className="p-6 sm:p-8 rounded-3xl bg-surface border border-border space-y-6 text-xs sm:text-sm text-text-primary leading-relaxed">
           <section className="space-y-2">
-            <h2 className="text-base font-bold text-[#F1F3F7]">1. Verantwortlicher (Art. 4 Nr. 7 DSGVO)</h2>
-            <p className="text-zinc-400">
+            <h2 className="text-base font-bold text-text-primary">1. Verantwortlicher (Art. 4 Nr. 7 DSGVO)</h2>
+            <p className="text-text-muted">
               [Vorname Nachname / Unternehmensname]
               <br />
               [Straße und Hausnummer], [PLZ Ort], [Land]
               <br />
-              E-Mail: <span className="font-mono text-zinc-200">[deine@email-adresse.de]</span>
+              E-Mail: <span className="font-mono text-text-primary">[deine@email-adresse.de]</span>
             </p>
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-base font-bold text-[#F1F3F7]">
+            <h2 className="text-base font-bold text-text-primary">
               2. Grundsatz: Lokale Speicherung im Browser (`localStorage`)
             </h2>
-            <p className="text-zinc-400">
+            <p className="text-text-muted">
               OmniList funktioniert ohne Benutzerkonto und speichert deine Mediensammlung, Bewertungen, Notizen,
               Tagebuch-Daten, eigenen Listen, den Papierkorb sowie optional hinterlegte Gaming-Zugangsdaten
               (Steam-ID, PSN NPSSO-Token, GOG-Token) standardmäßig <strong>ausschließlich lokal</strong> im{' '}
-              <code className="font-mono text-zinc-200">localStorage</code> deines Endgeräts (Art. 6 Abs. 1 lit. b bzw.
+              <code className="font-mono text-text-primary">localStorage</code> deines Endgeräts (Art. 6 Abs. 1 lit. b bzw.
               lit. f DSGVO – Bereitstellung der App-Funktion). Diese Daten werden ohne dein aktives Zutun nicht an
               Dritte übertragen. Du kannst sie jederzeit über die App zurücksetzen oder im Browser löschen.
             </p>
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-base font-bold text-[#F1F3F7]">3. Optionaler Geräte-Sync (`/api/sync`)</h2>
-            <p className="text-zinc-400">
+            <h2 className="text-base font-bold text-text-primary">3. Optionaler Geräte-Sync (`/api/sync`)</h2>
+            <p className="text-text-muted">
               Wenn du aktiv die Funktion <strong>„Geräte-Sync &amp; Cloud-Backup“</strong> nutzt, wird dein
               Export-Stand unter dem von dir gewählten Sync-Code auf dem konfigurierten Sync-Server bzw.
               Cloud-Speicher abgelegt, damit du ihn auf einem anderen Gerät wieder abrufen kannst (Art. 6 Abs. 1 lit. a
@@ -83,23 +83,23 @@ export default function DatenschutzPage() {
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-base font-bold text-[#F1F3F7]">
+            <h2 className="text-base font-bold text-text-primary">
               4. Abruf externer Medien- &amp; Gaming-Schnittstellen
             </h2>
-            <p className="text-zinc-400">
+            <p className="text-text-muted">
               Wenn du im Katalog nach Titeln suchst, Metadaten anreicherst, den Sequel Radar prüfst oder einen
               Gaming-Account synchronisierst, werden die jeweiligen Suchbegriffe bzw. Account-IDs/Tokens über die
-              Server-Routen der App (<code className="font-mono text-zinc-200">/api/*</code>) an die benötigten
+              Server-Routen der App (<code className="font-mono text-text-primary">/api/*</code>) an die benötigten
               Drittanbieter übermittelt:
             </p>
-            <ul className="list-disc list-inside text-zinc-400 space-y-1">
+            <ul className="list-disc list-inside text-text-muted space-y-1">
               <li>Filme &amp; Serien: TMDB, OMDb, TVmaze</li>
               <li>Anime: AniList GraphQL API</li>
               <li>Bücher: Open Library, Google Books, Deutsche Nationalbibliothek (DNB)</li>
               <li>Videospiele: Wikipedia, Lutris, Steam Store / Steam Web API, RAWG, PlayStation Network, GOG.com</li>
               <li>Schriftarten: Google Fonts (`Plus Jakarta Sans`, `JetBrains Mono`)</li>
             </ul>
-            <p className="text-zinc-400">
+            <p className="text-text-muted">
               Rechtsgrundlage ist jeweils die von dir ausgelöste Nutzung der Such- bzw. Synchronisationsfunktion (Art. 6
               Abs. 1 lit. b DSGVO) sowie beim Ausliefern der Webfonts unser berechtigtes Interesse an einer
               einheitlichen Darstellung (Art. 6 Abs. 1 lit. f DSGVO).
@@ -107,19 +107,19 @@ export default function DatenschutzPage() {
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-base font-bold text-[#F1F3F7]">5. Server-Logfiles &amp; Hosting</h2>
-            <p className="text-zinc-400">
+            <h2 className="text-base font-bold text-text-primary">5. Server-Logfiles &amp; Hosting</h2>
+            <p className="text-text-muted">
               Beim Aufruf der Website erfasst der Hosting-Anbieter <strong>[Name des Hosters, z. B. Vercel / eigener Server]</strong>{' '}
               technisch notwendige Zugriffsdaten (z. B. IP-Adresse, Zeitpunkt des Abrufs, angeforderte URL, User-Agent)
               zur Gewährleistung von Sicherheit und Stabilität (Art. 6 Abs. 1 lit. f DSGVO). Zudem wird für{' '}
-              <code className="font-mono text-zinc-200">POST /api/sync</code> ein kurzzeitiges IP-Rate-Limiting im
+              <code className="font-mono text-text-primary">POST /api/sync</code> ein kurzzeitiges IP-Rate-Limiting im
               Arbeitsspeicher geführt, um Missbrauch zu verhindern.
             </p>
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-base font-bold text-[#F1F3F7]">6. Deine Rechte nach der DSGVO</h2>
-            <p className="text-zinc-400">
+            <h2 className="text-base font-bold text-text-primary">6. Deine Rechte nach der DSGVO</h2>
+            <p className="text-text-muted">
               Dir stehen bei Vorliegen der gesetzlichen Voraussetzungen folgende Rechte zu: Auskunft (Art. 15 DSGVO),
               Berichtigung (Art. 16 DSGVO), Löschung (Art. 17 DSGVO), Einschränkung der Verarbeitung (Art. 18 DSGVO),
               Datenübertragbarkeit (Art. 20 DSGVO – direkt über den JSON-Export in OmniList möglich) sowie Widerspruch
@@ -128,7 +128,7 @@ export default function DatenschutzPage() {
             </p>
           </section>
 
-          <p className="text-[11px] text-zinc-500 pt-2 border-t border-[#282D37]">
+          <p className="text-[11px] text-text-muted pt-2 border-t border-border">
             Stand: [Monat / Jahr]
           </p>
         </div>

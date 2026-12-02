@@ -12,37 +12,37 @@ export function getMediaTypeBadge(type: MediaType): { label: string; colorClass:
     case 'movie':
       return {
         label: 'Film',
-        colorClass: 'text-rose-400',
-        bgClass: 'bg-rose-500/15',
-        borderClass: 'border-rose-500/30',
+        colorClass: 'text-rose-900 dark:text-rose-200',
+        bgClass: 'bg-rose-100 dark:bg-rose-950/70',
+        borderClass: 'border-rose-300 dark:border-rose-700/60',
       };
     case 'show':
       return {
         label: 'Serie',
-        colorClass: 'text-amber-400',
-        bgClass: 'bg-amber-500/15',
-        borderClass: 'border-amber-500/30',
+        colorClass: 'text-amber-900 dark:text-amber-200',
+        bgClass: 'bg-amber-100 dark:bg-amber-950/70',
+        borderClass: 'border-amber-300 dark:border-amber-700/60',
       };
     case 'anime':
       return {
         label: 'Anime',
-        colorClass: 'text-sky-400',
-        bgClass: 'bg-sky-500/15',
-        borderClass: 'border-sky-500/30',
+        colorClass: 'text-sky-900 dark:text-sky-200',
+        bgClass: 'bg-sky-100 dark:bg-sky-950/70',
+        borderClass: 'border-sky-300 dark:border-sky-700/60',
       };
     case 'book':
       return {
         label: 'Buch',
-        colorClass: 'text-orange-400',
-        bgClass: 'bg-orange-500/15',
-        borderClass: 'border-orange-500/30',
+        colorClass: 'text-orange-900 dark:text-orange-200',
+        bgClass: 'bg-orange-100 dark:bg-orange-950/70',
+        borderClass: 'border-orange-300 dark:border-orange-700/60',
       };
     case 'game':
       return {
         label: 'Spiel',
-        colorClass: 'text-purple-400',
-        bgClass: 'bg-purple-500/15',
-        borderClass: 'border-purple-500/30',
+        colorClass: 'text-purple-900 dark:text-purple-200',
+        bgClass: 'bg-purple-100 dark:bg-purple-950/70',
+        borderClass: 'border-purple-300 dark:border-purple-700/60',
       };
   }
 }
@@ -50,21 +50,21 @@ export function getMediaTypeBadge(type: MediaType): { label: string; colorClass:
 export function getMediaStatusBadge(status: MediaStatus): { label: string; colorClass: string; bgClass: string } {
   switch (status) {
     case 'in_progress':
-      return { label: 'Gerade dabei', colorClass: 'text-emerald-400', bgClass: 'bg-emerald-500/15' };
+      return { label: 'Gerade dabei', colorClass: 'text-emerald-900 dark:text-emerald-200', bgClass: 'bg-emerald-100 dark:bg-emerald-950/70' };
     case 'planned':
-      return { label: 'Geplant', colorClass: 'text-sky-400', bgClass: 'bg-sky-500/15' };
+      return { label: 'Geplant', colorClass: 'text-sky-900 dark:text-sky-200', bgClass: 'bg-sky-100 dark:bg-sky-950/70' };
     case 'completed':
-      return { label: 'Beendet', colorClass: 'text-indigo-400', bgClass: 'bg-indigo-500/15' };
+      return { label: 'Beendet', colorClass: 'text-indigo-900 dark:text-indigo-200', bgClass: 'bg-indigo-100 dark:bg-indigo-950/70' };
     case 'paused':
-      return { label: 'Pausiert', colorClass: 'text-amber-400', bgClass: 'bg-amber-500/15' };
+      return { label: 'Pausiert', colorClass: 'text-amber-900 dark:text-amber-200', bgClass: 'bg-amber-100 dark:bg-amber-950/70' };
     case 'dropped':
-      return { label: 'Abgebrochen', colorClass: 'text-red-400', bgClass: 'bg-red-500/15' };
+      return { label: 'Abgebrochen', colorClass: 'text-red-900 dark:text-red-200', bgClass: 'bg-red-100 dark:bg-red-950/70' };
     case 'not_interested':
-      return { label: 'Kein Interesse', colorClass: 'text-zinc-400', bgClass: 'bg-zinc-700/30' };
+      return { label: 'Kein Interesse', colorClass: 'text-neutral-800 dark:text-neutral-200', bgClass: 'bg-neutral-200 dark:bg-neutral-800' };
     case 'owned':
-      return { label: 'Im Besitz', colorClass: 'text-emerald-300', bgClass: 'bg-emerald-500/15' };
+      return { label: 'Im Besitz', colorClass: 'text-emerald-900 dark:text-emerald-200', bgClass: 'bg-emerald-100 dark:bg-emerald-950/70' };
     case 'live_service':
-      return { label: 'Live-Service', colorClass: 'text-cyan-300', bgClass: 'bg-cyan-500/15' };
+      return { label: 'Live-Service', colorClass: 'text-cyan-900 dark:text-cyan-200', bgClass: 'bg-cyan-100 dark:bg-cyan-950/70' };
   }
 }
 
@@ -78,8 +78,8 @@ export function getEffectiveMediaStatusBadge(item: MediaItem): {
   if (isLive && item.status !== 'planned') {
     return {
       label: 'Live-Service',
-      colorClass: 'text-cyan-300',
-      bgClass: 'bg-cyan-500/15',
+      colorClass: 'text-cyan-900 dark:text-cyan-200',
+      bgClass: 'bg-cyan-100 dark:bg-cyan-950/70',
       isLiveService: true,
     };
   }

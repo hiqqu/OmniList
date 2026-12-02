@@ -81,12 +81,12 @@ export const MediaReviewsTab: React.FC<MediaReviewsTabProps> = ({
       {/* Aggregated Scores Grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* Critics Card */}
-        <div className="p-4 rounded-2xl bg-[#181B22] border border-[#282D37] flex items-center justify-between">
+        <div className="p-4 rounded-2xl bg-surface border border-border flex items-center justify-between">
           <div>
-            <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider block">
+            <span className="text-[11px] font-bold text-text-muted uppercase tracking-wider block">
               {item.type === 'anime' ? 'Kritiker & Rang (MAL)' : 'Kritiker (Metascore)'}
             </span>
-            <span className="text-xs text-zinc-500 mt-0.5 block">
+            <span className="text-xs text-text-muted mt-0.5 block">
               {item.type === 'anime' ? 'MyAnimeList Aggregator' : 'Metacritic Aggregator'}
             </span>
           </div>
@@ -110,21 +110,21 @@ export const MediaReviewsTab: React.FC<MediaReviewsTabProps> = ({
               <span className="text-xs font-bold text-amber-300">/ 10</span>
             </div>
           ) : (
-            <span className="text-xs text-zinc-500 italic">Nicht erfasst</span>
+            <span className="text-xs text-text-muted italic">Nicht erfasst</span>
           )}
         </div>
 
         {/* Community Card */}
-        <div className="p-4 rounded-2xl bg-[#181B22] border border-[#282D37] flex items-center justify-between">
+        <div className="p-4 rounded-2xl bg-surface border border-border flex items-center justify-between">
           <div>
-            <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider block">
+            <span className="text-[11px] font-bold text-text-muted uppercase tracking-wider block">
               {item.type === 'anime'
                 ? 'AniList Community'
                 : item.type === 'game'
                 ? 'Spieler-Community'
                 : 'Community & Publikum'}
             </span>
-            <span className="text-xs text-zinc-500 mt-0.5 block">
+            <span className="text-xs text-text-muted mt-0.5 block">
               {item.communityRatingsCount
                 ? `${item.communityRatingsCount.toLocaleString('de-DE')} Bewertungen`
                 : 'Externe Plattformen'}
@@ -133,27 +133,27 @@ export const MediaReviewsTab: React.FC<MediaReviewsTabProps> = ({
           {item.communityRating ? (
             <div className="flex items-center gap-1.5">
               <Star className="w-4 h-4 text-amber-400 fill-amber-400" />
-              <span className="text-base font-black text-[#F1F3F7] tabular-nums">
+              <span className="text-base font-black text-text-primary tabular-nums">
                 {item.type === 'anime'
                   ? item.communityRating > 10
                     ? `${Math.round(item.communityRating)}%`
                     : `${(item.communityRating * 10).toFixed(0)}%`
                   : item.communityRating.toFixed(1)}
               </span>
-              <span className="text-xs text-zinc-500">{item.type === 'anime' ? '' : '/ 5.0'}</span>
+              <span className="text-xs text-text-muted">{item.type === 'anime' ? '' : '/ 5.0'}</span>
             </div>
           ) : (
-            <span className="text-xs text-zinc-500 italic">Nicht erfasst</span>
+            <span className="text-xs text-text-muted italic">Nicht erfasst</span>
           )}
         </div>
 
         {/* Personal Rating Card */}
-        <div className="p-4 rounded-2xl bg-[#181B22] border border-[#282D37] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="p-4 rounded-2xl bg-surface border border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider block">
+            <span className="text-[11px] font-bold text-text-muted uppercase tracking-wider block">
               Persönliche Wertung
             </span>
-            <span className="text-xs text-zinc-500 mt-0.5 block">Dein Eindruck in OmniList (1 bis 5 Sterne)</span>
+            <span className="text-xs text-text-muted mt-0.5 block">Dein Eindruck in OmniList (1 bis 5 Sterne)</span>
           </div>
           <div className="flex items-center gap-1">
             {[1, 2, 3, 4, 5].map((starVal) => {
@@ -171,7 +171,7 @@ export const MediaReviewsTab: React.FC<MediaReviewsTabProps> = ({
                   <Star
                     className={cn(
                       'w-5 h-5 transition-colors',
-                      filled ? 'fill-amber-400 text-amber-400' : 'text-zinc-600 hover:text-zinc-400'
+                      filled ? 'fill-amber-400 text-amber-400' : 'text-zinc-600 hover:text-text-muted'
                     )}
                   />
                 </button>
@@ -184,14 +184,14 @@ export const MediaReviewsTab: React.FC<MediaReviewsTabProps> = ({
       {/* Curated Reviews */}
       {details.reviews.length > 0 && (
         <div className="space-y-3">
-          <h4 className="text-xs font-bold text-zinc-400 uppercase tracking-wider">Ausgewählte Pressestimmen</h4>
+          <h4 className="text-xs font-bold text-text-muted uppercase tracking-wider">Ausgewählte Pressestimmen</h4>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {details.reviews.map((rev, i) => (
-              <div key={i} className="p-5 rounded-2xl bg-[#181B22] border border-[#282D37] space-y-3">
+              <div key={i} className="p-5 rounded-2xl bg-surface border border-border space-y-3">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h4 className="font-bold text-sm text-[#F1F3F7]">{rev.author}</h4>
-                    <span className="text-[11px] text-zinc-500">
+                    <h4 className="font-bold text-sm text-text-primary">{rev.author}</h4>
+                    <span className="text-[11px] text-text-muted">
                       {rev.source} • {rev.date}
                     </span>
                   </div>
@@ -199,7 +199,7 @@ export const MediaReviewsTab: React.FC<MediaReviewsTabProps> = ({
                     {rev.score}
                   </span>
                 </div>
-                <p className="text-xs text-zinc-300 leading-relaxed italic">&bdquo;{rev.text}&ldquo;</p>
+                <p className="text-xs text-text-primary leading-relaxed italic">&bdquo;{rev.text}&ldquo;</p>
               </div>
             ))}
           </div>
@@ -207,15 +207,15 @@ export const MediaReviewsTab: React.FC<MediaReviewsTabProps> = ({
       )}
 
       {/* External Reviews Directory */}
-      <div className="p-6 rounded-2xl bg-[#181B22] border border-[#282D37] space-y-4">
+      <div className="p-6 rounded-2xl bg-surface border border-border space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h4 className="text-sm font-bold text-[#F1F3F7]">
+            <h4 className="text-sm font-bold text-text-primary">
               {details.reviews.length === 0
                 ? 'Keine redaktionellen Rezensionstexte hinterlegt'
                 : 'Kritiken & Wertungen im Web nachschlagen'}
             </h4>
-            <p className="text-xs text-zinc-400 mt-1 max-w-xl leading-relaxed">
+            <p className="text-xs text-text-muted mt-1 max-w-xl leading-relaxed">
               Rezensionen und Detailwertungen direkt auf den führenden Plattformen nachschlagen:
             </p>
           </div>
@@ -229,22 +229,22 @@ export const MediaReviewsTab: React.FC<MediaReviewsTabProps> = ({
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-[#282D37]">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-border">
           {getExternalReviewLinks(item).map((portal) => (
             <a
               key={portal.name}
               href={portal.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="p-3.5 rounded-xl bg-[#0F1117] border border-[#282D37] hover:border-zinc-500 hover:bg-zinc-900/60 transition-all group flex items-center justify-between"
+              className="p-3.5 rounded-xl bg-background border border-border hover:border-zinc-500 hover:bg-background/60 transition-all group flex items-center justify-between"
             >
               <div className="min-w-0 pr-2">
-                <span className="text-xs font-bold text-zinc-200 group-hover:text-white block truncate">
+                <span className="text-xs font-bold text-text-primary group-hover:text-text-primary block truncate">
                   {portal.name}
                 </span>
-                <span className="text-[11px] text-zinc-500 block truncate mt-0.5">{portal.description}</span>
+                <span className="text-[11px] text-text-muted block truncate mt-0.5">{portal.description}</span>
               </div>
-              <ExternalLink className="w-3.5 h-3.5 text-zinc-500 group-hover:text-zinc-300 shrink-0" />
+              <ExternalLink className="w-3.5 h-3.5 text-text-muted group-hover:text-text-primary shrink-0" />
             </a>
           ))}
         </div>

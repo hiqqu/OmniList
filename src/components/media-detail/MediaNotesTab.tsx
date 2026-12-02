@@ -99,27 +99,27 @@ export const MediaNotesTab: React.FC<MediaNotesTabProps> = ({
     <div className="max-w-2xl space-y-6">
       {isGame ? (
         <div className="space-y-4">
-          <div className="p-6 rounded-2xl bg-[#181B22] border border-[#282D37] space-y-4">
+          <div className="p-6 rounded-2xl bg-surface border border-border space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-base font-bold text-[#F1F3F7] flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-purple-400" />
+                <h3 className="text-base font-bold text-text-primary flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-text-primary" />
                   <span>Offene Spielzeit</span>
                 </h3>
-                <p className="text-xs text-zinc-400">Erfasse deine tatsächliche Spielzeit flexibel.</p>
+                <p className="text-xs text-text-muted">Erfasse deine tatsächliche Spielzeit flexibel.</p>
               </div>
               <div className="text-right tabular-nums">
-                <span className="text-2xl font-black text-purple-400">{gamePlaytime}</span>
-                <span className="text-xs font-bold text-zinc-400 ml-1">Std.</span>
+                <span className="font-display text-3xl font-extrabold text-text-primary leading-none">{gamePlaytime}</span>
+                <span className="text-xs font-bold text-text-muted ml-1">Std.</span>
               </div>
             </div>
 
-            <div className="inline-flex items-center bg-[#0F1117] border border-[#282D37] rounded-full p-1 shadow-md">
+            <div className="inline-flex items-center bg-background border border-border rounded-full p-1 shadow-md">
               <button
                 type="button"
                 onClick={() => onDecrement(10)}
                 disabled={gamePlaytime <= 0}
-                className="px-3 py-1.5 rounded-full text-xs font-bold text-zinc-400 hover:text-white hover:bg-zinc-800 disabled:opacity-30"
+                className="px-3 py-1.5 rounded-full text-xs font-bold text-text-muted hover:text-text-primary hover:bg-surfaceHover disabled:opacity-30"
               >
                 -10 Std.
               </button>
@@ -127,15 +127,15 @@ export const MediaNotesTab: React.FC<MediaNotesTabProps> = ({
                 type="button"
                 onClick={() => onDecrement(1)}
                 disabled={gamePlaytime <= 0}
-                className="px-3 py-1.5 rounded-full text-xs font-bold text-zinc-400 hover:text-white hover:bg-zinc-800 disabled:opacity-30"
+                className="px-3 py-1.5 rounded-full text-xs font-bold text-text-muted hover:text-text-primary hover:bg-surfaceHover disabled:opacity-30"
               >
                 -1 Std.
               </button>
-              <div className="w-px h-4 bg-[#282D37] mx-1" />
+              <div className="w-px h-4 bg-border mx-1" />
               <button
                 type="button"
                 onClick={() => onIncrement(1)}
-                className="px-3 py-1.5 rounded-full text-xs font-bold text-zinc-200 hover:text-white hover:bg-zinc-800"
+                className="px-3 py-1.5 rounded-full text-xs font-bold text-text-primary hover:text-text-primary hover:bg-surfaceHover"
               >
                 +1 Std.
               </button>
@@ -153,11 +153,11 @@ export const MediaNotesTab: React.FC<MediaNotesTabProps> = ({
             <div
               className={cn(
                 'p-5 rounded-2xl border transition-all space-y-3',
-                isGameStoryDone ? 'bg-purple-950/20 border-purple-500/40' : 'bg-[#181B22] border-[#282D37]'
+                isGameStoryDone ? 'bg-purple-950/20 border-purple-500/40' : 'bg-surface border-border'
               )}
             >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-zinc-400 uppercase tracking-wider">Hauptstory</span>
+                <span className="text-xs font-bold text-text-muted uppercase tracking-wider">Hauptstory</span>
                 <span className="text-xs font-bold text-purple-300">{isGameStoryDone ? 'Beendet ✓' : 'Offen'}</span>
               </div>
               <button
@@ -178,11 +178,11 @@ export const MediaNotesTab: React.FC<MediaNotesTabProps> = ({
             <div
               className={cn(
                 'p-5 rounded-2xl border transition-all space-y-3',
-                isGame100Done ? 'bg-amber-950/20 border-amber-500/40' : 'bg-[#181B22] border-[#282D37]'
+                isGame100Done ? 'bg-amber-950/20 border-amber-500/40' : 'bg-surface border-border'
               )}
             >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-zinc-400 uppercase tracking-wider">100% Meisterung</span>
+                <span className="text-xs font-bold text-text-muted uppercase tracking-wider">100% Meisterung</span>
                 <span className="text-xs font-bold text-amber-300">{isGame100Done ? 'Meister ✓' : 'Offen'}</span>
               </div>
               <button
@@ -201,19 +201,19 @@ export const MediaNotesTab: React.FC<MediaNotesTabProps> = ({
             </div>
           </div>
 
-          <div className="p-5 rounded-2xl bg-[#181B22] border border-[#282D37] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="p-5 rounded-2xl bg-surface border border-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h4 className="text-sm font-bold text-[#F1F3F7] flex items-center gap-2">
+              <h4 className="text-sm font-bold text-text-primary flex items-center gap-2">
                 <Trophy className="w-4 h-4 text-amber-400" />
                 <span>{isPsn ? 'PlayStation Trophäen' : 'Erfolge & Trophäen'}</span>
               </h4>
               {achievements && achievements.total > 0 && (
-                <p className="text-xs text-zinc-400 mt-1 tabular-nums">
+                <p className="text-xs text-text-muted mt-1 tabular-nums">
                   {achievements.current} von {achievements.total} ({Math.round((achievements.current / achievements.total) * 100)}%)
                 </p>
               )}
             </div>
-            <label className="inline-flex items-center gap-2.5 px-4 py-2 rounded-xl bg-[#0F1117] border border-[#282D37] cursor-pointer text-xs font-bold text-zinc-200">
+            <label className="inline-flex items-center gap-2.5 px-4 py-2 rounded-xl bg-background border border-border cursor-pointer text-xs font-bold text-text-primary">
               <input
                 type="checkbox"
                 checked={isGameAchievementsDone}
@@ -225,17 +225,17 @@ export const MediaNotesTab: React.FC<MediaNotesTabProps> = ({
           </div>
         </div>
       ) : isMovie ? (
-        <div className="p-6 rounded-2xl bg-[#181B22] border border-[#282D37] space-y-4">
+        <div className="p-6 rounded-2xl bg-surface border border-border space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-base font-bold text-[#F1F3F7]">Laufzeit &amp; Filmfortschritt</h3>
-              <p className="text-xs text-zinc-400">{isCompleted ? 'Vollständig gesehen' : 'Fortschritt in Minuten'}</p>
+              <h3 className="text-base font-bold text-text-primary">Laufzeit &amp; Filmfortschritt</h3>
+              <p className="text-xs text-text-muted">{isCompleted ? 'Vollständig gesehen' : 'Fortschritt in Minuten'}</p>
             </div>
-            <span className="text-sm font-bold text-[#F1F3F7] tabular-nums">
+            <span className="text-sm font-bold text-text-primary tabular-nums">
               {isCompleted ? `${totalProgress || currentProgress} Min.` : `${currentProgress} / ${totalProgress || currentProgress} Min.`}
             </span>
           </div>
-          <div className="w-full h-2.5 bg-[#0F1117] rounded-full overflow-hidden">
+          <div className="w-full h-2.5 bg-background rounded-full overflow-hidden">
             <div
               className={cn('h-full rounded-full transition-all', isCompleted ? 'bg-emerald-400' : 'bg-rose-500')}
               style={{ width: `${isCompleted ? 100 : percentage}%` }}
@@ -257,7 +257,7 @@ export const MediaNotesTab: React.FC<MediaNotesTabProps> = ({
               <button
                 type="button"
                 onClick={() => onDecrement(15)}
-                className="px-4 py-2 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-semibold border border-zinc-700"
+                className="px-4 py-2 rounded-full bg-surfaceHover hover:bg-border text-text-primary text-xs font-semibold border border-border"
               >
                 -15 Min.
               </button>
@@ -265,29 +265,29 @@ export const MediaNotesTab: React.FC<MediaNotesTabProps> = ({
           </div>
         </div>
       ) : (
-        <div className="p-6 rounded-2xl bg-[#181B22] border border-[#282D37] space-y-4">
+        <div className="p-6 rounded-2xl bg-surface border border-border space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-base font-bold text-[#F1F3F7]">Persönlicher Fortschritt</h3>
-              <p className="text-xs text-zinc-400">Passe deinen aktuellen Stand an</p>
+              <h3 className="text-base font-bold text-text-primary">Persönlicher Fortschritt</h3>
+              <p className="text-xs text-text-muted">Passe deinen aktuellen Stand an</p>
             </div>
-            <span className="text-sm font-bold text-[#F1F3F7] tabular-nums">
+            <span className="text-sm font-bold text-text-primary tabular-nums">
               {currentProgress} {totalProgress > 0 ? `/ ${totalProgress}` : ''}{' '}
               {getProgressUnitLabel(item.type, item.progress.unit)}
             </span>
           </div>
-          <div className="w-full h-2.5 bg-[#0F1117] rounded-full overflow-hidden">
+          <div className="w-full h-2.5 bg-background rounded-full overflow-hidden">
             <div
               className={cn('h-full rounded-full transition-all', isCompleted ? 'bg-emerald-400' : typeProgressBar[item.type])}
               style={{ width: `${totalProgress > 0 ? percentage : Math.min(100, currentProgress * 5)}%` }}
             />
           </div>
-          <div className="inline-flex items-center bg-[#0F1117] border border-[#282D37] rounded-full p-1 shadow-md">
+          <div className="inline-flex items-center bg-background border border-border rounded-full p-1 shadow-md">
             <button
               type="button"
               onClick={() => onDecrement(10)}
               disabled={currentProgress <= 0}
-              className="px-3 py-1.5 rounded-full text-xs font-bold text-zinc-400 hover:text-white hover:bg-zinc-800 disabled:opacity-30"
+              className="px-3 py-1.5 rounded-full text-xs font-bold text-text-muted hover:text-text-primary hover:bg-surfaceHover disabled:opacity-30"
             >
               -10
             </button>
@@ -295,16 +295,16 @@ export const MediaNotesTab: React.FC<MediaNotesTabProps> = ({
               type="button"
               onClick={() => onDecrement(1)}
               disabled={currentProgress <= 0}
-              className="px-3 py-1.5 rounded-full text-xs font-bold text-zinc-400 hover:text-white hover:bg-zinc-800 disabled:opacity-30"
+              className="px-3 py-1.5 rounded-full text-xs font-bold text-text-muted hover:text-text-primary hover:bg-surfaceHover disabled:opacity-30"
             >
               -1
             </button>
-            <div className="w-px h-4 bg-[#282D37] mx-1" />
+            <div className="w-px h-4 bg-border mx-1" />
             <button
               type="button"
               onClick={() => onIncrement(1)}
               disabled={isCompleted}
-              className="px-3 py-1.5 rounded-full text-xs font-bold text-zinc-200 hover:text-white hover:bg-zinc-800 disabled:opacity-30"
+              className="px-3 py-1.5 rounded-full text-xs font-bold text-text-primary hover:text-text-primary hover:bg-surfaceHover disabled:opacity-30"
             >
               +1
             </button>
@@ -314,7 +314,7 @@ export const MediaNotesTab: React.FC<MediaNotesTabProps> = ({
               disabled={isCompleted}
               className={cn(
                 'px-4 py-1.5 rounded-full text-xs font-bold transition-all',
-                isCompleted ? 'opacity-30 bg-zinc-800 text-zinc-500' : typeAccentBg[item.type]
+                isCompleted ? 'opacity-30 bg-surfaceHover text-text-muted' : typeAccentBg[item.type]
               )}
             >
               +10
@@ -324,13 +324,13 @@ export const MediaNotesTab: React.FC<MediaNotesTabProps> = ({
       )}
 
       {/* Personal Rating */}
-      <div className="p-6 rounded-2xl bg-[#181B22] border border-[#282D37] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="p-6 rounded-2xl bg-surface border border-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h3 className="text-base font-bold text-[#F1F3F7] flex items-center gap-2">
+          <h3 className="text-base font-bold text-text-primary flex items-center gap-2">
             <Star className="w-4 h-4 text-amber-400 fill-amber-400" />
             <span>Deine persönliche Wertung</span>
           </h3>
-          <p className="text-xs text-zinc-400 mt-0.5">Vergib 1 bis 5 Sterne.</p>
+          <p className="text-xs text-text-muted mt-0.5">Vergib 1 bis 5 Sterne.</p>
         </div>
         <div className="flex items-center gap-1.5">
           {[1, 2, 3, 4, 5].map((starVal) => {
@@ -342,13 +342,13 @@ export const MediaNotesTab: React.FC<MediaNotesTabProps> = ({
                 onClick={() => onSetRating(item.rating === starVal ? 0 : starVal)}
                 onMouseEnter={() => onHoverRating(starVal)}
                 onMouseLeave={() => onHoverRating(null)}
-                className="p-1 rounded-lg hover:bg-zinc-800 transition-all"
+                className="p-1 rounded-lg hover:bg-surfaceHover transition-all"
                 title={`${starVal} Sterne`}
               >
                 <Star
                   className={cn(
                     'w-6 h-6 transition-colors',
-                    filled ? 'fill-amber-400 text-amber-400' : 'text-zinc-600 hover:text-zinc-400'
+                    filled ? 'fill-amber-400 text-amber-400' : 'text-zinc-600 hover:text-text-muted'
                   )}
                 />
               </button>
@@ -358,32 +358,32 @@ export const MediaNotesTab: React.FC<MediaNotesTabProps> = ({
       </div>
 
       {/* Diary Dates & Custom Lists */}
-      <div className="p-6 rounded-2xl bg-[#181B22] border border-[#282D37] space-y-4">
-        <h3 className="text-base font-bold text-[#F1F3F7] flex items-center gap-2">
+      <div className="p-6 rounded-2xl bg-surface border border-border space-y-4">
+        <h3 className="text-base font-bold text-text-primary flex items-center gap-2">
           <Calendar className="w-4 h-4 text-sky-400" />
           <span>Tagebuch &amp; Listen</span>
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label className="text-xs text-zinc-400 block mb-1">Gestartet am</label>
+            <label className="text-xs text-text-muted block mb-1">Gestartet am</label>
             <input
               type="date"
               value={item.startedAt ? item.startedAt.slice(0, 10) : ''}
               onChange={(e) => onUpdateDiary({ startedAt: e.target.value || undefined })}
-              className="w-full bg-[#0F1117] border border-[#282D37] focus:border-sky-500 rounded-xl px-3 py-2 text-xs text-[#F1F3F7] focus:outline-none"
+              className="w-full bg-background border border-border focus:border-sky-500 rounded-xl px-3 py-2 text-xs text-text-primary focus:outline-none"
             />
           </div>
           <div>
-            <label className="text-xs text-zinc-400 block mb-1">Beendet am</label>
+            <label className="text-xs text-text-muted block mb-1">Beendet am</label>
             <input
               type="date"
               value={item.finishedAt ? item.finishedAt.slice(0, 10) : ''}
               onChange={(e) => onUpdateDiary({ finishedAt: e.target.value || undefined })}
-              className="w-full bg-[#0F1117] border border-[#282D37] focus:border-emerald-500 rounded-xl px-3 py-2 text-xs text-[#F1F3F7] focus:outline-none"
+              className="w-full bg-background border border-border focus:border-emerald-500 rounded-xl px-3 py-2 text-xs text-text-primary focus:outline-none"
             />
           </div>
           <div>
-            <label className="text-xs text-zinc-400 block mb-1">Wiederholungen</label>
+            <label className="text-xs text-text-muted block mb-1">Wiederholungen</label>
             <input
               type="number"
               min="0"
@@ -391,13 +391,13 @@ export const MediaNotesTab: React.FC<MediaNotesTabProps> = ({
               onChange={(e) =>
                 onUpdateDiary({ rewatchCount: Math.max(0, parseInt(e.target.value, 10) || 0) || undefined })
               }
-              className="w-full bg-[#0F1117] border border-[#282D37] focus:border-zinc-500 rounded-xl px-3 py-2 text-xs text-[#F1F3F7] focus:outline-none"
+              className="w-full bg-background border border-border focus:border-zinc-500 rounded-xl px-3 py-2 text-xs text-text-primary focus:outline-none"
             />
           </div>
         </div>
 
-        <div className="pt-3 border-t border-[#282D37] space-y-2">
-          <span className="text-xs font-bold text-zinc-300 flex items-center gap-1.5">
+        <div className="pt-3 border-t border-border space-y-2">
+          <span className="text-xs font-bold text-text-primary flex items-center gap-1.5">
             <ListChecks className="w-3.5 h-3.5 text-sky-400" />
             <span>Eigene Listen</span>
           </span>
@@ -413,7 +413,7 @@ export const MediaNotesTab: React.FC<MediaNotesTabProps> = ({
                     'px-3 py-1 rounded-full text-xs font-semibold border transition-colors',
                     active
                       ? 'bg-sky-500/20 text-sky-300 border-sky-500/40'
-                      : 'bg-[#0F1117] text-zinc-400 border-[#282D37] hover:text-zinc-200'
+                      : 'bg-background text-text-muted border-border hover:text-text-primary'
                   )}
                 >
                   {active ? '✓ ' : '+ '}
@@ -438,7 +438,7 @@ export const MediaNotesTab: React.FC<MediaNotesTabProps> = ({
               value={newListName}
               onChange={(e) => setNewListName(e.target.value)}
               placeholder="Neue Liste anlegen..."
-              className="flex-1 bg-[#0F1117] border border-[#282D37] focus:border-sky-500 rounded-xl px-3 py-1.5 text-xs text-[#F1F3F7] focus:outline-none"
+              className="flex-1 bg-background border border-border focus:border-sky-500 rounded-xl px-3 py-1.5 text-xs text-text-primary focus:outline-none"
             />
             <button
               type="submit"
@@ -452,9 +452,9 @@ export const MediaNotesTab: React.FC<MediaNotesTabProps> = ({
       </div>
 
       {/* Personal Notes */}
-      <div className="p-6 rounded-2xl bg-[#181B22] border border-[#282D37] space-y-3">
+      <div className="p-6 rounded-2xl bg-surface border border-border space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="text-base font-bold text-[#F1F3F7]">Persönliche Notizen &amp; Review</h3>
+          <h3 className="text-base font-bold text-text-primary">Persönliche Notizen &amp; Review</h3>
           {notesSavedFeedback && (
             <span className="text-xs font-semibold text-emerald-400 animate-fadeIn">Gespeichert ✓</span>
           )}
@@ -464,7 +464,7 @@ export const MediaNotesTab: React.FC<MediaNotesTabProps> = ({
           value={personalNotes}
           onChange={(e) => onNotesChange(e.target.value)}
           placeholder="Eigene Gedanken, Zitate, Tipps oder Fazit..."
-          className="w-full bg-[#0F1117] border border-[#282D37] focus:border-zinc-500 rounded-xl p-3.5 text-sm text-[#F1F3F7] focus:outline-none resize-y"
+          className="w-full bg-background border border-border focus:border-zinc-500 rounded-xl p-3.5 text-sm text-text-primary focus:outline-none resize-y"
         />
         <div className="flex justify-end">
           <button

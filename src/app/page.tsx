@@ -315,15 +315,15 @@ export default function HomePage() {
       <div
         role="status"
         aria-label="Sammlung wird geladen"
-        className="min-h-screen bg-[#0F1117] flex items-center justify-center"
+        className="min-h-screen bg-background flex items-center justify-center"
       >
-        <div className="w-8 h-8 border-2 border-zinc-400 border-t-transparent rounded-full animate-spin" />
+        <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#0F1117] text-[#F1F3F7] flex">
+    <div className="min-h-screen bg-background text-text-primary flex">
       {/* Persistent Desktop Sidebar + Mobile Drawer */}
       <Sidebar
         currentView={currentView}
@@ -438,13 +438,13 @@ export default function HomePage() {
               />
 
               {filteredAndSortedMedia.length === 0 ? (
-                <div className="py-16 px-4 text-center rounded-3xl bg-[#181B22] border border-[#282D37] space-y-4">
-                  <div className="w-12 h-12 rounded-2xl bg-zinc-800 border border-zinc-700 flex items-center justify-center mx-auto text-zinc-400">
+                <div className="py-16 px-4 text-center rounded-3xl bg-surface border border-border space-y-4">
+                  <div className="w-12 h-12 rounded-2xl bg-background border border-border flex items-center justify-center mx-auto text-text-muted">
                     <Search className="w-6 h-6" />
                   </div>
                   <div className="space-y-1">
-                    <h3 className="text-base font-bold text-[#F1F3F7]">Keine passenden Einträge gefunden</h3>
-                    <p className="text-xs text-zinc-400">
+                    <h3 className="font-display text-xl font-extrabold uppercase tracking-tight text-text-primary">Keine passenden Einträge gefunden</h3>
+                    <p className="text-xs text-text-muted">
                       {searchQuery.trim()
                         ? `Für "${searchQuery}" gibt es in deiner Sammlung aktuell keine Treffer.`
                         : 'Passe deine aktiven Filter an oder füge ein neues Medium hinzu.'}
@@ -455,7 +455,7 @@ export default function HomePage() {
                       <button
                         type="button"
                         onClick={handleResetAllFilters}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-bold border border-zinc-700"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-surfaceHover hover:bg-border text-text-primary text-xs font-bold border border-border"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
                         <span>Filter zurücksetzen</span>
@@ -468,7 +468,7 @@ export default function HomePage() {
                           setAddModalInitialQuery(searchQuery);
                           setIsAddModalOpen(true);
                         }}
-                        className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold"
+                        className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-bold"
                       >
                         <Plus className="w-3.5 h-3.5" />
                         <span>Im Online-Katalog suchen</span>
@@ -480,7 +480,7 @@ export default function HomePage() {
                           setAddModalInitialQuery(undefined);
                           setIsAddModalOpen(true);
                         }}
-                        className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-bold"
+                        className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-bold"
                       >
                         <Plus className="w-3.5 h-3.5" />
                         <span>Medium hinzufügen</span>
@@ -493,10 +493,10 @@ export default function HomePage() {
                   {groupedSections.map((group) => (
                     <section key={group.key} className="space-y-3">
                       {group.label && (
-                        <div className="flex items-center gap-2 pb-2 border-b border-[#282D37]">
-                          <Layers className="w-4 h-4 text-purple-400" />
-                          <h3 className="text-sm font-bold text-[#F1F3F7]">{group.label}</h3>
-                          <span className="text-[11px] px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300 font-bold tabular-nums">
+                        <div className="flex items-center gap-2 pb-2 border-b border-border">
+                          <Layers className="w-4 h-4 text-text-primary" />
+                          <h3 className="font-display text-lg font-extrabold uppercase tracking-tight text-text-primary">{group.label}</h3>
+                          <span className="text-[11px] px-2 py-0.5 rounded-full bg-surface border border-border text-text-primary font-bold tabular-nums">
                             {group.items.length}
                           </span>
                         </div>
