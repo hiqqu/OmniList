@@ -31,21 +31,11 @@ export function getAdapter(type: MediaType): MediaAdapter {
 export async function searchMedia(query: string, type: MediaType): Promise<SearchResultItem[]> {
   const qClean = (query || '').toLowerCase().trim();
 
-  // If query is empty, return popular / trending recommendations
   if (!qClean) {
-    if (type === 'movie' || type === 'show') {
-      return POPULAR_TMDB_CATALOG;
-    }
-    if (type === 'book') {
-      return POPULAR_BOOKS_CATALOG;
-    }
-    if (type === 'game') {
-      return POPULAR_GAMES_CATALOG;
-    }
-    if (type === 'anime') {
-      const adapter = getAdapter('anime');
-      return await adapter.search('');
-    }
+    if (type === 'movie' || type === 'show') return POPULAR_TMDB_CATALOG;
+    if (type === 'book') return POPULAR_BOOKS_CATALOG;
+    if (type === 'game') return POPULAR_GAMES_CATALOG;
+    if (type === 'anime') return await getAdapter('anime').search('');
   }
 
   const cacheKey = `search:${type}:${qClean}`;
@@ -71,26 +61,31 @@ export async function checkSequelsForLibrary(
       ? new Set(dismissedKeys.map((k) => k.trim().toLowerCase()))
       : undefined;
 
-  for (const item of items) {
-    // Only check sequels for media that are in_progress or completed (as specified in prompt requirement 2)
-    if (item.status !== 'completed' && item.status !== 'in_progress') {
-      continue;
-    }
+  const eligible = items.filter(
+    (item) => item.status === 'completed' || item.status === 'in_progress'
+  );
 
-    try {
-      const adapter = getAdapter(item.type);
-      const sequel = await adapter.checkSequels(item);
-      // Only suggest if sequel is NOT already in the user's collection AND NOT dismissed
-      if (
-        sequel &&
-        !isSequelInLibrary(sequel, items) &&
-        !isSequelDismissed(sequel, dismissedSet)
-      ) {
-        notifications.push(sequel);
+  // Process in bounded batches of 5 to avoid timeouts while avoiding API rate spikes
+  const BATCH_SIZE = 5;
+  for (let i = 0; i < eligible.length; i += BATCH_SIZE) {
+    const batch = eligible.slice(i, i + BATCH_SIZE);
+    const settled = await Promise.allSettled(
+      batch.map(async (item) => {
+        const adapter = getAdapter(item.type);
+        return adapter.checkSequels(item);
+      })
+    );
+
+    settled.forEach((res, idx) => {
+      if (res.status === 'fulfilled' && res.value) {
+        const sequel = res.value;
+        if (!isSequelInLibrary(sequel, items) && !isSequelDismissed(sequel, dismissedSet)) {
+          notifications.push(sequel);
+        }
+      } else if (res.status === 'rejected') {
+        console.warn(`Sequel check failed for item ${batch[idx]?.title}:`, res.reason);
       }
-    } catch (e) {
-      console.warn(`Sequel check failed for item ${item.title}:`, e);
-    }
+    });
   }
 
   return cleanStaleSequels(notifications, items, dismissedSet);

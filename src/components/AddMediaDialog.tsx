@@ -35,6 +35,7 @@ interface AddMediaDialogProps {
   onClose: () => void;
   onAddMedia: (item: Omit<MediaItem, 'id' | 'createdAt' | 'updatedAt'>) => void;
   existingExternalIds: Set<string>;
+  existingTitleKeys?: Set<string>;
   initialTab?: MediaType;
   initialQuery?: string;
   onOpenGameImport?: () => void;
@@ -45,6 +46,7 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
   onClose,
   onAddMedia,
   existingExternalIds,
+  existingTitleKeys,
   initialTab,
   initialQuery,
   onOpenGameImport,
@@ -71,6 +73,7 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
 
   const inputRef = useRef<HTMLInputElement>(null);
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   // Tab definitions with category-specific active colors
   const tabs: {
@@ -110,28 +113,49 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
     },
   ];
 
-  // Fetch search or trending items
+  // Fetch search or trending items (aborts stale in-flight requests)
   const executeSearch = useCallback(
     async (query: string, tab: MediaType) => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
+
       setIsLoading(true);
       setCrossSuggestion(null);
       try {
-        const res = await fetch(`/api/search?q=${encodeURIComponent(query.trim())}&type=${tab}`);
-        if (res.ok) {
+        const res = await fetch(`/api/search?q=${encodeURIComponent(query.trim())}&type=${tab}`, {
+          signal: controller.signal,
+        });
+        if (res.ok && !controller.signal.aborted) {
           const data = await res.json();
           setResults(data.results || []);
           if (data.crossCategorySuggestion) {
             setCrossSuggestion(data.crossCategorySuggestion);
           }
         }
-      } catch (err) {
-        console.error('Search request error:', err);
+      } catch (err: any) {
+        if (err?.name !== 'AbortError') {
+          console.error('Search request error:', err);
+        }
       } finally {
-        setIsLoading(false);
+        if (abortControllerRef.current === controller) {
+          setIsLoading(false);
+        }
       }
     },
     []
   );
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [isOpen, onClose]);
 
   useEffect(() => {
     if (isOpen) {
@@ -280,6 +304,7 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
       title: result.title,
       originalTitle: result.originalTitle,
       type: result.type,
+      format: result.format,
       status: effectiveStatus,
       coverUrl: result.coverUrl,
       bannerUrl: result.bannerUrl,
@@ -342,7 +367,7 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
       title,
       type: activeTab,
       status: effectiveStatus,
-      coverUrl: createNoCoverSvg(title, activeTab),
+      coverUrl: '',
       rating: undefined,
       releaseDate: new Date().toISOString().split('T')[0],
       summary: undefined,
@@ -372,9 +397,19 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
   const isShowingRecommendations = !searchQuery.trim();
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/80 backdrop-blur-sm animate-fadeIn">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/80 backdrop-blur-sm animate-fadeIn"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       {/* Dialog Window */}
-      <div className="relative w-full max-w-3xl bg-[#181B22] border border-[#282D37] rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[88vh]">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Medium zur Sammlung hinzufügen"
+        className="relative w-full max-w-3xl bg-[#181B22] border border-[#282D37] rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[88vh]"
+      >
         {/* Header */}
         <div className="p-3.5 sm:p-5 border-b border-[#282D37] flex items-center justify-between bg-[#0F1117]/60">
           <div>
@@ -572,6 +607,18 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                     <XCircle className="w-3 h-3" />
                     <span>Abgebrochen</span>
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedStatus('not_interested')}
+                    className={cn(
+                      'px-3 py-1 rounded-full font-bold transition-colors text-[11px]',
+                      selectedStatus === 'not_interested'
+                        ? 'bg-zinc-600 text-white shadow-sm'
+                        : 'bg-[#0F1117] text-zinc-400 hover:text-zinc-200 border border-[#282D37]'
+                    )}
+                  >
+                    Kein Interesse
+                  </button>
                 </>
               ) : (
                 <>
@@ -602,6 +649,18 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                   >
                     <XCircle className="w-3 h-3" />
                     <span>Abgebrochen</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedStatus('not_interested')}
+                    className={cn(
+                      'px-3 py-1 rounded-full font-bold transition-colors text-[11px]',
+                      selectedStatus === 'not_interested'
+                        ? 'bg-zinc-600 text-white shadow-sm'
+                        : 'bg-[#0F1117] text-zinc-400 hover:text-zinc-200 border border-[#282D37]'
+                    )}
+                  >
+                    Kein Interesse
                   </button>
                 </>
               )}
@@ -647,8 +706,11 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
             </div>
           ) : results.length > 0 ? (
             results.map((result) => {
+              const titleKey = `${result.type}:${result.title.toLowerCase().replace(/[^a-z0-9]/g, '')}`;
               const isAlreadyInLibrary =
-                existingExternalIds.has(result.external_id) || addedIds.has(result.external_id);
+                existingExternalIds.has(result.external_id) ||
+                addedIds.has(result.external_id) ||
+                Boolean(existingTitleKeys?.has(titleKey));
               const typeBadge = getMediaTypeBadge(result.type);
 
               return (

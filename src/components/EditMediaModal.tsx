@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { X, Star, Trash2, Save, PackageCheck, BookOpen, Sparkles, Loader2, Image as ImageIcon, Gamepad2, Trophy, Clock, Building2, Layers, ChevronDown, ChevronUp, Infinity, Film } from 'lucide-react';
+import { X, Star, Trash2, Save, PackageCheck, BookOpen, Sparkles, Loader2, Image as ImageIcon, Gamepad2, Trophy, Clock, Building2, Layers, ChevronDown, ChevronUp, Infinity, Film, Calendar, ListChecks, Plus } from 'lucide-react';
 import { MediaItem, MediaStatus, ProgressUnit } from '@/types/media';
 import { getMediaTypeBadge, cn } from '@/lib/utils';
 import { formatIsbn } from '@/lib/api-adapters/googlebooks';
@@ -15,6 +15,8 @@ interface EditMediaModalProps {
   onClose: () => void;
   onSave: (id: string, updates: Partial<MediaItem>) => void;
   onDelete: (id: string) => void;
+  availableCustomLists?: string[];
+  onCreateCustomList?: (name: string) => void;
 }
 
 export const EditMediaModal: React.FC<EditMediaModalProps> = ({
@@ -23,6 +25,8 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
   onClose,
   onSave,
   onDelete,
+  availableCustomLists = [],
+  onCreateCustomList,
 }) => {
   const [title, setTitle] = useState('');
   const [creator, setCreator] = useState('');
@@ -54,6 +58,12 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
   const [gameCompletionist100, setGameCompletionist100] = useState<boolean>(false);
   const [gameAllAchievementsCompleted, setGameAllAchievementsCompleted] = useState<boolean>(false);
   const [gameIsLiveService, setGameIsLiveService] = useState<boolean>(false);
+  const [customLists, setCustomLists] = useState<string[]>([]);
+  const [newListName, setNewListName] = useState('');
+  const [startedAt, setStartedAt] = useState('');
+  const [finishedAt, setFinishedAt] = useState('');
+  const [rewatchCount, setRewatchCount] = useState<number | ''>('');
+  const [format, setFormat] = useState('');
   const isGame = item?.type === 'game';
 
   useEffect(() => {
@@ -72,6 +82,12 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
       setSummary(item.summary || '');
       setNotes(item.notes || '');
       setCoverUrl(item.coverUrl || '');
+      setCustomLists(item.customLists || []);
+      setStartedAt(item.startedAt ? item.startedAt.slice(0, 10) : '');
+      setFinishedAt(item.finishedAt ? item.finishedAt.slice(0, 10) : '');
+      setRewatchCount(typeof item.rewatchCount === 'number' ? item.rewatchCount : '');
+      setFormat(item.format || '');
+      setNewListName('');
       setPublisher(
         item.publisher ||
         (item.type === 'book' && item.collection_name
@@ -106,6 +122,15 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
       }
     }
   }, [item]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [isOpen, onClose]);
 
   if (!isOpen || !item) return null;
 
@@ -210,8 +235,8 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
     let resolvedStatus = totalNum && currentNum >= totalNum && status !== 'owned' ? 'completed' : status;
 
     if (isGame && gameIsLiveService) {
-      // Live-Service replaces completed/in_progress/dropped/paused. Only planned may coexist with live service.
-      resolvedStatus = status === 'planned' ? 'planned' : 'in_progress';
+      // Live-Service replaces completed/in_progress/dropped/paused. Planned and not_interested may coexist.
+      resolvedStatus = status === 'planned' ? 'planned' : status === 'not_interested' ? 'not_interested' : 'in_progress';
     } else if (resolvedStatus === 'completed' && totalNum && totalNum > 0) {
       currentNum = totalNum;
     }
@@ -233,6 +258,11 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
       isbn: cleanIsbn || undefined,
       coverUrl: coverUrl || item.coverUrl,
       external_id: updatedExternalId,
+      format: format.trim() || undefined,
+      customLists: customLists.length > 0 ? customLists : undefined,
+      startedAt: startedAt || undefined,
+      finishedAt: finishedAt || undefined,
+      rewatchCount: typeof rewatchCount === 'number' && rewatchCount > 0 ? rewatchCount : undefined,
       progress: {
         ...item.progress,
         current: currentNum,
@@ -256,8 +286,18 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/80 backdrop-blur-sm animate-fadeIn">
-      <div className="relative w-full max-w-lg bg-[#181B22] border border-[#282D37] rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92dvh]">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/80 backdrop-blur-sm animate-fadeIn"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Eintrag anpassen"
+        className="relative w-full max-w-lg bg-[#181B22] border border-[#282D37] rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92dvh]"
+      >
         {/* Header */}
         <div className="p-3.5 sm:p-4 border-b border-[#282D37] flex items-center justify-between bg-[#0F1117]/60 shrink-0">
           <div className="flex items-center gap-2">
@@ -339,7 +379,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
             <div>
               <label className="block text-xs font-bold text-zinc-400 mb-1">Status</label>
               <select
-                value={isGame && gameIsLiveService ? (status === 'planned' ? 'planned' : 'in_progress') : status}
+                value={isGame && gameIsLiveService ? (status === 'planned' ? 'planned' : status === 'not_interested' ? 'not_interested' : 'in_progress') : status}
                 onChange={(e) => {
                   const newStatus = e.target.value as MediaStatus;
                   setStatus(newStatus);
@@ -353,6 +393,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                   <>
                     <option value="in_progress">Live-Service (Aktiv)</option>
                     <option value="planned">Geplant</option>
+                    <option value="not_interested">Kein Interesse</option>
                   </>
                 ) : (
                   <>
@@ -361,6 +402,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                     <option value="completed">Beendet</option>
                     <option value="paused">Pausiert</option>
                     <option value="dropped">Abgebrochen</option>
+                    <option value="not_interested">Kein Interesse</option>
                   </>
                 )}
               </select>
@@ -976,6 +1018,127 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
               placeholder="Eigene Gedanken, Zitate oder Notizen..."
               className="w-full bg-[#0F1117] border border-[#282D37] focus:border-zinc-500 rounded-xl p-3 text-xs text-[#F1F3F7] focus:outline-none resize-none"
             />
+          </div>
+
+          {/* Diary Dates & Custom Lists */}
+          <div className="p-3.5 rounded-2xl bg-[#0F1117] border border-[#282D37] space-y-3">
+            <div className="text-xs font-bold text-zinc-300 flex items-center gap-1.5">
+              <Calendar className="w-3.5 h-3.5 text-sky-400" />
+              <span>Tagebuch &amp; Verlauf</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div>
+                <label className="text-[10px] text-zinc-400 block mb-0.5">Gestartet am</label>
+                <input
+                  type="date"
+                  value={startedAt}
+                  onChange={(e) => setStartedAt(e.target.value)}
+                  className="w-full bg-[#181B22] border border-[#282D37] focus:border-sky-500 rounded-xl px-2.5 py-1.5 text-xs text-[#F1F3F7] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="text-[10px] text-zinc-400 block mb-0.5">Beendet am</label>
+                <input
+                  type="date"
+                  value={finishedAt}
+                  onChange={(e) => setFinishedAt(e.target.value)}
+                  className="w-full bg-[#181B22] border border-[#282D37] focus:border-emerald-500 rounded-xl px-2.5 py-1.5 text-xs text-[#F1F3F7] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="text-[10px] text-zinc-400 block mb-0.5">Wiederholungen</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={rewatchCount}
+                  onChange={(e) => setRewatchCount(e.target.value ? Math.max(0, parseInt(e.target.value, 10)) : '')}
+                  placeholder="0"
+                  className="w-full bg-[#181B22] border border-[#282D37] focus:border-zinc-500 rounded-xl px-2.5 py-1.5 text-xs text-[#F1F3F7] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            {item.type === 'anime' && (
+              <div>
+                <label className="text-[10px] text-zinc-400 block mb-0.5">Anime-Format</label>
+                <select
+                  value={format}
+                  onChange={(e) => setFormat(e.target.value)}
+                  className="w-full bg-[#181B22] border border-[#282D37] focus:border-sky-500 rounded-xl px-2.5 py-1.5 text-xs text-[#F1F3F7] focus:outline-none"
+                >
+                  <option value="">Nicht festgelegt</option>
+                  <option value="TV">TV-Serie</option>
+                  <option value="MOVIE">Film</option>
+                  <option value="OVA">OVA</option>
+                  <option value="ONA">ONA</option>
+                  <option value="SPECIAL">Special</option>
+                </select>
+              </div>
+            )}
+
+            <div className="pt-2 border-t border-[#282D37]/60 space-y-2">
+              <span className="text-[11px] font-bold text-zinc-300 flex items-center gap-1.5">
+                <ListChecks className="w-3.5 h-3.5 text-sky-400" />
+                <span>Eigene Listen / Sammlungen</span>
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {Array.from(new Set([...availableCustomLists, ...customLists])).map((listName) => {
+                  const active = customLists.includes(listName);
+                  return (
+                    <button
+                      key={listName}
+                      type="button"
+                      onClick={() =>
+                        setCustomLists((prev) =>
+                          prev.includes(listName) ? prev.filter((l) => l !== listName) : [...prev, listName]
+                        )
+                      }
+                      className={cn(
+                        'px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors',
+                        active
+                          ? 'bg-sky-500/20 text-sky-300 border-sky-500/40'
+                          : 'bg-[#181B22] text-zinc-400 border-[#282D37] hover:text-zinc-200'
+                      )}
+                    >
+                      {active ? '✓ ' : '+ '}
+                      {listName}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex items-center gap-1.5">
+                <input
+                  type="text"
+                  value={newListName}
+                  onChange={(e) => setNewListName(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && newListName.trim()) {
+                      e.preventDefault();
+                      const trimmed = newListName.trim();
+                      onCreateCustomList?.(trimmed);
+                      setCustomLists((prev) => (prev.includes(trimmed) ? prev : [...prev, trimmed]));
+                      setNewListName('');
+                    }
+                  }}
+                  placeholder="Neue Liste anlegen (z. B. 2026 Favoriten)..."
+                  className="flex-1 bg-[#181B22] border border-[#282D37] focus:border-sky-500 rounded-xl px-2.5 py-1.5 text-xs text-[#F1F3F7] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const trimmed = newListName.trim();
+                    if (!trimmed) return;
+                    onCreateCustomList?.(trimmed);
+                    setCustomLists((prev) => (prev.includes(trimmed) ? prev : [...prev, trimmed]));
+                    setNewListName('');
+                  }}
+                  className="p-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white"
+                  title="Liste hinzufügen"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
           </div>
 
           {/* Actions */}

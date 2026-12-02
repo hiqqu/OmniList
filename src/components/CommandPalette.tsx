@@ -1,0 +1,342 @@
+'use client';
+
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useRouter } from 'next/navigation';
+import {
+  Search,
+  X,
+  Plus,
+  Radar,
+  BarChart3,
+  Cloud,
+  Trash2,
+  Library,
+  ArrowRight,
+  Film,
+  Tv,
+  Sparkles,
+  BookOpen,
+  Gamepad2,
+} from 'lucide-react';
+import { MediaItem, MediaType } from '@/types/media';
+import { getMediaTypeBadge, cn } from '@/lib/utils';
+
+interface CommandPaletteProps {
+  isOpen: boolean;
+  onClose: () => void;
+  media: MediaItem[];
+  onSelectType: (type: MediaType | 'all') => void;
+  onSelectView: (view: 'dashboard' | 'sequel_radar') => void;
+  onOpenAddModal: (query?: string) => void;
+  onOpenSyncModal: () => void;
+  onOpenTrashModal: () => void;
+}
+
+interface CommandAction {
+  id: string;
+  label: string;
+  subtitle?: string;
+  icon: React.ReactNode;
+  badge?: string;
+  run: () => void;
+}
+
+export const CommandPalette: React.FC<CommandPaletteProps> = ({
+  isOpen,
+  onClose,
+  media,
+  onSelectType,
+  onSelectView,
+  onOpenAddModal,
+  onOpenSyncModal,
+  onOpenTrashModal,
+}) => {
+  const router = useRouter();
+  const [query, setQuery] = useState('');
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      setQuery('');
+      setSelectedIndex(0);
+      setTimeout(() => inputRef.current?.focus(), 20);
+    }
+  }, [isOpen]);
+
+  const commands = useMemo<CommandAction[]>(() => {
+    const q = query.trim().toLowerCase();
+    const list: CommandAction[] = [];
+
+    // 1. Matching Library Media Items
+    const matchingItems = q
+      ? media
+          .filter(
+            (m) =>
+              m.title.toLowerCase().includes(q) ||
+              m.creator?.toLowerCase().includes(q) ||
+              m.genres?.some((g) => g.toLowerCase().includes(q)) ||
+              m.customLists?.some((l) => l.toLowerCase().includes(q))
+          )
+          .slice(0, 7)
+      : media.slice(0, 4);
+
+    for (const item of matchingItems) {
+      const badge = getMediaTypeBadge(item.type);
+      list.push({
+        id: `item:${item.id}`,
+        label: item.title,
+        subtitle: item.creator || badge.label,
+        badge: badge.label,
+        icon: <ArrowRight className="w-4 h-4 text-zinc-400" />,
+        run: () => {
+          onClose();
+          router.push(`/media/${encodeURIComponent(item.id)}`);
+        },
+      });
+    }
+
+    // 2. Catalog Search Action if query typed
+    if (q.length > 0) {
+      list.push({
+        id: 'action:catalog-search',
+        label: `Im Online-Katalog nach "${query.trim()}" suchen`,
+        subtitle: 'Neues Medium aus API/Katalog hinzufügen',
+        icon: <Plus className="w-4 h-4 text-purple-400" />,
+        run: () => {
+          const text = query.trim();
+          onClose();
+          onOpenAddModal(text);
+        },
+      });
+    }
+
+    // 3. Static Navigation & Filter Commands
+    const quickActions: CommandAction[] = [
+      {
+        id: 'nav:add',
+        label: 'Neues Medium hinzufügen',
+        subtitle: 'Katalogsuche öffnen',
+        icon: <Plus className="w-4 h-4 text-emerald-400" />,
+        run: () => {
+          onClose();
+          onOpenAddModal();
+        },
+      },
+      {
+        id: 'nav:stats',
+        label: 'Statistiken & Auswertung öffnen',
+        subtitle: 'Spielzeit, Seiten, Abschlussquote & Top-Genres',
+        icon: <BarChart3 className="w-4 h-4 text-sky-400" />,
+        run: () => {
+          onClose();
+          router.push('/stats');
+        },
+      },
+      {
+        id: 'nav:radar',
+        label: 'Sequel Radar anzeigen',
+        subtitle: 'Neue Fortsetzungen & Staffeln prüfen',
+        icon: <Radar className="w-4 h-4 text-rose-400" />,
+        run: () => {
+          onClose();
+          onSelectView('sequel_radar');
+        },
+      },
+      {
+        id: 'nav:sync',
+        label: 'Geräte-Sync, Gaming & Import',
+        subtitle: 'Cloud-Backup, Steam/PSN/GOG, Letterboxd/IMDb/Goodreads',
+        icon: <Cloud className="w-4 h-4 text-emerald-400" />,
+        run: () => {
+          onClose();
+          onOpenSyncModal();
+        },
+      },
+      {
+        id: 'nav:trash',
+        label: 'Papierkorb öffnen',
+        subtitle: 'Gelöschte Einträge wiederherstellen',
+        icon: <Trash2 className="w-4 h-4 text-zinc-400" />,
+        run: () => {
+          onClose();
+          onOpenTrashModal();
+        },
+      },
+      {
+        id: 'filter:all',
+        label: 'Alle Medien anzeigen',
+        icon: <Library className="w-4 h-4 text-zinc-300" />,
+        run: () => {
+          onClose();
+          onSelectView('dashboard');
+          onSelectType('all');
+        },
+      },
+      {
+        id: 'filter:movie',
+        label: 'Kategorie: Filme',
+        icon: <Film className="w-4 h-4 text-rose-400" />,
+        run: () => {
+          onClose();
+          onSelectView('dashboard');
+          onSelectType('movie');
+        },
+      },
+      {
+        id: 'filter:show',
+        label: 'Kategorie: Serien',
+        icon: <Tv className="w-4 h-4 text-amber-400" />,
+        run: () => {
+          onClose();
+          onSelectView('dashboard');
+          onSelectType('show');
+        },
+      },
+      {
+        id: 'filter:anime',
+        label: 'Kategorie: Anime',
+        icon: <Sparkles className="w-4 h-4 text-sky-400" />,
+        run: () => {
+          onClose();
+          onSelectView('dashboard');
+          onSelectType('anime');
+        },
+      },
+      {
+        id: 'filter:book',
+        label: 'Kategorie: Bücher',
+        icon: <BookOpen className="w-4 h-4 text-orange-400" />,
+        run: () => {
+          onClose();
+          onSelectView('dashboard');
+          onSelectType('book');
+        },
+      },
+      {
+        id: 'filter:game',
+        label: 'Kategorie: Videospiele',
+        icon: <Gamepad2 className="w-4 h-4 text-purple-400" />,
+        run: () => {
+          onClose();
+          onSelectView('dashboard');
+          onSelectType('game');
+        },
+      },
+    ];
+
+    for (const qa of quickActions) {
+      if (
+        !q ||
+        qa.label.toLowerCase().includes(q) ||
+        qa.subtitle?.toLowerCase().includes(q)
+      ) {
+        list.push(qa);
+      }
+    }
+
+    return list;
+  }, [query, media, onClose, router, onOpenAddModal, onOpenSyncModal, onOpenTrashModal, onSelectType, onSelectView]);
+
+  useEffect(() => {
+    setSelectedIndex(0);
+  }, [query]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setSelectedIndex((prev) => (commands.length > 0 ? (prev + 1) % commands.length : 0));
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setSelectedIndex((prev) => (commands.length > 0 ? (prev - 1 + commands.length) % commands.length : 0));
+      } else if (e.key === 'Enter' && commands[selectedIndex]) {
+        e.preventDefault();
+        commands[selectedIndex].run();
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [isOpen, commands, selectedIndex, onClose]);
+
+  if (!isOpen) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] px-3 sm:px-4 bg-black/75 backdrop-blur-sm animate-fadeIn"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Schnellbefehle und Navigation"
+        className="w-full max-w-xl bg-[#181B22] border border-[#282D37] rounded-2xl shadow-2xl overflow-hidden flex flex-col"
+      >
+        <div className="flex items-center gap-3 px-4 py-3 border-b border-[#282D37] bg-[#13161C]">
+          <Search className="w-4 h-4 text-zinc-400 shrink-0" />
+          <input
+            ref={inputRef}
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Suche Medien, Listen, Statistiken oder Befehle..."
+            className="flex-1 bg-transparent text-sm text-[#F1F3F7] placeholder-zinc-500 focus:outline-none"
+          />
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Schließen"
+            className="p-1 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="max-h-[380px] overflow-y-auto p-2 space-y-0.5">
+          {commands.length === 0 ? (
+            <div className="p-6 text-center text-xs text-zinc-500">Keine passenden Befehle gefunden.</div>
+          ) : (
+            commands.map((cmd, idx) => (
+              <button
+                key={cmd.id}
+                type="button"
+                onClick={cmd.run}
+                onMouseEnter={() => setSelectedIndex(idx)}
+                className={cn(
+                  'w-full flex items-center justify-between gap-3 px-3 py-2 rounded-xl text-left transition-colors',
+                  idx === selectedIndex ? 'bg-[#262B36] text-white' : 'text-zinc-300 hover:bg-[#20242D]'
+                )}
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-7 h-7 rounded-lg bg-[#0F1117] border border-[#282D37] flex items-center justify-center shrink-0">
+                    {cmd.icon}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold truncate">{cmd.label}</div>
+                    {cmd.subtitle && <div className="text-[11px] text-zinc-400 truncate">{cmd.subtitle}</div>}
+                  </div>
+                </div>
+                {cmd.badge && (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#0F1117] text-zinc-400 border border-[#282D37] shrink-0">
+                    {cmd.badge}
+                  </span>
+                )}
+              </button>
+            ))
+          )}
+        </div>
+
+        <div className="px-4 py-2 border-t border-[#282D37] bg-[#13161C] flex items-center justify-between text-[10px] text-zinc-500">
+          <span>↑↓ navigieren • Enter öffnen • Esc schließen</span>
+          <span className="font-mono">Strg+K</span>
+        </div>
+      </div>
+    </div>
+  );
+};

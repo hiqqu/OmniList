@@ -1,6 +1,9 @@
 import { MediaItem, SequelNotification, MediaStatus, ProgressUnit } from '@/types/media';
 import { INITIAL_MEDIA_ITEMS, INITIAL_SEQUEL_NOTIFICATIONS, LEGACY_DEMO_MEDIA_IDS, LEGACY_DEMO_SEQUEL_IDS } from './seed-data';
-import { createBookSvgCover, getMediaCoverFallback } from './book-cover';
+import { getMediaCoverFallback } from './book-cover';
+import { getKnownGamePresets } from './game-presets';
+import { findCuratedAnimeFallback } from '@/data/curated-fallbacks';
+import { calculateShowSeason, toIsoDateString } from './utils';
 import {
   isSequelInLibrary,
   isSequelDismissed,
@@ -12,13 +15,322 @@ import {
   getSequelTitleVariants,
   cleanStaleSequels,
 } from './sequels';
-import { getNumberVariants } from './metacritic';
 
 const MEDIA_STORAGE_KEY = 'omnilist_media_library_v1';
 const LEGACY_MEDIA_STORAGE_KEY = 'omnitrack_media_library_v1';
 const SEQUELS_STORAGE_KEY = 'omnilist_sequels_v1';
 const LEGACY_SEQUELS_STORAGE_KEY = 'omnitrack_sequels_v1';
 const DEMO_CLEARED_FLAG_KEY = 'omnilist_demo_cleared_v1';
+const SCHEMA_MIGRATED_KEY = 'omnilist_schema_version_v2';
+const CUSTOM_LISTS_KEY = 'omnilist_custom_lists_v1';
+
+let sessionMediaMigrated = false;
+
+function emitStorageError(message: string): void {
+  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('omnilist:storage-error', { detail: { message } }));
+  }
+}
+
+function safeSetItem(key: string, value: string): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    localStorage.setItem(key, value);
+    return true;
+  } catch (e: any) {
+    console.error(`Failed to write localStorage key "${key}":`, e);
+    const isQuota =
+      e?.name === 'QuotaExceededError' ||
+      e?.code === 22 ||
+      e?.code === 1014 ||
+      String(e?.message || '').toLowerCase().includes('quota');
+    emitStorageError(
+      isQuota
+        ? 'Browser-Speicherlimit (localStorage) erreicht! Bitte exportiere ein JSON-Backup und bereinige den Papierkorb oder große Einträge.'
+        : 'Änderungen konnten nicht im Browser gespeichert werden.'
+    );
+    return false;
+  }
+}
+
+/**
+ * Pure migration & normalization pass for MediaItem lists.
+ * Runs once on initial app load or when importing external/cloud backups.
+ */
+export function migrateMediaItems(items: MediaItem[]): { items: MediaItem[]; migrated: boolean } {
+  let hasMigrated = false;
+
+  const upgraded = items.map((rawItem) => {
+    let item = rawItem;
+
+    // Fix Spider-Man saved with old Dune/Severance placeholder from earlier searches
+    if (
+      item.title.toLowerCase().includes('spider-man') &&
+      item.coverUrl &&
+      (item.coverUrl.includes('d5NXSklXo0qyIYkgV94XAgMIckC') ||
+        item.coverUrl.includes('1553b93b') ||
+        item.coverUrl.includes('995400'))
+    ) {
+      hasMigrated = true;
+      item = {
+        ...item,
+        coverUrl:
+          'https://m.media-amazon.com/images/M/MV5BZWM0OWVmNTEtNWVkOS00MzgyLTkyMzgtMmE2ZTZiNjY4MmFiXkEyXkFqcGc@._V1_QL75_UY562_CR0,0,380,562_.jpg',
+      };
+    }
+
+    if (item.coverUrl && item.coverUrl.includes('images.unsplash.com')) {
+      hasMigrated = true;
+      item = { ...item, coverUrl: getMediaCoverFallback(item) };
+    }
+
+    if (
+      item.type === 'book' &&
+      item.coverUrl &&
+      item.coverUrl.includes('covers.openlibrary.org') &&
+      !item.coverUrl.includes('default=false')
+    ) {
+      hasMigrated = true;
+      const sep = item.coverUrl.includes('?') ? '&' : '?';
+      item = { ...item, coverUrl: `${item.coverUrl}${sep}default=false` };
+    }
+
+    if (item.id === 'media-habits-1' && item.rating === 4.8 && item.status === 'in_progress') {
+      hasMigrated = true;
+      item = { ...item, rating: undefined, communityRating: 4.8 };
+    }
+
+    // Migrate legacy status 'owned' to regular status 'planned' with isOwned: true
+    if (item.status === 'owned') {
+      hasMigrated = true;
+      item = {
+        ...item,
+        status: 'planned' as MediaStatus,
+        isOwned: true,
+      };
+    }
+
+    // Auto-set current to total if status is completed and total exists
+    if (
+      item.status === 'completed' &&
+      item.progress?.total &&
+      item.progress.total > 0 &&
+      item.progress.current < item.progress.total
+    ) {
+      hasMigrated = true;
+      item = {
+        ...item,
+        progress: {
+          ...item.progress,
+          current: item.progress.total,
+        },
+      };
+    }
+
+    // Auto-clamp progress to total if it exceeds total
+    if (
+      item.progress?.total &&
+      item.progress.total > 0 &&
+      item.progress.current > item.progress.total
+    ) {
+      hasMigrated = true;
+      item = {
+        ...item,
+        progress: {
+          ...item.progress,
+          current: item.progress.total,
+        },
+        status: 'completed' as MediaStatus,
+      };
+    }
+
+    // Migrate movies from 'hours' to 'minutes'
+    if (item.type === 'movie' && item.progress?.unit === 'hours') {
+      hasMigrated = true;
+      item = {
+        ...item,
+        progress: {
+          ...item.progress,
+          unit: 'minutes' as ProgressUnit,
+        },
+      };
+    }
+
+    // Fix cross-platform collision: e.g. PlayStation game hijacked by Steam sync
+    if (
+      item.type === 'game' &&
+      item.connectedService === 'steam' &&
+      (item.publisher?.toLowerCase().includes('playstation') ||
+        item.title.toLowerCase().includes('arkham knight'))
+    ) {
+      hasMigrated = true;
+      const currentPlaytime =
+        item.gameTracker?.playtimeHours && item.gameTracker.playtimeHours > 0
+          ? item.gameTracker.playtimeHours
+          : item.progress.current > 0
+          ? item.progress.current
+          : 80;
+      item = {
+        ...item,
+        connectedService: 'psn' as const,
+        publisher: item.publisher?.toLowerCase().includes('playstation')
+          ? item.publisher
+          : 'PlayStation (PS4)',
+        status: 'completed' as MediaStatus,
+        gameTracker: {
+          ...(item.gameTracker || {}),
+          storyCompleted: true,
+          completionist100: true,
+          allAchievementsCompleted: true,
+          playtimeHours: currentPlaytime,
+        },
+        progress: {
+          ...item.progress,
+          current: currentPlaytime,
+          unit: 'hours' as const,
+        },
+        gameConnection: {
+          service: 'psn' as const,
+          serviceName: 'PlayStation Network',
+          platform: item.gameConnection?.platform || 'PS4',
+        },
+      };
+    }
+
+    // Sanitize false 'lastPlayed' generated during sync for games not actually played today
+    if (
+      item.type === 'game' &&
+      item.gameConnection?.lastPlayed &&
+      (item.title.toLowerCase().includes('disco elysium') ||
+        (item.gameConnection.service === 'psn' &&
+          item.gameConnection.lastPlayed.startsWith('2026-10-29')))
+    ) {
+      hasMigrated = true;
+      item = {
+        ...item,
+        gameConnection: {
+          ...item.gameConnection,
+          lastPlayed: undefined,
+        },
+      };
+    }
+
+    // Migrate games: remove artificial max playtime and initialize gameTracker
+    if (item.type === 'game') {
+      let changed = false;
+      let tracker = item.gameTracker;
+      if (!tracker) {
+        changed = true;
+        const isComp = item.status === 'completed';
+        tracker = {
+          storyCompleted: isComp,
+          completionist100: isComp,
+          allAchievementsCompleted: isComp,
+          playtimeHours: item.progress.current,
+        };
+      } else if (
+        tracker.achievements &&
+        tracker.achievements.total > 0 &&
+        tracker.achievements.current >= tracker.achievements.total &&
+        !tracker.allAchievementsCompleted
+      ) {
+        changed = true;
+        tracker = {
+          ...tracker,
+          allAchievementsCompleted: true,
+        };
+      }
+      let progressObj = item.progress;
+      if (progressObj?.total) {
+        changed = true;
+        progressObj = {
+          ...progressObj,
+          total: undefined,
+        };
+      }
+      if (changed) {
+        hasMigrated = true;
+        item = {
+          ...item,
+          progress: progressObj,
+          gameTracker: tracker,
+        };
+      }
+    }
+
+    // Clean up legacy auto-generated placeholder notes and summaries
+    if (
+      item.summary &&
+      (item.summary.startsWith('Exakte Buch-Ausgabe') ||
+        item.summary.startsWith('Buch-Ausgabe mit ISBN') ||
+        item.summary.startsWith('Buchausgabe für ISBN') ||
+        item.summary.startsWith('Eigener Eintrag zu') ||
+        item.summary.startsWith('Plattformen:') ||
+        item.summary.startsWith('Videospiel auf Steam (App-ID:') ||
+        item.summary.startsWith('Videospiel in der offenen Spieledatenbank') ||
+        item.summary.includes('in OmniList erfassen') ||
+        item.summary.includes('in OmniTrack erfassen') ||
+        item.summary.includes('Verfolge Staffeln und Episoden') ||
+        item.summary.includes('Jetzt zur Sammlung hinzufügen'))
+    ) {
+      hasMigrated = true;
+      item = {
+        ...item,
+        summary: undefined,
+      };
+    }
+
+    // Self-heal known video games missing summaries via shared presets
+    if (item.type === 'game' && (!item.summary || item.summary.trim() === '')) {
+      const preset = getKnownGamePresets(item.title);
+      if (preset.summary) {
+        hasMigrated = true;
+        item = {
+          ...item,
+          summary: preset.summary,
+          genres: item.genres && item.genres.length > 1 ? item.genres : preset.genres || item.genres,
+          creator: item.creator || preset.creator,
+        };
+      }
+    }
+
+    // Self-heal anime items missing community ratings or having cut off summaries
+    if (item.type === 'anime') {
+      const curated = findCuratedAnimeFallback(item.title);
+      if (curated) {
+        const updates: Partial<MediaItem> = {};
+        let changedAnime = false;
+
+        if (!item.communityRating || item.communityRating <= 0) {
+          updates.communityRating = curated.rating;
+          updates.communityRatingsCount = curated.count;
+          updates.metacritic = Math.round(curated.mal * 10);
+          changedAnime = true;
+        }
+
+        if (
+          item.summary &&
+          item.summary.length <= 310 &&
+          (item.summary.endsWith('...') ||
+            item.summary.endsWith('…') ||
+            item.summary.length === 300)
+        ) {
+          updates.summary = curated.shortSummary;
+          changedAnime = true;
+        }
+
+        if (changedAnime) {
+          hasMigrated = true;
+          item = { ...item, ...updates };
+        }
+      }
+    }
+
+    return item;
+  });
+
+  return { items: upgraded, migrated: hasMigrated };
+}
 
 export function getStoredMedia(): MediaItem[] {
   if (typeof window === 'undefined') return INITIAL_MEDIA_ITEMS;
@@ -28,342 +340,37 @@ export function getStoredMedia(): MediaItem[] {
     const legacyRaw = !raw ? localStorage.getItem(LEGACY_MEDIA_STORAGE_KEY) : null;
     const sourceRaw = raw || legacyRaw;
     if (!sourceRaw) {
-      localStorage.setItem(MEDIA_STORAGE_KEY, JSON.stringify([]));
-      localStorage.setItem(DEMO_CLEARED_FLAG_KEY, 'true');
+      safeSetItem(MEDIA_STORAGE_KEY, JSON.stringify([]));
+      safeSetItem(DEMO_CLEARED_FLAG_KEY, 'true');
+      sessionMediaMigrated = true;
       return [];
     }
+
     const parsed: MediaItem[] = JSON.parse(sourceRaw);
-    
-    // Auto-purge legacy demo items from existing storage
+    if (!Array.isArray(parsed)) return [];
+
+    // Fast path: skip heavy migration scan if already migrated in this session and key is current
+    const schemaDone = localStorage.getItem(SCHEMA_MIGRATED_KEY) === '2';
+    if (sessionMediaMigrated && schemaDone && !legacyRaw) {
+      return parsed;
+    }
+
     let hasMigrated = Boolean(legacyRaw);
     let workingList = parsed;
     if (!localStorage.getItem(DEMO_CLEARED_FLAG_KEY)) {
       workingList = parsed.filter((item) => !LEGACY_DEMO_MEDIA_IDS.has(item.id));
-      localStorage.setItem(DEMO_CLEARED_FLAG_KEY, 'true');
+      safeSetItem(DEMO_CLEARED_FLAG_KEY, 'true');
       hasMigrated = true;
     }
-    
-    // Auto-migrate legacy Unsplash covers or mismatched placeholders to official posters
-    const upgraded = workingList.map((item) => {
-      // Fix Spider-Man saved with old Dune/Severance placeholder from earlier searches
-      if (
-        item.title.toLowerCase().includes('spider-man') &&
-        (item.coverUrl.includes('d5NXSklXo0qyIYkgV94XAgMIckC') ||
-          item.coverUrl.includes('1553b93b') ||
-          item.coverUrl.includes('995400'))
-      ) {
-        hasMigrated = true;
-        return {
-          ...item,
-          coverUrl:
-            'https://m.media-amazon.com/images/M/MV5BZWM0OWVmNTEtNWVkOS00MzgyLTkyMzgtMmE2ZTZiNjY4MmFiXkEyXkFqcGc@._V1_QL75_UY562_CR0,0,380,562_.jpg',
-        };
-      }
 
-      if (item.coverUrl && item.coverUrl.includes('images.unsplash.com')) {
-        hasMigrated = true;
-        return { ...item, coverUrl: getMediaCoverFallback(item) };
-      }
-
-      if (item.type === 'book' && item.coverUrl && item.coverUrl.includes('covers.openlibrary.org') && !item.coverUrl.includes('default=false')) {
-        hasMigrated = true;
-        const sep = item.coverUrl.includes('?') ? '&' : '?';
-        return { ...item, coverUrl: `${item.coverUrl}${sep}default=false` };
-      }
-
-      if (item.isOwned === undefined) {
-        const matchingSeed = INITIAL_MEDIA_ITEMS.find((s) => s.id === item.id);
-        if (matchingSeed?.isOwned) {
-          hasMigrated = true;
-          return { ...item, isOwned: true };
-        }
-      }
-
-      if (item.id === 'media-habits-1' && item.rating === 4.8 && item.status === 'in_progress') {
-        hasMigrated = true;
-        return { ...item, rating: undefined, communityRating: 4.8 };
-      }
-
-      // Migrate legacy status 'owned' to regular status 'planned' with isOwned: true
-      if (item.status === 'owned') {
-        hasMigrated = true;
-        return {
-          ...item,
-          status: 'planned' as MediaStatus,
-          isOwned: true,
-        };
-      }
-
-      // Auto-set current to total if status is completed and total exists
-      if (item.status === 'completed' && item.progress?.total && item.progress.total > 0 && item.progress.current < item.progress.total) {
-        hasMigrated = true;
-        return {
-          ...item,
-          progress: {
-            ...item.progress,
-            current: item.progress.total,
-          },
-        };
-      }
-
-      // Auto-clamp progress to total if it exceeds total
-      if (item.progress?.total && item.progress.total > 0 && item.progress.current > item.progress.total) {
-        hasMigrated = true;
-        return {
-          ...item,
-          progress: {
-            ...item.progress,
-            current: item.progress.total,
-          },
-          status: 'completed' as MediaStatus,
-        };
-      }
-
-      // Migrate movies from 'hours' to 'minutes'
-      if (item.type === 'movie' && item.progress?.unit === 'hours') {
-        hasMigrated = true;
-        return {
-          ...item,
-          progress: {
-            ...item.progress,
-            unit: 'minutes' as ProgressUnit,
-          },
-        };
-      }
-
-      // Fix cross-platform collision: e.g. PlayStation game (like Batman Arkham Knight) hijacked by Steam sync
-      if (
-        item.type === 'game' &&
-        item.connectedService === 'steam' &&
-        (item.publisher?.toLowerCase().includes('playstation') ||
-          item.title.toLowerCase().includes('arkham knight'))
-      ) {
-        hasMigrated = true;
-        const currentPlaytime = (item.gameTracker?.playtimeHours && item.gameTracker.playtimeHours > 0)
-          ? item.gameTracker.playtimeHours
-          : (item.progress.current > 0 ? item.progress.current : 80);
-        return {
-          ...item,
-          connectedService: 'psn' as const,
-          publisher: item.publisher?.toLowerCase().includes('playstation') ? item.publisher : 'PlayStation (PS4)',
-          status: 'completed' as MediaStatus,
-          gameTracker: {
-            ...(item.gameTracker || {}),
-            storyCompleted: true,
-            completionist100: true,
-            allAchievementsCompleted: true,
-            playtimeHours: currentPlaytime,
-          },
-          progress: {
-            ...item.progress,
-            current: currentPlaytime,
-            unit: 'hours' as const,
-          },
-          gameConnection: {
-            service: 'psn' as const,
-            serviceName: 'PlayStation Network',
-            platform: item.gameConnection?.platform || 'PS4',
-          },
-        };
-      }
-
-      // Sanitize false 'lastPlayed' generated during sync for games not actually played today
-      if (
-        item.type === 'game' &&
-        item.gameConnection?.lastPlayed &&
-        (
-          item.title.toLowerCase().includes('disco elysium') ||
-          (item.gameConnection.service === 'psn' && item.gameConnection.lastPlayed.startsWith('2026-10-29'))
-        )
-      ) {
-        hasMigrated = true;
-        item = {
-          ...item,
-          gameConnection: {
-            ...item.gameConnection,
-            lastPlayed: undefined,
-          },
-        };
-      }
-
-      // Migrate games: remove artificial max playtime and initialize gameTracker
-      if (item.type === 'game') {
-        let changed = false;
-        let tracker = item.gameTracker;
-        if (!tracker) {
-          changed = true;
-          const isComp = item.status === 'completed';
-          tracker = {
-            storyCompleted: isComp,
-            completionist100: isComp,
-            allAchievementsCompleted: isComp,
-            playtimeHours: item.progress.current,
-          };
-        } else if (tracker.achievements && tracker.achievements.total > 0 && tracker.achievements.current >= tracker.achievements.total && !tracker.allAchievementsCompleted) {
-          changed = true;
-          tracker = {
-            ...tracker,
-            allAchievementsCompleted: true,
-          };
-        }
-        let progressObj = item.progress;
-        if (progressObj?.total) {
-          changed = true;
-          progressObj = {
-            ...progressObj,
-            total: undefined,
-          };
-        }
-        if (changed) {
-          hasMigrated = true;
-          return {
-            ...item,
-            progress: progressObj,
-            gameTracker: tracker,
-          };
-        }
-      }
-
-      // Clean up legacy auto-generated placeholder notes and summaries
-      if (
-        item.summary &&
-        (item.summary.startsWith('Exakte Buch-Ausgabe') ||
-          item.summary.startsWith('Buch-Ausgabe mit ISBN') ||
-          item.summary.startsWith('Buchausgabe für ISBN') ||
-          item.summary.startsWith('Eigener Eintrag zu') ||
-          item.summary.startsWith('Plattformen:') ||
-          item.summary.startsWith('Videospiel auf Steam (App-ID:') ||
-          item.summary.startsWith('Videospiel in der offenen Spieledatenbank') ||
-          item.summary.includes('in OmniList erfassen') ||
-          item.summary.includes('in OmniTrack erfassen') ||
-          item.summary.includes('Verfolge Staffeln und Episoden') ||
-          item.summary.includes('Jetzt zur Sammlung hinzufügen'))
-      ) {
-        hasMigrated = true;
-        item = {
-          ...item,
-          summary: undefined,
-        };
-      }
-
-      // Self-heal known video games missing summaries
-      if (item.type === 'game' && (!item.summary || item.summary.trim() === '')) {
-        const titleLower = item.title.toLowerCase();
-        if (titleLower.includes('arkham knight')) {
-          hasMigrated = true;
-          item = {
-            ...item,
-            summary: 'Batman™: Arkham Knight stellt das epische Finale der preisgekrönten Arkham-Trilogie von Rocksteady Studios dar. Der Dunkle Ritter stellt sich der ultimativen Bedrohung gegen die Stadt, die er geschworen hat zu beschützen.',
-            genres: item.genres && item.genres.length > 1 ? item.genres : ['Action', 'Open World', 'Superheld'],
-            creator: item.creator || 'Rocksteady Studios',
-          };
-        } else if (titleLower.includes('arkham city')) {
-          hasMigrated = true;
-          item = {
-            ...item,
-            summary: 'Arkham City baut auf der intensiven Atmosphäre von Arkham Asylum auf und schickt Batman in ein riesiges, von Schwerverbrechern beherrschtes Gefängnisviertel von Gotham City.',
-            genres: item.genres && item.genres.length > 1 ? item.genres : ['Action', 'Open World', 'Superheld'],
-            creator: item.creator || 'Rocksteady Studios',
-          };
-        } else if (titleLower.includes('witcher 3') || titleLower.includes('wilde jagd') || titleLower.includes('wild hunt')) {
-          hasMigrated = true;
-          item = {
-            ...item,
-            summary: 'Als Hexer Geralt von Riva durchreist du vom Krieg verwüstete Länder auf der Suche nach Ciri, dem Kind der Prophezeiung.',
-            genres: item.genres && item.genres.length > 1 ? item.genres : ['Open World', 'RPG', 'Story'],
-            creator: item.creator || 'CD PROJEKT RED',
-          };
-        } else if (titleLower.includes('cyberpunk 2077')) {
-          hasMigrated = true;
-          item = {
-            ...item,
-            summary: 'Ein Open-World-Action-Adventure in Night City, einer von Macht, Glamour und Körpermodifikationen besessenen Megacity.',
-            genres: item.genres && item.genres.length > 1 ? item.genres : ['Cyberpunk', 'Open World', 'Action RPG'],
-            creator: item.creator || 'CD PROJEKT RED',
-          };
-        } else if (titleLower.includes('elden ring')) {
-          hasMigrated = true;
-          item = {
-            ...item,
-            summary: 'Erhebe dich, Befleckter, und werde zum Eldenfürsten im Zwischenland. Entdecke ein riesiges Fantasy-Abenteuer von FromSoftware und George R. R. Martin.',
-            genres: item.genres && item.genres.length > 1 ? item.genres : ['Souls-like', 'Dark Fantasy', 'Open World'],
-            creator: item.creator || 'FromSoftware Inc.',
-          };
-        } else if (titleLower.includes('bloodborne')) {
-          hasMigrated = true;
-          item = {
-            ...item,
-            summary: 'Ein düsteres Action-Rollenspiel voller unerbittlicher Gefahren in der verfallenen Stadt Yharnam, die von einer unheimlichen Seuche heimgesucht wird.',
-            genres: item.genres && item.genres.length > 1 ? item.genres : ['Action RPG', 'Gothic Horror', 'Souls-like'],
-            creator: item.creator || 'FromSoftware / Japan Studio',
-          };
-        }
-      }
-
-      // Self-heal anime items missing community ratings or having cut off summaries
-      if (item.type === 'anime') {
-        const titleLower = item.title.toLowerCase();
-        let changedAnime = false;
-        const updates: Partial<MediaItem> = {};
-
-        if (!item.communityRating || item.communityRating <= 0) {
-          if (titleLower.includes('frieren')) {
-            updates.communityRating = 92;
-            updates.communityRatingsCount = 380000;
-            updates.metacritic = 94;
-            changedAnime = true;
-          } else if (titleLower.includes('jujutsu kaisen')) {
-            updates.communityRating = 87;
-            updates.communityRatingsCount = 420000;
-            updates.metacritic = 87;
-            changedAnime = true;
-          } else if (titleLower.includes('solo leveling')) {
-            updates.communityRating = 84;
-            updates.communityRatingsCount = 290000;
-            updates.metacritic = 83;
-            changedAnime = true;
-          } else if (titleLower.includes('demon slayer') || titleLower.includes('kimetsu')) {
-            updates.communityRating = 86;
-            updates.communityRatingsCount = 510000;
-            updates.metacritic = 85;
-            changedAnime = true;
-          } else if (titleLower.includes('attack on titan') || titleLower.includes('shingeki')) {
-            updates.communityRating = 89;
-            updates.communityRatingsCount = 650000;
-            updates.metacritic = 89;
-            changedAnime = true;
-          }
-        }
-
-        // Fix cut-off summaries for known anime
-        if (item.summary && item.summary.length <= 310 && (item.summary.endsWith('...') || item.summary.endsWith('…') || item.summary.length === 300)) {
-          if (titleLower.includes('frieren')) {
-            updates.summary = 'Die Elfenmagierin Frieren überlebt ihre menschlichen Gefährten und begibt sich auf eine emotionale Reise, um den wahren Wert von Zeit und menschlichen Bindungen zu verstehen.';
-            changedAnime = true;
-          } else if (titleLower.includes('jujutsu kaisen')) {
-            updates.summary = 'Yuji Itadori schluckt einen verfluchten Talisman und wird Teil der Welt der Flüche und Jujutsu-Zauberer an der Tokyo Jujutsu High School.';
-            changedAnime = true;
-          } else if (titleLower.includes('solo leveling')) {
-            updates.summary = 'Der schwächste Jäger aller Zeiten, Sung Jin-Woo, erhält nach einem tödlichen Dungeon eine geheime Quest, die nur er sehen und aufleveln kann.';
-            changedAnime = true;
-          }
-        }
-
-        if (changedAnime) {
-          hasMigrated = true;
-          item = {
-            ...item,
-            ...updates,
-          };
-        }
-      }
-
-      return item;
-    });
+    const { items: upgraded, migrated } = migrateMediaItems(workingList);
+    if (migrated) hasMigrated = true;
 
     if (hasMigrated) {
-      localStorage.setItem(MEDIA_STORAGE_KEY, JSON.stringify(upgraded));
+      safeSetItem(MEDIA_STORAGE_KEY, JSON.stringify(upgraded));
     }
+    safeSetItem(SCHEMA_MIGRATED_KEY, '2');
+    sessionMediaMigrated = true;
 
     return upgraded;
   } catch (e) {
@@ -372,27 +379,29 @@ export function getStoredMedia(): MediaItem[] {
   }
 }
 
-export function saveStoredMedia(items: MediaItem[]): void {
-  if (typeof window === 'undefined') return;
-  try {
-    localStorage.setItem(MEDIA_STORAGE_KEY, JSON.stringify(items));
+export function saveStoredMedia(items: MediaItem[]): boolean {
+  if (typeof window === 'undefined') return false;
+  const ok = safeSetItem(MEDIA_STORAGE_KEY, JSON.stringify(items));
 
-    // Auto-remove any stored sequels that the user now possesses in their collection or dismissed
+  try {
     const rawSequels = localStorage.getItem(SEQUELS_STORAGE_KEY);
     if (rawSequels) {
       const existingSequels: SequelNotification[] = JSON.parse(rawSequels);
       const dismissedSet = new Set(getDismissedSequelKeys());
-      const cleaned = existingSequels.filter((s) => !isSequelInLibrary(s, items) && !isSequelDismissed(s, dismissedSet));
+      const cleaned = existingSequels.filter(
+        (s) => !isSequelInLibrary(s, items) && !isSequelDismissed(s, dismissedSet)
+      );
       if (cleaned.length !== existingSequels.length) {
-        localStorage.setItem(SEQUELS_STORAGE_KEY, JSON.stringify(cleaned));
+        safeSetItem(SEQUELS_STORAGE_KEY, JSON.stringify(cleaned));
       }
     }
   } catch (e) {
-    console.error('Failed to save media to localStorage', e);
+    console.error('Failed to prune sequels while saving media', e);
   }
+  return ok;
 }
 
-export function getStoredSequels(): SequelNotification[] {
+export function getStoredSequels(currentMedia?: MediaItem[]): SequelNotification[] {
   if (typeof window === 'undefined') return INITIAL_SEQUEL_NOTIFICATIONS;
 
   try {
@@ -400,38 +409,31 @@ export function getStoredSequels(): SequelNotification[] {
     const legacyRaw = !raw ? localStorage.getItem(LEGACY_SEQUELS_STORAGE_KEY) : null;
     const sourceRaw = raw || legacyRaw;
 
-    // Safely remove legacy storage key so it never resurrects pruned sequels
     if (legacyRaw) {
       localStorage.removeItem(LEGACY_SEQUELS_STORAGE_KEY);
     }
 
     if (!sourceRaw) {
-      localStorage.setItem(SEQUELS_STORAGE_KEY, JSON.stringify([]));
+      safeSetItem(SEQUELS_STORAGE_KEY, JSON.stringify([]));
       return [];
     }
     const parsed: SequelNotification[] = JSON.parse(sourceRaw);
 
-    // Auto-purge legacy demo sequels
     let hasMigrated = Boolean(legacyRaw);
     const nonDemoSequels = parsed.filter((s) => !LEGACY_DEMO_SEQUEL_IDS.has(s.id));
     if (nonDemoSequels.length !== parsed.length) {
       hasMigrated = true;
     }
-    const upgraded = nonDemoSequels;
 
     if (hasMigrated) {
-      localStorage.setItem(SEQUELS_STORAGE_KEY, JSON.stringify(upgraded));
+      safeSetItem(SEQUELS_STORAGE_KEY, JSON.stringify(nonDemoSequels));
     }
 
-    // Auto-remove orphan sequels whose parent media was deleted or is not in library,
-    // AND auto-remove any sequel that is already owned/present in the user's collection,
-    // AND auto-remove any sequel that has been dismissed by the user,
-    // AND deduplicate and purge bogus historical pairings!
-    const currentMedia = getStoredMedia();
-    const activeSequels = cleanStaleSequels(upgraded, currentMedia);
+    const library = currentMedia ?? getStoredMedia();
+    const activeSequels = cleanStaleSequels(nonDemoSequels, library);
 
     if (activeSequels.length !== parsed.length) {
-      localStorage.setItem(SEQUELS_STORAGE_KEY, JSON.stringify(activeSequels));
+      safeSetItem(SEQUELS_STORAGE_KEY, JSON.stringify(activeSequels));
     }
 
     return activeSequels;
@@ -441,12 +443,12 @@ export function getStoredSequels(): SequelNotification[] {
   }
 }
 
-export function saveStoredSequels(sequels: SequelNotification[]): void {
+export function saveStoredSequels(sequels: SequelNotification[], currentMedia?: MediaItem[]): void {
   if (typeof window === 'undefined') return;
   try {
-    const currentMedia = getStoredMedia();
-    const valid = cleanStaleSequels(sequels, currentMedia);
-    localStorage.setItem(SEQUELS_STORAGE_KEY, JSON.stringify(valid));
+    const library = currentMedia ?? getStoredMedia();
+    const valid = cleanStaleSequels(sequels, library);
+    safeSetItem(SEQUELS_STORAGE_KEY, JSON.stringify(valid));
     localStorage.removeItem(LEGACY_SEQUELS_STORAGE_KEY);
   } catch (e) {
     console.error('Failed to save sequels to localStorage', e);
@@ -470,14 +472,34 @@ export function addMediaItem(
   item: Omit<MediaItem, 'id' | 'createdAt' | 'updatedAt'>
 ): MediaItem {
   const current = getStoredMedia();
+  const today = toIsoDateString();
+  const nowIso = new Date().toISOString();
+
+  // Auto-sync season for shows if episodes & seasons exist
+  let progress = { ...item.progress };
+  if (item.type === 'show' && progress.seasons && progress.seasons.length > 0) {
+    progress.currentSeason = calculateShowSeason(
+      progress.current,
+      progress.seasons,
+      progress.totalSeasons,
+      progress.total
+    );
+  }
+
   const newItem: MediaItem = {
     ...item,
+    progress,
+    startedAt:
+      item.startedAt ??
+      (item.status === 'in_progress' || item.status === 'completed' || (progress.current > 0 && item.status !== 'planned')
+        ? today
+        : undefined),
+    finishedAt: item.finishedAt ?? (item.status === 'completed' ? today : undefined),
     id: `media-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
+    createdAt: nowIso,
+    updatedAt: nowIso,
   };
 
-  // If a game is re-added manually, remove it from the ignored/deleted list
   if (item.type === 'game') {
     if (item.external_id) removeDeletedGameKey(item.external_id);
     if (item.title) {
@@ -504,7 +526,6 @@ export function updateMediaItem(
 
   let sanitizedProgress = updates.progress ? { ...updates.progress } : { ...existing.progress };
 
-  // If status is completed (or changed to completed), ensure all units/pages are marked as finished
   if (newStatus === 'completed' && sanitizedProgress && sanitizedProgress.total && sanitizedProgress.total > 0) {
     if (!updates.progress || sanitizedProgress.current < sanitizedProgress.total) {
       sanitizedProgress = {
@@ -526,9 +547,43 @@ export function updateMediaItem(
     };
   }
 
+  // Auto-calculate active season for TV shows when episode count changed (unless caller explicitly changed currentSeason)
+  if (
+    existing.type === 'show' &&
+    updates.progress &&
+    updates.progress.current !== undefined &&
+    updates.progress.current !== existing.progress.current &&
+    updates.progress.currentSeason === existing.progress.currentSeason
+  ) {
+    sanitizedProgress.currentSeason = calculateShowSeason(
+      sanitizedProgress.current,
+      sanitizedProgress.seasons,
+      sanitizedProgress.totalSeasons,
+      sanitizedProgress.total
+    );
+  }
+
+  // Auto-manage startedAt / finishedAt dates if not explicitly provided
+  const today = toIsoDateString();
+  let startedAt = updates.startedAt !== undefined ? updates.startedAt : existing.startedAt;
+  let finishedAt = updates.finishedAt !== undefined ? updates.finishedAt : existing.finishedAt;
+
+  if (!startedAt && (newStatus === 'in_progress' || newStatus === 'completed')) {
+    startedAt = today;
+  }
+  if (updates.status !== undefined) {
+    if (newStatus === 'completed' && !finishedAt) {
+      finishedAt = today;
+    } else if (newStatus !== 'completed' && existing.status === 'completed' && updates.finishedAt === undefined) {
+      finishedAt = undefined;
+    }
+  }
+
   const updatedItem: MediaItem = {
     ...existing,
     ...updates,
+    startedAt,
+    finishedAt,
     progress: sanitizedProgress,
     updatedAt: new Date().toISOString(),
   };
@@ -555,7 +610,7 @@ export function addDeletedGameKey(key: string): void {
   try {
     const existing = new Set(getDeletedGameKeys());
     existing.add(key.toLowerCase().trim());
-    localStorage.setItem(DELETED_GAMES_STORAGE_KEY, JSON.stringify(Array.from(existing)));
+    safeSetItem(DELETED_GAMES_STORAGE_KEY, JSON.stringify(Array.from(existing)));
   } catch (e) {
     console.error('Failed to add deleted game key', e);
   }
@@ -566,7 +621,7 @@ export function removeDeletedGameKey(key: string): void {
   try {
     const existing = new Set(getDeletedGameKeys());
     existing.delete(key.toLowerCase().trim());
-    localStorage.setItem(DELETED_GAMES_STORAGE_KEY, JSON.stringify(Array.from(existing)));
+    safeSetItem(DELETED_GAMES_STORAGE_KEY, JSON.stringify(Array.from(existing)));
   } catch (e) {
     console.error('Failed to remove deleted game key', e);
   }
@@ -624,12 +679,8 @@ export function getStoredTrash(): TrashItem[] {
 
 export function saveStoredTrash(items: TrashItem[]): void {
   if (typeof window === 'undefined') return;
-  try {
-    const capped = items.slice(0, MAX_TRASH_ITEMS);
-    localStorage.setItem(TRASH_STORAGE_KEY, JSON.stringify(capped));
-  } catch (e) {
-    console.error('Failed to save trash items', e);
-  }
+  const capped = items.slice(0, MAX_TRASH_ITEMS);
+  safeSetItem(TRASH_STORAGE_KEY, JSON.stringify(capped));
 }
 
 export function addSequelToTrash(sequel: SequelNotification): void {
@@ -659,11 +710,9 @@ export function restoreTrashSequel(id: string): SequelNotification | null {
 
   const sequel = targetEntry.sequel;
 
-  // 1. Remove from trash
   const remainingTrash = trash.filter((t) => t.id !== id);
   saveStoredTrash(remainingTrash);
 
-  // 2. Remove keys from dismissed blacklist so Sequel Radar shows it again
   const keysToRemove: string[] = [];
   if (sequel.id) keysToRemove.push(sequel.id);
   if (sequel.external_id) keysToRemove.push(sequel.external_id);
@@ -680,10 +729,11 @@ export function restoreTrashSequel(id: string): SequelNotification | null {
   }
   removeDismissedSequelKey(keysToRemove);
 
-  // 3. Put back in stored sequels if not already there
   const currentSequels = getStoredSequels();
   const exists = currentSequels.some(
-    (s) => s.id === sequel.id || normalizeSequelMatchKey(s.sequelTitle) === normalizeSequelMatchKey(sequel.sequelTitle)
+    (s) =>
+      s.id === sequel.id ||
+      normalizeSequelMatchKey(s.sequelTitle) === normalizeSequelMatchKey(sequel.sequelTitle)
   );
   if (!exists) {
     saveStoredSequels([sequel, ...currentSequels]);
@@ -714,7 +764,6 @@ export function deleteMediaItem(id: string): MediaItem | null {
     }
     saveStoredTrash(trash);
 
-    // If a game is deleted by user, track its ID/title so subsequent syncs do not re-add it
     if (target.type === 'game') {
       if (target.external_id) {
         addDeletedGameKey(target.external_id);
@@ -729,7 +778,6 @@ export function deleteMediaItem(id: string): MediaItem | null {
     }
   }
 
-  // Auto-remove any sequels tied to this media item
   if (typeof window !== 'undefined') {
     try {
       const rawSequels = localStorage.getItem(SEQUELS_STORAGE_KEY);
@@ -746,7 +794,7 @@ export function deleteMediaItem(id: string): MediaItem | null {
           }
           return true;
         });
-        saveStoredSequels(updatedSequels);
+        saveStoredSequels(updatedSequels, filtered);
       }
     } catch (e) {
       console.error('Failed to prune sequels on deleteMediaItem', e);
@@ -761,7 +809,6 @@ export function restoreTrashItem(id: string): MediaItem | null {
   const targetEntry = trash.find((t) => t.id === id);
   if (!targetEntry) return null;
 
-  // If this item is a sequel, delegate to restoreTrashSequel
   if (targetEntry.itemType === 'sequel' || targetEntry.sequel) {
     restoreTrashSequel(id);
     return null;
@@ -769,11 +816,9 @@ export function restoreTrashItem(id: string): MediaItem | null {
 
   if (!targetEntry.item) return null;
 
-  // Remove from trash
   const remainingTrash = trash.filter((t) => t.id !== id);
   saveStoredTrash(remainingTrash);
 
-  // Restore to library
   const currentMedia = getStoredMedia();
   const filtered = currentMedia.filter((m) => m.id !== id);
   const restoredItem: MediaItem = {
@@ -782,7 +827,6 @@ export function restoreTrashItem(id: string): MediaItem | null {
   };
   saveStoredMedia([restoredItem, ...filtered]);
 
-  // If game, unblock it
   if (restoredItem.type === 'game') {
     if (restoredItem.external_id) {
       removeDeletedGameKey(restoredItem.external_id);
@@ -823,7 +867,7 @@ export function restoreAllTrash(): { media: MediaItem[]; sequels: SequelNotifica
 
   const currentMedia = getStoredMedia();
   const currentMap = new Map(currentMedia.map((m) => [m.id, m]));
-  const currentSequels = getStoredSequels();
+  const currentSequels = getStoredSequels(currentMedia);
   const sequelSet = new Set(currentSequels.map((s) => s.id));
 
   const allSequelDismissKeysToRemove: string[] = [];
@@ -876,8 +920,9 @@ export function restoreAllTrash(): { media: MediaItem[]; sequels: SequelNotifica
     removeDismissedSequelKey(allSequelDismissKeysToRemove);
   }
 
-  saveStoredMedia(Array.from(currentMap.values()));
-  saveStoredSequels(currentSequels);
+  const nextMedia = Array.from(currentMap.values());
+  saveStoredMedia(nextMedia);
+  saveStoredSequels(currentSequels, nextMedia);
   clearTrash();
 
   return { media: restoredMedia, sequels: restoredSequels };
@@ -890,7 +935,8 @@ export function dismissSequel(
 ): void {
   if (typeof window === 'undefined') return;
 
-  const current = getStoredSequels();
+  const currentMedia = getStoredMedia();
+  const current = getStoredSequels(currentMedia);
   const targetId = typeof sequelOrId === 'string' ? sequelOrId : sequelOrId?.id;
   const targetExtId = (typeof sequelOrId === 'object' ? sequelOrId.external_id : extraExternalId)?.trim().toLowerCase();
   const targetFranchiseId = (typeof sequelOrId === 'object' ? sequelOrId.franchise_id : undefined)?.trim().toLowerCase();
@@ -898,7 +944,6 @@ export function dismissSequel(
   const targetParentTitle = (typeof sequelOrId === 'object' ? sequelOrId.parentMediaTitle : undefined)?.trim();
   const targetTitle = typeof sequelOrId === 'object' ? sequelOrId.sequelTitle : extraTitle;
 
-  // Gather all unique keys for blacklist to prevent any resurrection
   const keysToDismiss: string[] = [];
   if (targetId) keysToDismiss.push(targetId.trim().toLowerCase());
   if (targetExtId) keysToDismiss.push(targetExtId);
@@ -918,11 +963,13 @@ export function dismissSequel(
     }
   }
 
-  // Also collect matching keys from any existing stored sequel entry
   for (const s of current) {
     const idMatch = targetId ? s.id === targetId : false;
     const extMatch = targetExtId && s.external_id ? s.external_id.trim().toLowerCase() === targetExtId : false;
-    const titleMatch = targetTitle && s.sequelTitle ? normalizeSequelMatchKey(s.sequelTitle) === normalizeSequelMatchKey(targetTitle) : false;
+    const titleMatch =
+      targetTitle && s.sequelTitle
+        ? normalizeSequelMatchKey(s.sequelTitle) === normalizeSequelMatchKey(targetTitle)
+        : false;
     if (idMatch || extMatch || titleMatch) {
       if (s.id) keysToDismiss.push(s.id.trim().toLowerCase());
       if (s.external_id) keysToDismiss.push(s.external_id.trim().toLowerCase());
@@ -943,7 +990,7 @@ export function dismissSequel(
   const dismissedSet = new Set(getDismissedSequelKeys());
   const filtered = current.filter((s) => !isSequelDismissed(s, dismissedSet));
 
-  saveStoredSequels(filtered);
+  saveStoredSequels(filtered, currentMedia);
   localStorage.removeItem(LEGACY_SEQUELS_STORAGE_KEY);
 }
 
@@ -952,32 +999,42 @@ export function acceptSequel(
   targetStatus: MediaStatus = 'planned'
 ): MediaItem {
   const currentMedia = getStoredMedia();
+  const today = toIsoDateString();
+  const nowIso = new Date().toISOString();
 
-  // Create new media item from sequel
   const newItem: MediaItem = {
-    id: `media-seq-${Date.now()}`,
+    id: `media-seq-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     title: sequel.sequelTitle,
     type: sequel.sequelType,
     status: targetStatus,
     coverUrl: sequel.sequelCoverUrl,
     releaseDate: sequel.releaseDate,
     summary: sequel.description || `Offizielle Fortsetzung zu ${sequel.parentMediaTitle}`,
-    genres: [],
+    genres: sequel.genres || [],
+    creator: sequel.creator,
+    metacritic: sequel.metacritic,
+    startedAt: targetStatus === 'in_progress' ? today : undefined,
     progress: sequel.progressSuggestion || {
       current: 0,
-      total: 10,
-      unit: sequel.sequelType === 'book' ? 'pages' : sequel.sequelType === 'game' ? 'hours' : 'episodes',
+      total: sequel.sequelType === 'game' ? undefined : 10,
+      unit:
+        sequel.sequelType === 'book'
+          ? 'pages'
+          : sequel.sequelType === 'game'
+          ? 'hours'
+          : sequel.sequelType === 'movie'
+          ? 'minutes'
+          : 'episodes',
     },
     external_id: sequel.external_id,
     franchise_id: sequel.franchise_id,
     collection_name: sequel.parentMediaTitle,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
+    createdAt: nowIso,
+    updatedAt: nowIso,
   };
 
-  saveStoredMedia([newItem, ...currentMedia]);
-
-  // Remove sequel from radar and mark as dismissed so it never returns
+  const nextMedia = [newItem, ...currentMedia];
+  saveStoredMedia(nextMedia);
   dismissSequel(sequel);
 
   return newItem;
@@ -985,14 +1042,94 @@ export function acceptSequel(
 
 export function resetLibraryToDefault(): { media: MediaItem[]; sequels: SequelNotification[] } {
   if (typeof window !== 'undefined') {
-    localStorage.setItem(DEMO_CLEARED_FLAG_KEY, 'true');
+    safeSetItem(DEMO_CLEARED_FLAG_KEY, 'true');
     clearDismissedSequels();
     localStorage.removeItem(LEGACY_SEQUELS_STORAGE_KEY);
   }
   saveStoredMedia([]);
-  saveStoredSequels([]);
+  saveStoredSequels([], []);
   return {
     media: [],
     sequels: [],
   };
+}
+
+export function getStoredCustomLists(): string[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(CUSTOM_LISTS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((x) => typeof x === 'string' && x.trim()) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveStoredCustomLists(lists: string[]): void {
+  if (typeof window === 'undefined') return;
+  const unique = Array.from(new Set(lists.map((l) => l.trim()).filter(Boolean)));
+  safeSetItem(CUSTOM_LISTS_KEY, JSON.stringify(unique));
+}
+
+/**
+ * Merges a remote/cloud library with the local library by ID and external_id,
+ * preferring whichever item has the newer `updatedAt` timestamp while preserving personal notes/ratings.
+ */
+export function mergeMediaLibraries(
+  localItems: MediaItem[],
+  remoteItems: MediaItem[]
+): { merged: MediaItem[]; added: number; updated: number } {
+  const resultMap = new Map<string, MediaItem>();
+  const extKeyToId = new Map<string, string>();
+
+  for (const item of localItems) {
+    resultMap.set(item.id, item);
+    if (item.external_id) {
+      extKeyToId.set(`${item.type}:${item.external_id.toLowerCase()}`, item.id);
+    }
+  }
+
+  let added = 0;
+  let updated = 0;
+
+  for (const remote of remoteItems) {
+    const extKey = remote.external_id ? `${remote.type}:${remote.external_id.toLowerCase()}` : '';
+    const existingId = resultMap.has(remote.id)
+      ? remote.id
+      : extKey && extKeyToId.has(extKey)
+      ? extKeyToId.get(extKey)!
+      : null;
+
+    if (!existingId) {
+      resultMap.set(remote.id, remote);
+      if (extKey) extKeyToId.set(extKey, remote.id);
+      added++;
+      continue;
+    }
+
+    const local = resultMap.get(existingId)!;
+    const localTs = new Date(local.updatedAt || local.createdAt || 0).getTime();
+    const remoteTs = new Date(remote.updatedAt || remote.createdAt || 0).getTime();
+
+    if (remoteTs > localTs) {
+      resultMap.set(existingId, {
+        ...local,
+        ...remote,
+        id: local.id,
+        notes: remote.notes || local.notes,
+        rating: remote.rating ?? local.rating,
+        customLists: Array.from(new Set([...(local.customLists || []), ...(remote.customLists || [])])),
+      });
+      updated++;
+    } else if (remote.customLists && remote.customLists.length > 0) {
+      const combinedLists = Array.from(new Set([...(local.customLists || []), ...remote.customLists]));
+      if (combinedLists.length !== (local.customLists || []).length) {
+        resultMap.set(existingId, { ...local, customLists: combinedLists });
+      }
+    }
+  }
+
+  const merged = Array.from(resultMap.values());
+  return { merged, added, updated };
 }

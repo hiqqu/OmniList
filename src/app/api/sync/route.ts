@@ -4,24 +4,38 @@ import path from 'path';
 
 const LOCAL_STORE_FILE = path.join(process.cwd(), '.sync-store.json');
 
+// Lightweight in-memory sliding-window rate limiter to mitigate sync code brute-forcing
+const syncRateMap = new Map<string, { count: number; resetAt: number }>();
+const RATE_WINDOW_MS = 60_000;
+const MAX_REQUESTS_PER_WINDOW = 30;
+
+function checkRateLimit(req: NextRequest): boolean {
+  const fwd = req.headers.get('x-forwarded-for');
+  const ip = fwd ? fwd.split(',')[0].trim() : 'local';
+  const now = Date.now();
+  const entry = syncRateMap.get(ip);
+
+  if (!entry || now > entry.resetAt) {
+    syncRateMap.set(ip, { count: 1, resetAt: now + RATE_WINDOW_MS });
+    return true;
+  }
+  if (entry.count >= MAX_REQUESTS_PER_WINDOW) {
+    return false;
+  }
+  entry.count += 1;
+  return true;
+}
+
 async function getLocalStore(): Promise<Record<string, any>> {
-  try {
-    if (fs.existsSync(LOCAL_STORE_FILE)) {
-      const content = await fs.promises.readFile(LOCAL_STORE_FILE, 'utf-8');
-      return JSON.parse(content);
-    }
-  } catch (error) {
-    console.error('Error reading local sync store:', error);
+  if (fs.existsSync(LOCAL_STORE_FILE)) {
+    const content = await fs.promises.readFile(LOCAL_STORE_FILE, 'utf-8');
+    return JSON.parse(content);
   }
   return {};
 }
 
 async function saveLocalStore(data: Record<string, any>): Promise<void> {
-  try {
-    await fs.promises.writeFile(LOCAL_STORE_FILE, JSON.stringify(data, null, 2), 'utf-8');
-  } catch (error) {
-    console.error('Error saving local sync store:', error);
-  }
+  await fs.promises.writeFile(LOCAL_STORE_FILE, JSON.stringify(data, null, 2), 'utf-8');
 }
 
 export async function GET() {
@@ -33,19 +47,30 @@ export async function GET() {
     isConfigured: true,
     isCloudConfigured,
     mode: isCloudConfigured ? 'cloud' : 'local',
-    provider: isCloudConfigured ? (process.env.UPSTASH_REDIS_REST_URL ? 'Upstash Redis' : 'Vercel KV') : 'Lokaler Server',
+    provider: isCloudConfigured
+      ? process.env.UPSTASH_REDIS_REST_URL
+        ? 'Upstash Redis'
+        : 'Vercel KV'
+      : 'Lokaler Server',
   });
 }
 
 export async function POST(req: NextRequest) {
   try {
+    if (!checkRateLimit(req)) {
+      return NextResponse.json(
+        { error: 'Zu viele Sync-Anfragen. Bitte warte kurz und versuche es erneut.' },
+        { status: 429 }
+      );
+    }
+
     const body = await req.json();
-    const { action, code, data } = body;
+    const { action, code, data, itemCount: explicitItemCount } = body;
 
     const syncCode = (code || '').trim().toUpperCase();
     if (!syncCode || syncCode.length < 4) {
       return NextResponse.json(
-        { error: 'Der Sync-Code muss mindestens 4 Zeichen lang sein (z. B. OMNI-7821).' },
+        { error: 'Der Sync-Code muss mindestens 4 Zeichen lang sein (z. B. OMNI-7821-XK92).' },
         { status: 400 }
       );
     }
@@ -62,16 +87,31 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: 'Keine Daten zum Sichern übergeben.' }, { status: 400 });
       }
 
-      const payload = {
-        media: data.media || [],
-        sequels: data.sequels || [],
-        integrations: data.integrations || {},
-        updatedAt: new Date().toISOString(),
-        itemCount: (data.media || []).length,
-      };
+      const isEncrypted = Boolean(data.encrypted === true);
+      const count =
+        typeof explicitItemCount === 'number'
+          ? explicitItemCount
+          : Array.isArray(data.media)
+          ? data.media.length
+          : 0;
+
+      const payload = isEncrypted
+        ? {
+            encrypted: true,
+            envelope: data,
+            updatedAt: new Date().toISOString(),
+            itemCount: count,
+          }
+        : {
+            media: data.media || [],
+            sequels: data.sequels || [],
+            dismissedSequels: data.dismissedSequels || [],
+            integrations: data.integrations || {},
+            updatedAt: new Date().toISOString(),
+            itemCount: count,
+          };
 
       if (isCloudConfigured && kvUrl && kvToken) {
-        // Store in Vercel KV / Upstash Redis via native REST API
         const putRes = await fetch(`${kvUrl}/set/${encodeURIComponent(redisKey)}`, {
           method: 'POST',
           headers: {
@@ -88,19 +128,31 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({
           success: true,
           mode: 'cloud',
-          message: `Erfolgreich in der Cloud gesichert (${payload.itemCount} Medien). Auf jedem beliebigen Gerät abrufbar.`,
+          encrypted: isEncrypted,
+          message: `Erfolgreich in der Cloud gesichert (${count} Medien${isEncrypted ? ', E2E-verschlüsselt' : ''}). Auf jedem beliebigen Gerät abrufbar.`,
           updatedAt: payload.updatedAt,
         });
       } else {
-        // Fallback: Store locally in .sync-store.json on the server
-        const store = await getLocalStore();
-        store[syncCode] = payload;
-        await saveLocalStore(store);
+        try {
+          const store = await getLocalStore();
+          store[syncCode] = payload;
+          await saveLocalStore(store);
+        } catch (fsErr) {
+          console.error('Failed to persist local sync store:', fsErr);
+          return NextResponse.json(
+            {
+              error:
+                'Lokales Speichern auf diesem Server nicht möglich (z. B. Read-Only-Dateisystem auf Vercel). Bitte Upstash Redis oder Vercel KV konfigurieren.',
+            },
+            { status: 500 }
+          );
+        }
 
         return NextResponse.json({
           success: true,
           mode: 'local',
-          message: `Erfolgreich auf deinem Server gesichert (${payload.itemCount} Medien). Geräte im selben Netzwerk können diesen Code sofort abrufen. Für weltweiten Cloud-Sync kann optional Upstash Redis oder Vercel KV verbunden werden.`,
+          encrypted: isEncrypted,
+          message: `Erfolgreich auf deinem Server gesichert (${count} Medien${isEncrypted ? ', E2E-verschlüsselt' : ''}). Geräte im selben Netzwerk können diesen Code abrufen.`,
           updatedAt: payload.updatedAt,
         });
       }
@@ -110,7 +162,7 @@ export async function POST(req: NextRequest) {
       let parsedData: any = null;
 
       if (isCloudConfigured && kvUrl && kvToken) {
-        let getRes = await fetch(`${kvUrl}/get/${encodeURIComponent(redisKey)}`, {
+        const getRes = await fetch(`${kvUrl}/get/${encodeURIComponent(redisKey)}`, {
           headers: {
             Authorization: `Bearer ${kvToken}`,
           },
@@ -122,7 +174,6 @@ export async function POST(req: NextRequest) {
 
         let rawResult = await getRes.json();
         if (!rawResult || rawResult.result === null || rawResult.result === undefined) {
-          // Fallback to legacy key if not found under omnilist
           const legacyRes = await fetch(`${kvUrl}/get/${encodeURIComponent(legacyRedisKey)}`, {
             headers: {
               Authorization: `Bearer ${kvToken}`,
@@ -146,26 +197,29 @@ export async function POST(req: NextRequest) {
         }
       }
 
-      // If not found in Cloud or cloud not configured, check local store
       if (!parsedData) {
-        const store = await getLocalStore();
-        if (store[syncCode]) {
-          let current = store[syncCode];
-          while (typeof current === 'string') {
-            try {
-              current = JSON.parse(current);
-            } catch {
-              break;
+        try {
+          const store = await getLocalStore();
+          if (store[syncCode]) {
+            let current = store[syncCode];
+            while (typeof current === 'string') {
+              try {
+                current = JSON.parse(current);
+              } catch {
+                break;
+              }
             }
+            parsedData = current;
           }
-          parsedData = current;
+        } catch {
+          // Local store unreadable or missing
         }
       }
 
       if (!parsedData) {
         return NextResponse.json(
           {
-            error: `Unter dem Code "${syncCode}" wurde noch kein Backup gefunden. Bitte zuerst auf dem Hauptgerät "In Cloud sichern" bzw. "Auf Server sichern" ausführen.`,
+            error: `Unter dem Code "${syncCode}" wurde noch kein Backup gefunden. Bitte zuerst auf dem Hauptgerät sichern.`,
           },
           { status: 404 }
         );
@@ -174,7 +228,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({
         success: true,
         data: parsedData,
-        message: `Erfolgreich geladen (${parsedData.itemCount || parsedData.media?.length || 0} Medien).`,
+        mode: isCloudConfigured ? 'cloud' : 'local',
+        message: `Erfolgreich geladen (${parsedData.itemCount ?? parsedData.media?.length ?? 0} Medien).`,
       });
     }
 

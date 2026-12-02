@@ -1,6 +1,6 @@
 import { type ClassValue, clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
-import { MediaType, MediaStatus, MediaItem } from '@/types/media';
+import { MediaType, MediaStatus, MediaItem, SeasonInfo } from '@/types/media';
 import { isLiveServiceGame } from './live-service';
 
 export function cn(...inputs: ClassValue[]) {
@@ -26,9 +26,9 @@ export function getMediaTypeBadge(type: MediaType): { label: string; colorClass:
     case 'anime':
       return {
         label: 'Anime',
-        colorClass: 'text-blue-400',
-        bgClass: 'bg-blue-500/15',
-        borderClass: 'border-blue-500/30',
+        colorClass: 'text-sky-400',
+        bgClass: 'bg-sky-500/15',
+        borderClass: 'border-sky-500/30',
       };
     case 'book':
       return {
@@ -59,6 +59,8 @@ export function getMediaStatusBadge(status: MediaStatus): { label: string; color
       return { label: 'Pausiert', colorClass: 'text-amber-400', bgClass: 'bg-amber-500/15' };
     case 'dropped':
       return { label: 'Abgebrochen', colorClass: 'text-red-400', bgClass: 'bg-red-500/15' };
+    case 'not_interested':
+      return { label: 'Kein Interesse', colorClass: 'text-zinc-400', bgClass: 'bg-zinc-700/30' };
     case 'owned':
       return { label: 'Im Besitz', colorClass: 'text-emerald-300', bgClass: 'bg-emerald-500/15' };
     case 'live_service':
@@ -105,4 +107,54 @@ export function getProgressUnitLabel(type: MediaType, unit?: string): string {
   if (unit === 'seasons') return 'Staffeln';
   return 'Episoden';
 }
+
+/**
+ * Calculates the active season number (1-based) from cumulative episode progress.
+ */
+export function calculateShowSeason(
+  currentEpisodes: number,
+  seasons?: SeasonInfo[],
+  totalSeasons?: number,
+  totalEpisodes?: number
+): number {
+  if (currentEpisodes <= 0) return 1;
+
+  if (seasons && seasons.length > 0) {
+    let accumulated = 0;
+    for (const s of seasons) {
+      const epCount = Math.max(1, s.episodes || 10);
+      accumulated += epCount;
+      if (currentEpisodes <= accumulated) {
+        return s.season;
+      }
+    }
+    return seasons[seasons.length - 1].season;
+  }
+
+  if (totalSeasons && totalSeasons > 1 && totalEpisodes && totalEpisodes > 0) {
+    const avgPerSeason = totalEpisodes / totalSeasons;
+    const estimated = Math.ceil(currentEpisodes / avgPerSeason);
+    return Math.min(totalSeasons, Math.max(1, estimated));
+  }
+
+  return 1;
+}
+
+/**
+ * Returns the cumulative episode count right at the end of the previous season (start of targetSeason).
+ */
+export function getSeasonStartEpisode(targetSeason: number, seasons?: SeasonInfo[]): number {
+  if (!seasons || seasons.length === 0 || targetSeason <= 1) return 0;
+  let accumulated = 0;
+  for (const s of seasons) {
+    if (s.season >= targetSeason) break;
+    accumulated += Math.max(0, s.episodes || 0);
+  }
+  return accumulated;
+}
+
+export function toIsoDateString(date: Date = new Date()): string {
+  return date.toISOString().split('T')[0];
+}
+
 

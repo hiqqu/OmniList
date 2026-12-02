@@ -71,28 +71,24 @@ const CURATED_DETAILS: Record<string, Partial<EnrichedMediaDetails>> = {
         role: 'Elfen-Erzmagierin',
         voiceActorJp: 'Atsumi Tanezaki (Anya in Spy×Family)',
         voiceActorDe: 'Lina Rabea Mohr',
-        avatarUrl: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?w=150&auto=format&fit=crop&q=80',
       },
       {
         name: 'Fern',
         role: 'Magieschülerin & Reisebegleiterin',
         voiceActorJp: 'Kana Ichinose (Suletta in Gundam)',
         voiceActorDe: 'Julia Bautz',
-        avatarUrl: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150&auto=format&fit=crop&q=80',
       },
       {
         name: 'Stark',
         role: 'Krieger der Eisernen Axt',
         voiceActorJp: 'Chiaki Kobayashi (Mash in Mashle)',
         voiceActorDe: 'Vincent Borko',
-        avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
       },
       {
         name: 'Himmel der Held',
         role: 'Legendärer Held der Vorzeit',
         voiceActorJp: 'Nobuhiko Okamoto (Bakugo in MHA)',
         voiceActorDe: 'Patrick Keller',
-        avatarUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80',
       },
     ],
     reviews: [
@@ -128,31 +124,11 @@ const CURATED_DETAILS: Record<string, Partial<EnrichedMediaDetails>> = {
       audienceLabel: 'IMDb (820k Stimmen)',
     },
     cast: [
-      {
-        name: 'Timothée Chalamet',
-        role: 'Paul Atreides',
-        avatarUrl: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=150&auto=format&fit=crop&q=80',
-      },
-      {
-        name: 'Rebecca Ferguson',
-        role: 'Lady Jessica Atreides (Bene Gesserit)',
-        avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
-      },
-      {
-        name: 'Oscar Isaac',
-        role: 'Herzog Leto Atreides',
-        avatarUrl: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=150&auto=format&fit=crop&q=80',
-      },
-      {
-        name: 'Zendaya',
-        role: 'Chani (Fremen-Kriegerin)',
-        avatarUrl: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150&auto=format&fit=crop&q=80',
-      },
-      {
-        name: 'Javier Bardem',
-        role: 'Stilgar (Sietch Tabr Anführer)',
-        avatarUrl: 'https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=150&auto=format&fit=crop&q=80',
-      },
+      { name: 'Timothée Chalamet', role: 'Paul Atreides' },
+      { name: 'Rebecca Ferguson', role: 'Lady Jessica Atreides (Bene Gesserit)' },
+      { name: 'Oscar Isaac', role: 'Herzog Leto Atreides' },
+      { name: 'Zendaya', role: 'Chani (Fremen-Kriegerin)' },
+      { name: 'Javier Bardem', role: 'Stilgar (Sietch Tabr Anführer)' },
     ],
     reviews: [
       {
@@ -187,31 +163,11 @@ const CURATED_DETAILS: Record<string, Partial<EnrichedMediaDetails>> = {
       audienceLabel: 'IMDb',
     },
     cast: [
-      {
-        name: 'Adam Scott',
-        role: 'Mark Scout (Innie / Outie)',
-        avatarUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80',
-      },
-      {
-        name: 'Britt Lower',
-        role: 'Helly R.',
-        avatarUrl: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80',
-      },
-      {
-        name: 'Patricia Arquette',
-        role: 'Harmony Cobel / Mrs. Selvig',
-        avatarUrl: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150&auto=format&fit=crop&q=80',
-      },
-      {
-        name: 'John Turturro',
-        role: 'Irving Bailiff',
-        avatarUrl: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&auto=format&fit=crop&q=80',
-      },
-      {
-        name: 'Christopher Walken',
-        role: 'Burt Goodman (O&D)',
-        avatarUrl: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=150&auto=format&fit=crop&q=80',
-      },
+      { name: 'Adam Scott', role: 'Mark Scout (Innie / Outie)' },
+      { name: 'Britt Lower', role: 'Helly R.' },
+      { name: 'Patricia Arquette', role: 'Harmony Cobel / Mrs. Selvig' },
+      { name: 'John Turturro', role: 'Irving Bailiff' },
+      { name: 'Christopher Walken', role: 'Burt Goodman (O&D)' },
     ],
     reviews: [
       {
@@ -248,18 +204,15 @@ const CURATED_DETAILS: Record<string, Partial<EnrichedMediaDetails>> = {
         name: 'Melina',
         role: 'Führerin der Gnade',
         voiceActorJp: 'Martha Mackintosh',
-        avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
       },
       {
         name: 'Ranni die Hexe',
         role: 'Mondprinzessin',
         voiceActorJp: 'Aimée-Ffion Bentley',
-        avatarUrl: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150&auto=format&fit=crop&q=80',
       },
       {
         name: 'General Radahn',
         role: 'Sternengeißel & Halbgott',
-        avatarUrl: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=150&auto=format&fit=crop&q=80',
       },
     ],
     reviews: [
@@ -287,16 +240,8 @@ const CURATED_DETAILS: Record<string, Partial<EnrichedMediaDetails>> = {
       audienceLabel: 'Goodreads (1,9 Mio. Ratings)',
     },
     cast: [
-      {
-        name: 'James Clear',
-        role: 'Autor & Experte für Gewohnheitsbildung',
-        avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
-      },
-      {
-        name: 'Annika Brinkmann',
-        role: 'Deutsche Übersetzung',
-        avatarUrl: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80',
-      },
+      { name: 'James Clear', role: 'Autor & Experte für Gewohnheitsbildung' },
+      { name: 'Annika Brinkmann', role: 'Deutsche Übersetzung' },
     ],
     reviews: [
       {
@@ -323,11 +268,7 @@ const CURATED_DETAILS: Record<string, Partial<EnrichedMediaDetails>> = {
       audienceLabel: 'Goodreads (700k Ratings)',
     },
     cast: [
-      {
-        name: 'Cixin Liu',
-        role: 'Autor (Chinesischer Science-Fiction Großmeister)',
-        avatarUrl: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&auto=format&fit=crop&q=80',
-      },
+      { name: 'Cixin Liu', role: 'Autor (Chinesischer Science-Fiction Großmeister)' },
     ],
     reviews: [
       {
@@ -359,21 +300,9 @@ const CURATED_DETAILS: Record<string, Partial<EnrichedMediaDetails>> = {
       audienceLabel: 'Steam (650k Rezensionen)',
     },
     cast: [
-      {
-        name: 'Keanu Reeves',
-        role: 'Johnny Silverhand (Rockstar & Rebell)',
-        avatarUrl: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=150&auto=format&fit=crop&q=80',
-      },
-      {
-        name: 'Idris Elba',
-        role: 'Solomon Reed (FIA-Geheimagent)',
-        avatarUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80',
-      },
-      {
-        name: 'Gavin Drea / Cherami Leigh',
-        role: 'V (Protagonist)',
-        avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
-      },
+      { name: 'Keanu Reeves', role: 'Johnny Silverhand (Rockstar & Rebell)' },
+      { name: 'Idris Elba', role: 'Solomon Reed (FIA-Geheimagent)' },
+      { name: 'Gavin Drea / Cherami Leigh', role: 'V (Protagonist)' },
     ],
     reviews: [
       {

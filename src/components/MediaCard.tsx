@@ -1,8 +1,28 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import Link from 'next/link';
-import { Star, Plus, MoreVertical, Edit2, Trash2, CheckCircle2, BookmarkCheck, PlayCircle, PauseCircle, PackageCheck, Info, Check, Clock, Trophy, Building2, Layers, XCircle, Award, Gamepad2, Infinity, Film } from 'lucide-react';
+import {
+  Star,
+  Plus,
+  MoreVertical,
+  Edit2,
+  Trash2,
+  CheckCircle2,
+  BookmarkCheck,
+  PlayCircle,
+  PauseCircle,
+  PackageCheck,
+  Info,
+  Check,
+  Clock,
+  Trophy,
+  XCircle,
+  Award,
+  Gamepad2,
+  Infinity,
+  Ban,
+} from 'lucide-react';
 import { MediaItem, MediaStatus, MediaType } from '@/types/media';
 import { getMediaTypeBadge, getMediaStatusBadge, getUnitIncrement, cn } from '@/lib/utils';
 import { getMediaCoverFallback } from '@/lib/book-cover';
@@ -14,6 +34,7 @@ interface MediaCardProps {
   item: MediaItem;
   onQuickIncrement: (id: string) => void;
   onUpdateStatus: (id: string, newStatus: MediaStatus) => void;
+  onSetRating?: (id: string, rating: number) => void;
   onToggleOwned?: (id: string) => void;
   onToggleLiveService?: (id: string) => void;
   onToggleGameStory?: (id: string) => void;
@@ -21,12 +42,16 @@ interface MediaCardProps {
   onToggleGameAchievements?: (id: string) => void;
   onEdit: (item: MediaItem) => void;
   onDelete: (id: string) => void;
+  selectionMode?: boolean;
+  isSelected?: boolean;
+  onToggleSelect?: (id: string) => void;
 }
 
 export const MediaCard: React.FC<MediaCardProps> = ({
   item,
   onQuickIncrement,
   onUpdateStatus,
+  onSetRating,
   onToggleOwned,
   onToggleLiveService,
   onToggleGameStory,
@@ -34,8 +59,21 @@ export const MediaCard: React.FC<MediaCardProps> = ({
   onToggleGameAchievements,
   onEdit,
   onDelete,
+  selectionMode = false,
+  isSelected = false,
+  onToggleSelect,
 }) => {
   const [showMenu, setShowMenu] = React.useState(false);
+
+  useEffect(() => {
+    if (!showMenu) return;
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowMenu(false);
+    };
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [showMenu]);
+
   const typeBadge = getMediaTypeBadge(item.type);
   const statusBadge = getMediaStatusBadge(item.status);
   const incrementInfo = getUnitIncrement(item.type, item.progress.unit);
@@ -45,13 +83,11 @@ export const MediaCard: React.FC<MediaCardProps> = ({
   const gamePlaytime = item.gameTracker?.playtimeHours ?? item.progress.current;
   const isGameStoryDone = Boolean(item.gameTracker?.storyCompleted);
   const isGame100Done = Boolean(item.gameTracker?.completionist100);
+  const achievements = item.gameTracker?.achievements;
   const isGameAchievementsDone = Boolean(
     item.gameTracker?.allAchievementsCompleted ||
-    (item.gameTracker?.achievements &&
-      item.gameTracker.achievements.total > 0 &&
-      item.gameTracker.achievements.current >= item.gameTracker.achievements.total)
+      (achievements && achievements.total > 0 && achievements.current >= achievements.total)
   );
-  const achievements = item.gameTracker?.achievements;
   const achievementPercentage =
     achievements && achievements.total > 0
       ? Math.round((achievements.current / achievements.total) * 100)
@@ -68,32 +104,15 @@ export const MediaCard: React.FC<MediaCardProps> = ({
   const totalProgress = item.progress.total || 0;
   const percentage = totalProgress > 0 ? Math.min(100, Math.round((currentProgress / totalProgress) * 100)) : 0;
   const isCompleted =
-    !isLiveService && (
-      item.status === 'completed' ||
-      (isGame ? isGame100Done || isGameStoryDone : totalProgress > 0 && currentProgress >= totalProgress)
-    );
+    !isLiveService &&
+    (item.status === 'completed' ||
+      (isGame ? isGame100Done || isGameStoryDone : totalProgress > 0 && currentProgress >= totalProgress));
 
   const platformBadge = isGame ? getGamePlatformBadgeInfo(item) : null;
-
-  // Don't show publisher line if it is just a repeated platform tag like "PlayStation (PS4)", "Steam", "GOG.com"
-  const isPlatformPublisher =
-    isGame &&
-    Boolean(
-      item.publisher &&
-      /^(playstation(\s*\(.*\))?|steam|gog(\.com)?)$/i.test(item.publisher.trim())
-    );
-
-  const displayPublisher = isPlatformPublisher
-    ? undefined
-    : item.publisher ||
-      (item.type === 'book' && item.collection_name
-        ? item.collection_name.replace(/\s*Ausgabe$/i, '').trim()
-        : item.collection_name);
 
   const isStockOrEmptyCover = !item.coverUrl || item.coverUrl.includes('images.unsplash.com');
   const displayCover = isStockOrEmptyCover ? getMediaCoverFallback(item) : item.coverUrl;
 
-  // Category specific accent styles
   const typeButtonStyles: Record<MediaType, string> = {
     movie: 'bg-rose-500 hover:bg-rose-400 text-white shadow-rose-950/40',
     show: 'bg-amber-500 hover:bg-amber-400 text-zinc-950 shadow-amber-950/40',
@@ -118,77 +137,142 @@ export const MediaCard: React.FC<MediaCardProps> = ({
     game: 'group-hover:text-purple-400',
   };
 
+  // Single primary score pill (avoids badge clutter while preserving full score tooltip)
+  const scoreTooltipParts: string[] = [];
+  if (item.rating && item.rating > 0) scoreTooltipParts.push(`Eigene Wertung: ${item.rating.toFixed(1)}/5`);
+  if (metacriticScore !== null) scoreTooltipParts.push(`Metacritic: ${metacriticScore}/100`);
+  if (item.communityRating) {
+    const commLabel =
+      item.type === 'anime'
+        ? `${item.communityRating > 10 ? Math.round(item.communityRating) : Math.round(item.communityRating * 10)}%`
+        : `${item.communityRating.toFixed(1)}/5`;
+    scoreTooltipParts.push(`Community: ${commLabel}`);
+  }
+  const combinedScoreTooltip = scoreTooltipParts.join(' • ');
+
   return (
     <div
       className={cn(
-        'group relative flex flex-col bg-[#181B22] rounded-2xl border border-[#282D37] hover:border-zinc-500/50 hover:shadow-2xl transition-all duration-300',
+        'group relative flex flex-col h-full bg-[#181B22] rounded-2xl border transition-all duration-300',
+        isSelected
+          ? 'border-sky-400 ring-2 ring-sky-400/30 shadow-xl'
+          : 'border-[#282D37] hover:border-zinc-500/50 hover:shadow-2xl',
         showMenu ? 'z-50' : 'overflow-hidden'
       )}
     >
-      {/* 2:3 Aspect Ratio Poster Container - always overflow-hidden so cover image never bleeds out */}
-      <div className="relative aspect-poster w-full bg-[#0F1117] overflow-hidden rounded-t-2xl">
-        <Link href={`/media/${encodeURIComponent(item.id)}`} className="block w-full h-full cursor-pointer">
-          <img
-            src={displayCover}
-            alt={item.title}
-            loading="lazy"
-            className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
-            onError={(e) => {
-              (e.target as HTMLImageElement).src = getMediaCoverFallback(item);
-            }}
-            onLoad={(e) => {
-              const img = e.currentTarget;
-              if (img.naturalWidth <= 1 || img.naturalHeight <= 1) {
-                img.src = getMediaCoverFallback(item);
-              }
-            }}
-          />
-        </Link>
-
-        {/* Gradient Shadow Overlay */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#181B22] via-[#0F1117]/40 to-black/30 pointer-events-none" />
-
-        {/* Top Badges */}
-        <div className="absolute top-2 left-2 right-2 sm:top-3 sm:left-3 sm:right-3 flex items-center justify-between gap-1 sm:gap-2 z-20 pointer-events-auto">
-          {/* Media Type Badge */}
-          <span
-            className={cn(
-              'px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[9px] sm:text-[10px] font-bold tracking-wider uppercase shadow-md backdrop-blur border',
-              typeBadge.bgClass,
-              typeBadge.colorClass,
-              typeBadge.borderClass
-            )}
-          >
-            {typeBadge.label}
-          </span>
-
-          {/* Menu Trigger */}
+      {/* Zone 1: 2:3 Poster */}
+      <div className="relative aspect-poster w-full bg-[#0F1117] overflow-hidden rounded-t-2xl shrink-0">
+        {selectionMode && onToggleSelect ? (
           <button
-            onClick={() => setShowMenu(!showMenu)}
-            className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#0F1117]/70 hover:bg-[#0F1117] text-zinc-400 hover:text-[#F1F3F7] flex items-center justify-center backdrop-blur transition-colors"
+            type="button"
+            onClick={() => onToggleSelect(item.id)}
+            className="block w-full h-full cursor-pointer text-left"
+            aria-label={`${item.title} auswählen`}
           >
-            <MoreVertical className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            <img
+              src={displayCover}
+              alt={item.title}
+              loading="lazy"
+              className={cn(
+                'w-full h-full object-cover object-center transition-transform duration-500',
+                isSelected ? 'opacity-80 scale-[1.02]' : 'group-hover:scale-105'
+              )}
+              onError={(e) => {
+                (e.target as HTMLImageElement).src = getMediaCoverFallback(item);
+              }}
+            />
           </button>
+        ) : (
+          <Link href={`/media/${encodeURIComponent(item.id)}`} className="block w-full h-full cursor-pointer">
+            <img
+              src={displayCover}
+              alt={item.title}
+              loading="lazy"
+              className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
+              onError={(e) => {
+                (e.target as HTMLImageElement).src = getMediaCoverFallback(item);
+              }}
+              onLoad={(e) => {
+                const img = e.currentTarget;
+                if (img.naturalWidth <= 1 || img.naturalHeight <= 1) {
+                  img.src = getMediaCoverFallback(item);
+                }
+              }}
+            />
+          </Link>
+        )}
+
+        <div className="absolute inset-0 bg-gradient-to-t from-[#181B22] via-[#0F1117]/30 to-black/25 pointer-events-none" />
+
+        {/* Top Bar: Type Pill / Selection Checkbox + Owned Icon + Menu */}
+        <div className="absolute top-2 left-2 right-2 sm:top-2.5 sm:left-2.5 sm:right-2.5 flex items-center justify-between gap-1 z-20">
+          {selectionMode && onToggleSelect ? (
+            <button
+              type="button"
+              onClick={() => onToggleSelect(item.id)}
+              aria-pressed={isSelected}
+              className={cn(
+                'w-6 h-6 rounded-lg border-2 flex items-center justify-center shadow-lg transition-colors',
+                isSelected
+                  ? 'bg-sky-500 border-sky-400 text-white'
+                  : 'bg-[#0F1117]/80 border-zinc-400 text-transparent hover:border-white'
+              )}
+            >
+              <Check className="w-3.5 h-3.5 stroke-[3]" />
+            </button>
+          ) : (
+            <span
+              className={cn(
+                'px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold tracking-wider uppercase shadow-md backdrop-blur border',
+                typeBadge.bgClass,
+                typeBadge.colorClass,
+                typeBadge.borderClass
+              )}
+            >
+              {typeBadge.label}
+            </span>
+          )}
+
+          <div className="flex items-center gap-1">
+            {item.isOwned && (
+              <span
+                className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 flex items-center justify-center backdrop-blur"
+                title="Im Besitz"
+                aria-label="Im Besitz"
+              >
+                <PackageCheck className="w-3.5 h-3.5" />
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowMenu((prev) => !prev)}
+              aria-expanded={showMenu}
+              aria-haspopup="menu"
+              aria-label={`Aktionen für ${item.title}`}
+              className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#0F1117]/75 hover:bg-[#0F1117] text-zinc-300 hover:text-white flex items-center justify-center backdrop-blur transition-colors"
+            >
+              <MoreVertical className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            </button>
+          </div>
         </div>
 
-        {/* Quick Increment Button Overlay - only for movies, shows, anime, books (hidden for games) */}
-        {!isGame && (
+        {/* Bottom-Right Quick Increment Pill (non-games) */}
+        {!isGame && !selectionMode && (
           <div
             className={cn(
-              'absolute bottom-2 right-2 sm:bottom-3 sm:right-3 z-10 transition-opacity duration-200',
+              'absolute bottom-2 right-2 sm:bottom-2.5 sm:right-2.5 z-10 transition-opacity duration-200',
               showMenu && 'opacity-0 pointer-events-none'
             )}
           >
             <button
+              type="button"
               onClick={(e) => {
                 e.stopPropagation();
                 onQuickIncrement(item.id);
               }}
               disabled={isCompleted}
               title={
-                isCompleted
-                  ? 'Bereits alle Einheiten beendet'
-                  : `Schnell-Fortschritt (${incrementInfo.label})`
+                isCompleted ? 'Bereits abgeschlossen' : `Schnell-Fortschritt (${incrementInfo.label})`
               }
               className={cn(
                 'flex items-center gap-1 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full font-bold text-[11px] sm:text-xs shadow-lg backdrop-blur transition-all',
@@ -213,25 +297,57 @@ export const MediaCard: React.FC<MediaCardProps> = ({
         )}
       </div>
 
-      {/* Dropdown Menu - positioned neatly within card boundaries */}
+      {/* Context Dropdown Menu */}
       {showMenu && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setShowMenu(false)} />
-          <div className="absolute right-2 top-10 sm:top-11 w-44 max-w-[calc(100%-16px)] rounded-xl bg-[#181B22] border border-[#282D37] shadow-2xl py-1 z-50 text-xs">
-            <div className="px-3 py-1.5 text-[10px] font-bold text-zinc-400 uppercase tracking-wider">
+          <div
+            role="menu"
+            className="absolute right-2 top-10 sm:top-11 w-48 max-w-[calc(100%-16px)] rounded-xl bg-[#181B22] border border-[#282D37] shadow-2xl py-1 z-50 text-xs"
+          >
+            {onSetRating && (
+              <div className="px-3 py-1.5 border-b border-[#282D37]">
+                <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-1">
+                  Schnellwertung
+                </span>
+                <div className="flex items-center gap-1">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => {
+                        onSetRating(item.id, item.rating === star ? 0 : star);
+                        setShowMenu(false);
+                      }}
+                      className="p-0.5 hover:scale-110 transition-transform"
+                      title={`${star} von 5 Sternen`}
+                    >
+                      <Star
+                        className={cn(
+                          'w-3.5 h-3.5',
+                          (item.rating || 0) >= star
+                            ? 'fill-amber-400 text-amber-400'
+                            : 'text-zinc-600 hover:text-amber-300'
+                        )}
+                      />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="px-3 py-1 text-[10px] font-bold text-zinc-400 uppercase tracking-wider">
               Status ändern
             </div>
 
             {isGame && isLiveService ? (
               <>
                 <button
-                  onClick={() => {
-                    onUpdateStatus(item.id, 'in_progress');
-                    setShowMenu(false);
-                  }}
+                  type="button"
+                  onClick={() => { onUpdateStatus(item.id, 'in_progress'); setShowMenu(false); }}
                   className={cn(
-                    "w-full px-3 py-1.5 flex items-center justify-between hover:bg-[#212631] text-left transition-colors",
-                    item.status !== 'planned' ? "text-cyan-300 font-semibold bg-[#212631]/50" : "text-[#F1F3F7]"
+                    'w-full px-3 py-1.5 flex items-center justify-between hover:bg-[#212631] text-left transition-colors',
+                    item.status !== 'planned' ? 'text-cyan-300 font-semibold bg-[#212631]/50' : 'text-[#F1F3F7]'
                   )}
                 >
                   <div className="flex items-center gap-2 min-w-0">
@@ -241,13 +357,11 @@ export const MediaCard: React.FC<MediaCardProps> = ({
                   {item.status !== 'planned' && <span className="text-[10px] text-cyan-400 ml-1">✓</span>}
                 </button>
                 <button
-                  onClick={() => {
-                    onUpdateStatus(item.id, 'planned');
-                    setShowMenu(false);
-                  }}
+                  type="button"
+                  onClick={() => { onUpdateStatus(item.id, 'planned'); setShowMenu(false); }}
                   className={cn(
-                    "w-full px-3 py-1.5 flex items-center justify-between hover:bg-[#212631] text-left transition-colors",
-                    item.status === 'planned' ? "text-sky-300 font-semibold bg-[#212631]/50" : "text-[#F1F3F7]"
+                    'w-full px-3 py-1.5 flex items-center justify-between hover:bg-[#212631] text-left transition-colors',
+                    item.status === 'planned' ? 'text-sky-300 font-semibold bg-[#212631]/50' : 'text-[#F1F3F7]'
                   )}
                 >
                   <div className="flex items-center gap-2 min-w-0">
@@ -255,104 +369,48 @@ export const MediaCard: React.FC<MediaCardProps> = ({
                     <span className="truncate">Geplant</span>
                   </div>
                   {item.status === 'planned' && <span className="text-[10px] text-sky-400 ml-1">✓</span>}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { onUpdateStatus(item.id, 'not_interested'); setShowMenu(false); }}
+                  className={cn(
+                    'w-full px-3 py-1.5 flex items-center justify-between hover:bg-[#212631] text-left transition-colors',
+                    item.status === 'not_interested' ? 'text-zinc-200 font-semibold bg-[#212631]/50' : 'text-zinc-400'
+                  )}
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Ban className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                    <span className="truncate">Kein Interesse</span>
+                  </div>
+                  {item.status === 'not_interested' && <span className="text-[10px] text-zinc-300 ml-1">✓</span>}
                 </button>
               </>
             ) : (
               <>
-                <button
-                  onClick={() => {
-                    onUpdateStatus(item.id, 'in_progress');
-                    setShowMenu(false);
-                  }}
-                  className={cn(
-                    "w-full px-3 py-1.5 flex items-center justify-between hover:bg-[#212631] text-left transition-colors",
-                    item.status === 'in_progress' ? "text-emerald-300 font-semibold bg-[#212631]/50" : "text-[#F1F3F7]"
-                  )}
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <PlayCircle className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                    <span className="truncate">Gerade dabei</span>
-                  </div>
-                  {item.status === 'in_progress' && <span className="text-[10px] text-emerald-400 ml-1">✓</span>}
-                </button>
-                <button
-                  onClick={() => {
-                    onUpdateStatus(item.id, 'planned');
-                    setShowMenu(false);
-                  }}
-                  className={cn(
-                    "w-full px-3 py-1.5 flex items-center justify-between hover:bg-[#212631] text-left transition-colors",
-                    item.status === 'planned' ? "text-sky-300 font-semibold bg-[#212631]/50" : "text-[#F1F3F7]"
-                  )}
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <BookmarkCheck className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-                    <span className="truncate">Geplant</span>
-                  </div>
-                  {item.status === 'planned' && <span className="text-[10px] text-sky-400 ml-1">✓</span>}
-                </button>
-                <button
-                  onClick={() => {
-                    onUpdateStatus(item.id, 'completed');
-                    setShowMenu(false);
-                  }}
-                  className={cn(
-                    "w-full px-3 py-1.5 flex items-center justify-between hover:bg-[#212631] text-left transition-colors",
-                    item.status === 'completed' ? "text-indigo-300 font-semibold bg-[#212631]/50" : "text-[#F1F3F7]"
-                  )}
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
-                    <span className="truncate">Beendet</span>
-                  </div>
-                  {item.status === 'completed' && <span className="text-[10px] text-indigo-400 ml-1">✓</span>}
-                </button>
-                <button
-                  onClick={() => {
-                    onUpdateStatus(item.id, 'paused');
-                    setShowMenu(false);
-                  }}
-                  className={cn(
-                    "w-full px-3 py-1.5 flex items-center justify-between hover:bg-[#212631] text-left transition-colors",
-                    item.status === 'paused' ? "text-amber-300 font-semibold bg-[#212631]/50" : "text-[#F1F3F7]"
-                  )}
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <PauseCircle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                    <span className="truncate">Pausiert</span>
-                  </div>
-                  {item.status === 'paused' && <span className="text-[10px] text-amber-400 ml-1">✓</span>}
-                </button>
-                <button
-                  onClick={() => {
-                    onUpdateStatus(item.id, 'dropped');
-                    setShowMenu(false);
-                  }}
-                  className={cn(
-                    "w-full px-3 py-1.5 flex items-center justify-between hover:bg-[#212631] text-left transition-colors",
-                    item.status === 'dropped' ? "text-rose-300 font-semibold bg-[#212631]/50" : "text-[#F1F3F7]"
-                  )}
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <XCircle className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-                    <span className="truncate">Abgebrochen</span>
-                  </div>
-                  {item.status === 'dropped' && <span className="text-[10px] text-rose-400 ml-1">✓</span>}
-                </button>
-                {isGame && onToggleLiveService && (
+                {[
+                  { id: 'in_progress' as MediaStatus, label: 'Gerade dabei', icon: <PlayCircle className="w-3.5 h-3.5 text-emerald-400 shrink-0" />, activeText: 'text-emerald-300' },
+                  { id: 'planned' as MediaStatus, label: 'Geplant', icon: <BookmarkCheck className="w-3.5 h-3.5 text-sky-400 shrink-0" />, activeText: 'text-sky-300' },
+                  { id: 'completed' as MediaStatus, label: 'Beendet', icon: <CheckCircle2 className="w-3.5 h-3.5 text-indigo-400 shrink-0" />, activeText: 'text-indigo-300' },
+                  { id: 'paused' as MediaStatus, label: 'Pausiert', icon: <PauseCircle className="w-3.5 h-3.5 text-amber-400 shrink-0" />, activeText: 'text-amber-300' },
+                  { id: 'dropped' as MediaStatus, label: 'Abgebrochen', icon: <XCircle className="w-3.5 h-3.5 text-rose-400 shrink-0" />, activeText: 'text-rose-300' },
+                  { id: 'not_interested' as MediaStatus, label: 'Kein Interesse', icon: <Ban className="w-3.5 h-3.5 text-zinc-400 shrink-0" />, activeText: 'text-zinc-200' },
+                ].map((opt) => (
                   <button
-                    onClick={() => {
-                      onToggleLiveService(item.id);
-                      setShowMenu(false);
-                    }}
-                    className="w-full px-3 py-1.5 flex items-center justify-between hover:bg-[#212631] text-left transition-colors text-cyan-300"
+                    key={opt.id}
+                    type="button"
+                    onClick={() => { onUpdateStatus(item.id, opt.id); setShowMenu(false); }}
+                    className={cn(
+                      'w-full px-3 py-1.5 flex items-center justify-between hover:bg-[#212631] text-left transition-colors',
+                      item.status === opt.id ? `${opt.activeText} font-semibold bg-[#212631]/50` : 'text-[#F1F3F7]'
+                    )}
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      <Infinity className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-                      <span className="truncate">Live-Service</span>
+                      {opt.icon}
+                      <span className="truncate">{opt.label}</span>
                     </div>
+                    {item.status === opt.id && <span className="text-[10px] ml-1">✓</span>}
                   </button>
-                )}
+                ))}
               </>
             )}
 
@@ -360,23 +418,18 @@ export const MediaCard: React.FC<MediaCardProps> = ({
 
             {onToggleOwned && (
               <button
-                onClick={() => {
-                  onToggleOwned(item.id);
-                  setShowMenu(false);
-                }}
+                type="button"
+                onClick={() => { onToggleOwned(item.id); setShowMenu(false); }}
                 className={cn(
-                  "w-full px-3 py-1.5 flex items-center justify-between hover:bg-[#212631] text-left transition-colors",
-                  item.isOwned ? "text-emerald-300 font-semibold" : "text-zinc-300"
+                  'w-full px-3 py-1.5 flex items-center justify-between hover:bg-[#212631] text-left transition-colors',
+                  item.isOwned ? 'text-emerald-300 font-semibold' : 'text-zinc-300'
                 )}
               >
                 <div className="flex items-center gap-2 min-w-0">
-                  <PackageCheck className={cn("w-3.5 h-3.5 shrink-0", item.isOwned ? "text-emerald-400" : "text-zinc-500")} />
+                  <PackageCheck className={cn('w-3.5 h-3.5 shrink-0', item.isOwned ? 'text-emerald-400' : 'text-zinc-500')} />
                   <span className="truncate">Im Besitz</span>
                 </div>
-                <span className={cn(
-                  "text-[10px] px-1.5 py-0.5 rounded font-bold shrink-0 ml-1",
-                  item.isOwned ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30" : "bg-zinc-800 text-zinc-500"
-                )}>
+                <span className={cn('text-[10px] font-bold', item.isOwned ? 'text-emerald-300' : 'text-zinc-500')}>
                   {item.isOwned ? 'Ja ✓' : 'Nein'}
                 </span>
               </button>
@@ -384,23 +437,18 @@ export const MediaCard: React.FC<MediaCardProps> = ({
 
             {isGame && onToggleLiveService && (
               <button
-                onClick={() => {
-                  onToggleLiveService(item.id);
-                  setShowMenu(false);
-                }}
+                type="button"
+                onClick={() => { onToggleLiveService(item.id); setShowMenu(false); }}
                 className={cn(
-                  "w-full px-3 py-1.5 flex items-center justify-between hover:bg-[#212631] text-left transition-colors",
-                  isLiveService ? "text-cyan-300 font-semibold" : "text-zinc-300"
+                  'w-full px-3 py-1.5 flex items-center justify-between hover:bg-[#212631] text-left transition-colors',
+                  isLiveService ? 'text-cyan-300 font-semibold' : 'text-zinc-300'
                 )}
               >
                 <div className="flex items-center gap-2 min-w-0">
-                  <Infinity className={cn("w-3.5 h-3.5 shrink-0", isLiveService ? "text-cyan-400" : "text-zinc-500")} />
+                  <Infinity className={cn('w-3.5 h-3.5 shrink-0', isLiveService ? 'text-cyan-400' : 'text-zinc-500')} />
                   <span className="truncate">Live-Service</span>
                 </div>
-                <span className={cn(
-                  "text-[10px] px-1.5 py-0.5 rounded font-bold shrink-0 ml-1",
-                  isLiveService ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/30" : "bg-zinc-800 text-zinc-500"
-                )}>
+                <span className={cn('text-[10px] font-bold', isLiveService ? 'text-cyan-300' : 'text-zinc-500')}>
                   {isLiveService ? 'Aktiv ✓' : 'Aus'}
                 </span>
               </button>
@@ -408,64 +456,43 @@ export const MediaCard: React.FC<MediaCardProps> = ({
 
             {isGame && !isLiveService && onToggleGameStory && (
               <button
-                onClick={() => {
-                  onToggleGameStory(item.id);
-                  setShowMenu(false);
-                }}
+                type="button"
+                onClick={() => { onToggleGameStory(item.id); setShowMenu(false); }}
                 className="w-full px-3 py-1.5 flex items-center justify-between hover:bg-[#212631] text-left text-purple-300"
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <CheckCircle2 className="w-3.5 h-3.5 text-purple-400 shrink-0" />
                   <span className="truncate">Story</span>
                 </div>
-                <span className={cn(
-                  "text-[10px] px-1.5 py-0.5 rounded font-bold shrink-0 ml-1",
-                  isGameStoryDone ? "bg-purple-500/20 text-purple-300" : "bg-zinc-800 text-zinc-500"
-                )}>
-                  {isGameStoryDone ? 'Fertig ✓' : 'Offen'}
-                </span>
+                <span className="text-[10px] font-bold">{isGameStoryDone ? '✓' : 'Offen'}</span>
               </button>
             )}
 
             {isGame && onToggleGame100 && (
               <button
-                onClick={() => {
-                  onToggleGame100(item.id);
-                  setShowMenu(false);
-                }}
+                type="button"
+                onClick={() => { onToggleGame100(item.id); setShowMenu(false); }}
                 className="w-full px-3 py-1.5 flex items-center justify-between hover:bg-[#212631] text-left text-amber-300"
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <Trophy className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                  <span className="truncate">100%</span>
+                  <span className="truncate">100% Meisterung</span>
                 </div>
-                <span className={cn(
-                  "text-[10px] px-1.5 py-0.5 rounded font-bold shrink-0 ml-1",
-                  isGame100Done ? "bg-amber-500/20 text-amber-300" : "bg-zinc-800 text-zinc-500"
-                )}>
-                  {isGame100Done ? 'Meister ✓' : 'Offen'}
-                </span>
+                <span className="text-[10px] font-bold">{isGame100Done ? '✓' : 'Offen'}</span>
               </button>
             )}
 
             {isGame && onToggleGameAchievements && (
               <button
-                onClick={() => {
-                  onToggleGameAchievements(item.id);
-                  setShowMenu(false);
-                }}
+                type="button"
+                onClick={() => { onToggleGameAchievements(item.id); setShowMenu(false); }}
                 className="w-full px-3 py-1.5 flex items-center justify-between hover:bg-[#212631] text-left text-amber-300"
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <Award className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                  <span className="truncate">Alle Achievements</span>
+                  <span className="truncate">Alle Erfolge</span>
                 </div>
-                <span className={cn(
-                  "text-[10px] px-1.5 py-0.5 rounded font-bold shrink-0 ml-1",
-                  isGameAchievementsDone ? "bg-amber-500/20 text-amber-300" : "bg-zinc-800 text-zinc-500"
-                )}>
-                  {isGameAchievementsDone ? 'Alle ✓' : 'Offen'}
-                </span>
+                <span className="text-[10px] font-bold">{isGameAchievementsDone ? '✓' : 'Offen'}</span>
               </button>
             )}
 
@@ -477,32 +504,21 @@ export const MediaCard: React.FC<MediaCardProps> = ({
               className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-[#212631] text-left text-[#F1F3F7]"
             >
               <Info className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
-              <span className="truncate">
-                {item.type === 'book'
-                  ? 'Details & Autoren'
-                  : item.type === 'anime'
-                  ? 'Details & Charaktere'
-                  : item.type === 'game'
-                  ? 'Details & Team'
-                  : 'Details & Besetzung'}
-              </span>
+              <span className="truncate">Details öffnen</span>
             </Link>
 
             <button
-              onClick={() => {
-                onEdit(item);
-                setShowMenu(false);
-              }}
+              type="button"
+              onClick={() => { onEdit(item); setShowMenu(false); }}
               className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-[#212631] text-left text-zinc-300"
             >
               <Edit2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />
               <span>Bearbeiten</span>
             </button>
+
             <button
-              onClick={() => {
-                onDelete(item.id);
-                setShowMenu(false);
-              }}
+              type="button"
+              onClick={() => { onDelete(item.id); setShowMenu(false); }}
               className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-rose-500/20 text-left text-rose-400"
             >
               <Trash2 className="w-3.5 h-3.5 shrink-0" />
@@ -512,270 +528,176 @@ export const MediaCard: React.FC<MediaCardProps> = ({
         </>
       )}
 
-      {/* Card Body & Progress Section */}
-      <div className="p-2.5 sm:p-3.5 flex flex-col flex-1 justify-between gap-2 sm:gap-3 bg-[#181B22]">
-        <div>
-          {/* Title */}
-          <Link
-            href={`/media/${encodeURIComponent(item.id)}`}
-            className={cn(
-              'font-bold text-xs sm:text-sm text-[#F1F3F7] transition-colors line-clamp-1 cursor-pointer block',
-              typeTextHover[item.type]
-            )}
-            title={item.title}
-          >
-            {item.title}
-          </Link>
+      {/* Zone 2 & 3: Info + Progress */}
+      <div className="p-2.5 sm:p-3.5 flex flex-col flex-1 justify-between gap-2 bg-[#181B22] rounded-b-2xl">
+        <div className="space-y-1.5">
+          <div>
+            <Link
+              href={`/media/${encodeURIComponent(item.id)}`}
+              className={cn(
+                'font-bold text-xs sm:text-sm text-[#F1F3F7] transition-colors line-clamp-1 block',
+                typeTextHover[item.type]
+              )}
+              title={item.title}
+            >
+              {item.title}
+            </Link>
+            <p className="text-[10px] sm:text-xs text-zinc-400 truncate mt-0.5">
+              {item.creator || (item.releaseDate ? item.releaseDate.split('-')[0] : '—')}
+            </p>
+          </div>
 
-          {/* Creator / Release info */}
-          <p className="text-[10px] sm:text-xs text-zinc-400 truncate mt-0.5 mb-2">
-            {item.creator || (item.releaseDate ? item.releaseDate.split('-')[0] : '—')}
-          </p>
-
-          {/* Status & Ownership Badges line - side by side */}
-          <div className="flex items-center gap-1.5 flex-wrap">
-            {/* Status Badge: Bei Live-Service-Spielen nicht als Tag anzeigen, da unten "Endlos" steht (nur bei Geplant anzeigen) */}
-            {(!isLiveService || item.status === 'planned') && (
-              <span
-                className={cn(
-                  'text-[9px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded-full uppercase tracking-wider whitespace-nowrap shrink-0 flex items-center gap-1',
-                  statusBadge.bgClass,
-                  statusBadge.colorClass
-                )}
-              >
-                <span>{statusBadge.label}</span>
-              </span>
-            )}
-            {item.isOwned && item.status !== 'owned' && (
-              <span className="text-[9px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex items-center gap-1 shadow-sm whitespace-nowrap shrink-0">
-                <PackageCheck className="w-3 h-3 text-emerald-400" />
-                <span>Im Besitz</span>
-              </span>
-            )}
-            {item.type === 'show' && item.progress.totalSeasons && (
-              <span className="text-[9px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 flex items-center gap-1 shadow-sm whitespace-nowrap shrink-0">
-                <Film className="w-2.5 h-2.5 text-amber-400" />
-                <span>
-                  Staffel {item.progress.currentSeason || 1} / {item.progress.totalSeasons}
+          {/* Concise Status + Platform + Single Primary Score Row */}
+          <div className="flex items-center justify-between gap-1.5 min-h-[22px]">
+            <div className="flex items-center gap-1 min-w-0 flex-wrap">
+              {(!isLiveService || item.status === 'planned') && (
+                <span
+                  className={cn(
+                    'text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded-full uppercase tracking-wider whitespace-nowrap shrink-0',
+                    statusBadge.bgClass,
+                    statusBadge.colorClass
+                  )}
+                >
+                  {statusBadge.label}
                 </span>
-              </span>
-            )}
-            {platformBadge && (
+              )}
+
+              {platformBadge && (
+                <span
+                  className={cn(
+                    'text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded-full border inline-flex items-center gap-1 whitespace-nowrap shrink-0',
+                    platformBadge.bgClass,
+                    platformBadge.colorClass,
+                    platformBadge.borderClass
+                  )}
+                  title={platformBadge.tooltip}
+                >
+                  <Gamepad2 className="w-2.5 h-2.5 shrink-0" />
+                  <span>{platformBadge.label}</span>
+                </span>
+              )}
+            </div>
+
+            {/* Single Primary Score Pill */}
+            {item.rating && item.rating > 0 ? (
               <span
-                className={cn(
-                  'text-[9px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded-full border flex items-center gap-1 shadow-sm whitespace-nowrap shrink-0',
-                  platformBadge.bgClass,
-                  platformBadge.colorClass,
-                  platformBadge.borderClass
-                )}
-                title={platformBadge.tooltip}
+                className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 inline-flex items-center gap-1 shrink-0 tabular-nums"
+                title={combinedScoreTooltip}
               >
-                <Gamepad2 className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
-                <span>{platformBadge.label}</span>
+                <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400" />
+                <span>{item.rating.toFixed(1)}</span>
               </span>
-            )}
-            {metacriticScore !== null && metacriticStyle && (
+            ) : metacriticScore !== null && metacriticStyle ? (
               <span
                 className={cn(
-                  'text-[9px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded-full border flex items-center gap-1 shadow-sm whitespace-nowrap shrink-0',
+                  'text-[10px] font-bold px-1.5 py-0.5 rounded-full border inline-flex items-center gap-1 shrink-0 tabular-nums',
                   metacriticStyle.bgClass,
                   metacriticStyle.colorClass,
                   metacriticStyle.borderClass
                 )}
-                title={`Metacritic Score: ${metacriticScore}/100`}
+                title={combinedScoreTooltip}
               >
                 <span
                   className={cn(
-                    'w-3.5 h-3.5 rounded flex items-center justify-center text-[8px] font-black text-black font-mono leading-none',
+                    'w-3 h-3 rounded flex items-center justify-center text-[8px] font-black text-black font-mono leading-none',
                     metacriticStyle.badgeBg
                   )}
                 >
                   M
                 </span>
-                <span>Metacritic {metacriticScore}</span>
+                <span>{metacriticScore}</span>
               </span>
-            )}
-            {item.type === 'game' && item.communityRating && (
+            ) : item.communityRating ? (
               <span
-                className="text-[9px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded-full border bg-sky-500/15 text-sky-300 border-sky-500/30 flex items-center gap-1 shadow-sm whitespace-nowrap shrink-0"
-                title={`Spieler-Bewertung: ${item.communityRating.toFixed(1)} / 5.0${
-                  item.communityRatingsCount
-                    ? ` (${item.communityRatingsCount >= 1000 ? Math.round(item.communityRatingsCount / 1000) + 'k' : item.communityRatingsCount} Spieler)`
-                    : ''
-                }`}
+                className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30 inline-flex items-center gap-1 shrink-0 tabular-nums"
+                title={combinedScoreTooltip}
               >
-                <Star className="w-2.5 h-2.5 sm:w-3 sm:h-3 fill-sky-400 text-sky-400" />
-                <span>Spieler {item.communityRating.toFixed(1)}</span>
-              </span>
-            )}
-            {item.rating !== undefined && item.rating !== null && item.rating > 0 && (
-              <span
-                className="text-[9px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded-full border bg-amber-500/15 text-amber-300 border-amber-500/30 flex items-center gap-1 shadow-sm whitespace-nowrap shrink-0"
-                title={`Eigene Wertung: ${item.rating.toFixed(1)} / 5.0`}
-              >
-                <Star className="w-2.5 h-2.5 sm:w-3 sm:h-3 fill-amber-400 text-amber-400" />
-                <span>{item.rating.toFixed(1)}</span>
-              </span>
-            )}
-            {item.type === 'anime' && (item.communityRating || item.metacritic) && (
-              <span
-                className="text-[9px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded-full border bg-sky-500/15 text-sky-300 border-sky-500/30 flex items-center gap-1 shadow-sm whitespace-nowrap shrink-0"
-                title={`AniList Community Score: ${
-                  item.communityRating
-                    ? item.communityRating > 10
-                      ? `${Math.round(item.communityRating)}%`
-                      : `${(item.communityRating * 10).toFixed(0)}%`
-                    : `${item.metacritic}%`
-                }`}
-              >
-                <Star className="w-2.5 h-2.5 sm:w-3 sm:h-3 fill-sky-400 text-sky-400" />
+                <Star className="w-2.5 h-2.5 fill-sky-400 text-sky-400" />
                 <span>
-                  AniList{' '}
-                  {item.communityRating
-                    ? item.communityRating > 10
-                      ? `${Math.round(item.communityRating)}%`
-                      : `${(item.communityRating * 10).toFixed(0)}%`
-                    : `${item.metacritic}%`}
+                  {item.type === 'anime'
+                    ? `${item.communityRating > 10 ? Math.round(item.communityRating) : Math.round(item.communityRating * 10)}%`
+                    : item.communityRating.toFixed(1)}
                 </span>
               </span>
-            )}
-            {item.type === 'book' && item.communityRating && (
-              <span
-                className="text-[9px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded-full border bg-amber-500/15 text-amber-300 border-amber-500/30 flex items-center gap-1 shadow-sm whitespace-nowrap shrink-0"
-                title={`Leser-Bewertung: ${item.communityRating.toFixed(1)} / 5.0`}
-              >
-                <Star className="w-2.5 h-2.5 sm:w-3 sm:h-3 fill-amber-400 text-amber-400" />
-                <span>{item.communityRating.toFixed(1)}</span>
-              </span>
-            )}
+            ) : null}
           </div>
-
-          {/* Publisher / Collection line underneath badges */}
-          {displayPublisher && (
-            <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] text-zinc-400 truncate mt-1.5" title={displayPublisher}>
-              {item.type === 'book' ? (
-                <Building2 className="w-3 h-3 text-orange-400/80 shrink-0" />
-              ) : (
-                <Layers className="w-3 h-3 text-zinc-500 shrink-0" />
-              )}
-              <span className="truncate font-medium text-zinc-300">
-                {displayPublisher}
-              </span>
-            </div>
-          )}
         </div>
 
-        {/* Progress Bar & Tracker Section */}
+        {/* Zone 3: Progress */}
         {isGame ? (
-          /* ============= GAME TRACKER UI ============= */
-          <div className="space-y-1.5 sm:space-y-2 pt-1.5 sm:pt-2 border-t border-[#282D37]">
-            {/* Playtime & Trophies Header */}
+          <div className="space-y-1.5 pt-1.5 border-t border-[#282D37]">
             <div className="flex items-center justify-between text-[10px] sm:text-[11px] font-medium text-zinc-400">
               <span className="flex items-center gap-1">
                 <Clock className="w-3 h-3 text-purple-400 shrink-0" />
                 <span>Spielzeit</span>
               </span>
-              <div className="flex items-center gap-2">
-                {achievements && achievements.total > 0 && (
-                  <span
-                    className="flex items-center gap-1 text-[10px] text-amber-300 font-bold bg-amber-500/10 border border-amber-500/20 px-1.5 py-0.5 rounded shadow-sm"
-                    title={`${isPsn ? 'Trophäen' : 'Erfolge'}: ${achievements.current} von ${achievements.total} (${achievementPercentage}%)`}
-                  >
-                    <Trophy className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-amber-400 shrink-0" />
-                    <span>{achievements.current}/{achievements.total}</span>
-                  </span>
-                )}
-                <span className="text-[#F1F3F7] font-bold">
-                  {gamePlaytime} Std.
-                </span>
-              </div>
+              <span className="text-[#F1F3F7] font-bold tabular-nums">{gamePlaytime} Std.</span>
             </div>
 
-            {/* Badges: Story (or Endlos) & 100% & Achievements */}
             <div className="flex items-center gap-1 flex-wrap">
               {isLiveService ? (
-                <span
-                  className="text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 flex items-center gap-1 shadow-sm"
-                  title="Live-Service / Endlostitel"
-                >
+                <span className="text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 inline-flex items-center gap-1">
                   <Infinity className="w-2.5 h-2.5 text-cyan-400" />
                   <span>Endlos</span>
                 </span>
               ) : (
                 <button
                   type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onToggleGameStory?.(item.id);
-                  }}
+                  onClick={(e) => { e.stopPropagation(); onToggleGameStory?.(item.id); }}
                   className={cn(
-                    'text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded transition-all flex items-center gap-1',
+                    'text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded transition-all flex items-center gap-1 border',
                     isGameStoryDone
-                      ? 'bg-purple-500/20 text-purple-300 border border-purple-500/40 hover:bg-purple-500/30'
-                      : 'bg-zinc-800 text-zinc-400 hover:text-zinc-200 border border-zinc-700 hover:border-zinc-600'
+                      ? 'bg-purple-500/20 text-purple-300 border-purple-500/40'
+                      : 'bg-zinc-800 text-zinc-400 hover:text-zinc-200 border-zinc-700'
                   )}
-                  title="Klicken zum Umschalten: Story beendet"
+                  title="Story abgeschlossen umschalten"
                 >
                   <span>Story</span>
-                  <span className={isGameStoryDone ? "text-purple-300 font-extrabold" : "text-zinc-500"}>
-                    {isGameStoryDone ? '✓' : '—'}
-                  </span>
+                  <span>{isGameStoryDone ? '✓' : '—'}</span>
                 </button>
               )}
 
               <button
                 type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onToggleGame100?.(item.id);
-                }}
+                onClick={(e) => { e.stopPropagation(); onToggleGame100?.(item.id); }}
                 className={cn(
-                  'text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded transition-all flex items-center gap-1',
+                  'text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded transition-all flex items-center gap-1 border',
                   isGame100Done
-                    ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 hover:bg-amber-500/30'
-                    : 'bg-zinc-800 text-zinc-400 hover:text-zinc-200 border border-zinc-700 hover:border-zinc-600'
+                    ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+                    : 'bg-zinc-800 text-zinc-400 hover:text-zinc-200 border-zinc-700'
                 )}
-                title="Klicken zum Umschalten: 100% Meisterung"
+                title="100% Meisterung umschalten"
               >
                 <span>100%</span>
-                <span className={isGame100Done ? "text-amber-400 font-extrabold" : "text-zinc-500"}>
-                  {isGame100Done ? '✓' : '—'}
-                </span>
+                <span>{isGame100Done ? '✓' : '—'}</span>
               </button>
 
               <button
                 type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onToggleGameAchievements?.(item.id);
-                }}
+                onClick={(e) => { e.stopPropagation(); onToggleGameAchievements?.(item.id); }}
                 className={cn(
-                  'text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded transition-all flex items-center gap-1',
+                  'text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded transition-all flex items-center gap-1 border tabular-nums',
                   isGameAchievementsDone
-                    ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 hover:bg-amber-500/30'
-                    : 'bg-zinc-800 text-zinc-400 hover:text-zinc-200 border border-zinc-700 hover:border-zinc-600'
+                    ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+                    : 'bg-zinc-800 text-zinc-400 hover:text-zinc-200 border-zinc-700'
                 )}
                 title={
                   achievements && achievements.total > 0
-                    ? `${isPsn ? 'Trophäen' : 'Erfolge'}: ${achievements.current} von ${achievements.total} (${achievementPercentage}%)`
-                    : "Klicken zum Umschalten: Alle Erfolge"
+                    ? `${isPsn ? 'Trophäen' : 'Erfolge'}: ${achievements.current}/${achievements.total} (${achievementPercentage}%)`
+                    : 'Alle Erfolge umschalten'
                 }
               >
-                <Trophy className={cn("w-3 h-3 shrink-0", isGameAchievementsDone ? "text-amber-400" : "text-zinc-400")} />
-                <span>{isPsn ? 'Trophäen' : 'Erfolge'}</span>
+                <Trophy className={cn('w-2.5 h-2.5 shrink-0', isGameAchievementsDone ? 'text-amber-400' : 'text-zinc-400')} />
                 {achievements && achievements.total > 0 ? (
-                  <span className={cn("font-bold font-mono", isGameAchievementsDone ? "text-amber-400" : "text-zinc-300")}>
+                  <span>
                     {achievements.current}/{achievements.total}
                   </span>
                 ) : (
-                  <span className={isGameAchievementsDone ? "text-amber-400 font-extrabold" : "text-zinc-500"}>
-                    {isGameAchievementsDone ? '✓' : '—'}
-                  </span>
+                  <span>{isPsn ? 'Trophäen' : 'Erfolge'}</span>
                 )}
               </button>
             </div>
 
-            {/* Mini Progress Bar for Achievements or Game Completion */}
             <div className="w-full h-1 sm:h-1.5 bg-[#0F1117] rounded-full overflow-hidden">
               <div
                 className={cn(
@@ -790,51 +712,43 @@ export const MediaCard: React.FC<MediaCardProps> = ({
                   width:
                     achievements && achievements.total > 0
                       ? `${achievementPercentage}%`
-                      : isGame100Done || isGameAchievementsDone
+                      : isGame100Done || isGameAchievementsDone || isGameStoryDone
                       ? '100%'
-                      : isGameStoryDone
-                      ? '100%'
-                      : `${Math.min(100, Math.max(10, gamePlaytime * 2))}%`,
+                      : `${Math.min(100, Math.max(8, gamePlaytime * 2))}%`,
                 }}
               />
             </div>
           </div>
         ) : isMovie ? (
-          /* ============= MOVIE TRACKER UI ============= */
-          <div className="space-y-1 sm:space-y-1.5 pt-1.5 sm:pt-2 border-t border-[#282D37]">
+          <div className="space-y-1 pt-1.5 border-t border-[#282D37]">
             <div className="flex items-center justify-between text-[10px] sm:text-[11px] font-medium text-zinc-400">
               <span>{isCompleted ? 'Laufzeit' : 'Fortschritt'}</span>
-              <span className="text-[#F1F3F7] font-bold">
+              <span className="text-[#F1F3F7] font-bold tabular-nums">
                 {isCompleted
                   ? `${totalProgress || currentProgress} Min.`
                   : `${currentProgress} / ${totalProgress || currentProgress} Min.`}
               </span>
             </div>
-
             <div className="w-full h-1.5 bg-[#0F1117] rounded-full overflow-hidden">
               <div
-                className={cn(
-                  'h-full transition-all duration-300 rounded-full',
-                  isCompleted ? 'bg-emerald-400' : 'bg-rose-500'
-                )}
+                className={cn('h-full transition-all duration-300 rounded-full', isCompleted ? 'bg-emerald-400' : 'bg-rose-500')}
                 style={{ width: `${isCompleted ? 100 : percentage}%` }}
               />
             </div>
           </div>
         ) : (
-          /* ============= SHOW / ANIME / BOOK UI ============= */
-          <div className="space-y-1 sm:space-y-1.5 pt-1.5 sm:pt-2 border-t border-[#282D37]">
+          <div className="space-y-1 pt-1.5 border-t border-[#282D37]">
             <div className="flex items-center justify-between text-[10px] sm:text-[11px] font-medium text-zinc-400">
-              <span className="flex items-center gap-1.5">
+              <span>
                 {item.type === 'show' && item.progress.totalSeasons ? (
                   <span className="text-amber-300 font-semibold">
-                    Staffel {item.progress.currentSeason || 1} / {item.progress.totalSeasons}
+                    Staffel {item.progress.currentSeason || 1}/{item.progress.totalSeasons}
                   </span>
                 ) : (
-                  <span>Fortschritt</span>
+                  'Fortschritt'
                 )}
               </span>
-              <span className="text-[#F1F3F7] font-bold">
+              <span className="text-[#F1F3F7] font-bold tabular-nums">
                 {currentProgress}
                 {totalProgress > 0 ? ` / ${totalProgress}` : ''}{' '}
                 {item.progress.unit === 'episodes'
@@ -846,14 +760,11 @@ export const MediaCard: React.FC<MediaCardProps> = ({
                   : ''}
               </span>
             </div>
-
             <div className="w-full h-1.5 bg-[#0F1117] rounded-full overflow-hidden">
               <div
                 className={cn(
                   'h-full transition-all duration-300 rounded-full',
-                  isCompleted
-                    ? 'bg-emerald-400'
-                    : typeProgressColors[item.type]
+                  isCompleted ? 'bg-emerald-400' : typeProgressColors[item.type]
                 )}
                 style={{ width: `${totalProgress > 0 ? percentage : Math.min(100, currentProgress * 5)}%` }}
               />

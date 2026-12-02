@@ -59,6 +59,15 @@ export const TrashModal: React.FC<TrashModalProps> = ({
     }
   }, [isOpen]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [isOpen, onClose]);
+
   const filteredTrash = useMemo(() => {
     return trashList.filter((entry) => {
       const isSequel = entry.itemType === 'sequel' || Boolean(entry.sequel);
@@ -185,8 +194,18 @@ export const TrashModal: React.FC<TrashModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-sm animate-fadeIn">
-      <div className="relative w-full max-w-2xl max-h-[90vh] bg-[#181B22] border border-[#282D37] rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-sm animate-fadeIn"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="trash-modal-title"
+        className="relative w-full max-w-2xl max-h-[90vh] bg-[#181B22] border border-[#282D37] rounded-3xl shadow-2xl flex flex-col overflow-hidden"
+      >
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-[#282D37] shrink-0 bg-[#181B22]/80">
           <div className="flex items-center gap-3">
@@ -195,7 +214,7 @@ export const TrashModal: React.FC<TrashModalProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-base font-bold text-[#F1F3F7]">Papierkorb</h3>
+                <h3 id="trash-modal-title" className="text-base font-bold text-[#F1F3F7]">Papierkorb</h3>
                 <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-zinc-800 text-zinc-300 border border-zinc-700">
                   {trashList.length}
                 </span>
@@ -336,7 +355,10 @@ export const TrashModal: React.FC<TrashModalProps> = ({
               const mediaType: MediaType = isSequel ? (sequel?.sequelType || 'game') : (item?.type || 'game');
               const typeBadge = getMediaTypeBadge(mediaType);
               const statusBadge = !isSequel && item ? getMediaStatusBadge(item.status) : null;
-              const coverUrl = isSequel ? (sequel?.sequelCoverUrl || sequel?.parentCoverUrl) : item?.coverUrl;
+              const fallbackCover = getMediaCoverFallback(
+                item || ({ title, type: mediaType } as MediaItem)
+              );
+              const coverUrl = (isSequel ? (sequel?.sequelCoverUrl || sequel?.parentCoverUrl) : item?.coverUrl) || fallbackCover;
 
               return (
                 <div
@@ -347,24 +369,14 @@ export const TrashModal: React.FC<TrashModalProps> = ({
                   <div className="flex items-center gap-3.5 min-w-0 flex-1">
                     {/* Thumbnail */}
                     <div className="relative w-12 h-16 rounded-xl overflow-hidden bg-zinc-900 border border-zinc-700/60 shrink-0">
-                      {coverUrl ? (
-                        <img
-                          src={coverUrl}
-                          alt={title}
-                          className="w-full h-full object-cover"
-                          onError={(e) => {
-                            if (item) {
-                              (e.target as HTMLImageElement).src = getMediaCoverFallback(item);
-                            } else {
-                              (e.target as HTMLImageElement).src = '';
-                            }
-                          }}
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-zinc-600">
-                          {getTypeIcon(mediaType)}
-                        </div>
-                      )}
+                      <img
+                        src={coverUrl}
+                        alt={title}
+                        className="w-full h-full object-cover"
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).src = fallbackCover;
+                        }}
+                      />
                     </div>
 
                     {/* Meta info */}

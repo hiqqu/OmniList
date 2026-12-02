@@ -3,6 +3,8 @@ import { MediaAdapter } from './types';
 import { lookupDnbByIsbn, searchDnb, GERMAN_PUBLISHER_REGEX } from '@/lib/dnb';
 import { createBookSvgCover, getOpenLibraryCoverUrl } from '@/lib/book-cover';
 
+const GOOGLE_BOOKS_API_KEY = process.env.GOOGLE_BOOKS_API_KEY;
+
 
 export const POPULAR_BOOKS_CATALOG: SearchResultItem[] = [
   {
@@ -403,7 +405,67 @@ export class GoogleBooksAdapter implements MediaAdapter {
       console.warn('Open Library search failed:', e);
     }
 
-    // 3. Search in local catalog
+    // 3. Google Books Volumes API (for rich German/international summaries, ISBNs & page counts)
+    try {
+      const gbKeyParam = GOOGLE_BOOKS_API_KEY ? `&key=${encodeURIComponent(GOOGLE_BOOKS_API_KEY)}` : '';
+      const gbRes = await fetch(
+        `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(raw)}&maxResults=6&langRestrict=de${gbKeyParam}`,
+        { signal: AbortSignal.timeout(3500) }
+      );
+      if (gbRes.ok) {
+        const gbData = await gbRes.json();
+        for (const vol of gbData.items || []) {
+          const info = vol.volumeInfo;
+          if (!info?.title) continue;
+          const identifiers: { type: string; identifier: string }[] = info.industryIdentifiers || [];
+          const isbn13 = identifiers.find((id) => id.type === 'ISBN_13')?.identifier;
+          const isbn10 = identifiers.find((id) => id.type === 'ISBN_10')?.identifier;
+          const cleanIsbn = (isbn13 || isbn10)?.replace(/[-\s]/g, '');
+
+          if (cleanIsbn && seenIsbns.has(cleanIsbn)) {
+            // Backfill missing summary on existing DNB/OL item if Google Books has one
+            const existing = items.find((it) => it.isbn === cleanIsbn);
+            if (existing && !existing.summary && info.description) {
+              existing.summary = info.description;
+            }
+            continue;
+          }
+          if (cleanIsbn) seenIsbns.add(cleanIsbn);
+
+          const external_id = cleanIsbn ? `isbn:${cleanIsbn}` : `googlebooks:${vol.id}`;
+          const author = Array.isArray(info.authors) ? info.authors.slice(0, 2).join(', ') : 'Autor';
+          const thumb = info.imageLinks?.thumbnail || info.imageLinks?.smallThumbnail;
+          const coverUrl =
+            (thumb ? thumb.replace('http://', 'https://').replace('&edge=curl', '') : undefined) ||
+            getOpenLibraryCoverUrl(cleanIsbn) ||
+            createBookSvgCover(info.title, author, info.publisher);
+
+          items.push({
+            id: external_id,
+            external_id,
+            title: info.title,
+            originalTitle: info.subtitle || undefined,
+            type: 'book',
+            coverUrl,
+            releaseDate: info.publishedDate || undefined,
+            summary: info.description || undefined,
+            genres: Array.isArray(info.categories) && info.categories.length > 0 ? info.categories.slice(0, 3) : ['Buch'],
+            creator: author,
+            publisher: info.publisher || undefined,
+            isbn: cleanIsbn,
+            collection_name: info.publisher ? `${info.publisher} Ausgabe` : undefined,
+            totalUnits: info.pageCount || 350,
+            unit: 'pages',
+            communityRating: typeof info.averageRating === 'number' ? info.averageRating : undefined,
+            communityRatingsCount: typeof info.ratingsCount === 'number' ? info.ratingsCount : undefined,
+          });
+        }
+      }
+    } catch (e) {
+      console.warn('Google Books search failed:', e);
+    }
+
+    // 4. Search in local catalog
     const catalogMatches = POPULAR_BOOKS_CATALOG.filter(
       (m) =>
         m.title.toLowerCase().includes(q) ||

@@ -15,6 +15,7 @@ interface GogFilterDropdownProps {
   onFilterChange: (filters: GalaxyFilterState) => void;
   onResetFilters: () => void;
   availableTags?: string[];
+  availableCustomLists?: string[];
   activeType?: MediaType | 'all';
   className?: string;
 }
@@ -25,6 +26,7 @@ export type FilterCategory =
   | 'consoles'
   | 'rating'
   | 'tags'
+  | 'customLists'
   | 'status'
   | 'ownership'
   | 'eras'
@@ -33,7 +35,6 @@ export type FilterCategory =
   | 'pageLengths'
   | 'types';
 
-// Options definitions
 const ACTIVITY_OPTIONS = [
   { id: 'recent_activity', label: 'Zuletzt gespielt' },
   { id: 'has_playtime', label: 'Gespielt' },
@@ -114,28 +115,31 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
   onFilterChange,
   onResetFilters,
   availableTags = [],
+  availableCustomLists = [],
   activeType = 'all',
   className,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Close when clicked outside
   useEffect(() => {
+    if (!isOpen) return;
     const handleOutsideClick = (e: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setIsOpen(false);
       }
     };
-    if (isOpen) {
-      document.addEventListener('mousedown', handleOutsideClick);
-    }
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    window.addEventListener('keydown', handleEscape);
     return () => {
       document.removeEventListener('mousedown', handleOutsideClick);
+      window.removeEventListener('keydown', handleEscape);
     };
   }, [isOpen]);
 
-  // Status options tailored by category
   const getStatusOptions = () => {
     switch (activeType) {
       case 'game':
@@ -146,6 +150,7 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
           { id: 'planned', label: 'Geplant' },
           { id: 'paused', label: 'Pausiert' },
           { id: 'dropped', label: 'Abgebrochen' },
+          { id: 'not_interested', label: 'Kein Interesse' },
         ];
       case 'movie':
         return [
@@ -154,6 +159,7 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
           { id: 'planned', label: 'Watchlist' },
           { id: 'paused', label: 'Pausiert' },
           { id: 'dropped', label: 'Abgebrochen' },
+          { id: 'not_interested', label: 'Kein Interesse' },
         ];
       case 'show':
         return [
@@ -162,6 +168,7 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
           { id: 'completed', label: 'Komplett geschaut' },
           { id: 'paused', label: 'Pausiert' },
           { id: 'dropped', label: 'Abgebrochen' },
+          { id: 'not_interested', label: 'Kein Interesse' },
         ];
       case 'anime':
         return [
@@ -170,6 +177,7 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
           { id: 'completed', label: 'Completed' },
           { id: 'paused', label: 'On Hold' },
           { id: 'dropped', label: 'Dropped' },
+          { id: 'not_interested', label: 'Kein Interesse' },
         ];
       case 'book':
         return [
@@ -178,6 +186,7 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
           { id: 'completed', label: 'Gelesen' },
           { id: 'paused', label: 'Pausiert' },
           { id: 'dropped', label: 'Abgebrochen' },
+          { id: 'not_interested', label: 'Kein Interesse' },
         ];
       case 'all':
       default:
@@ -187,13 +196,18 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
           { id: 'planned', label: 'Geplant' },
           { id: 'paused', label: 'Pausiert' },
           { id: 'dropped', label: 'Abgebrochen' },
+          { id: 'not_interested', label: 'Kein Interesse' },
           { id: 'live_service', label: 'Live-Service' },
         ];
     }
   };
 
-  // Categories tailored by active type
   const getCategories = (): { id: FilterCategory; label: string; count: number }[] => {
+    const customListsCat: { id: FilterCategory; label: string; count: number }[] =
+      availableCustomLists.length > 0 || (filters.customLists?.length || 0) > 0
+        ? [{ id: 'customLists', label: 'Eigene Listen', count: (filters.customLists || []).length }]
+        : [];
+
     switch (activeType) {
       case 'game':
         return [
@@ -203,6 +217,7 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
           { id: 'status', label: 'Status', count: filters.statuses.length },
           { id: 'rating', label: 'Bewertung & Metacritic', count: filters.ratings.length },
           { id: 'tags', label: 'Genres & Tags', count: filters.tags.length },
+          ...customListsCat,
           { id: 'ownership', label: 'Besitz', count: (filters.ownership || []).length },
         ];
       case 'movie':
@@ -211,6 +226,7 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
           { id: 'eras', label: 'Erscheinungsjahrzehnt', count: (filters.eras || []).length },
           { id: 'rating', label: 'Bewertung & Metascore', count: filters.ratings.length },
           { id: 'status', label: 'Status', count: filters.statuses.length },
+          ...customListsCat,
           { id: 'ownership', label: 'Besitz & Verfügbarkeit', count: (filters.ownership || []).length },
         ];
       case 'show':
@@ -220,6 +236,7 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
           { id: 'eras', label: 'Erscheinungsjahrzehnt', count: (filters.eras || []).length },
           { id: 'rating', label: 'Bewertung', count: filters.ratings.length },
           { id: 'status', label: 'Status', count: filters.statuses.length },
+          ...customListsCat,
           { id: 'ownership', label: 'Besitz', count: (filters.ownership || []).length },
         ];
       case 'anime':
@@ -229,6 +246,7 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
           { id: 'eras', label: 'Erscheinungsjahrzehnt', count: (filters.eras || []).length },
           { id: 'rating', label: 'Bewertung', count: filters.ratings.length },
           { id: 'status', label: 'Status', count: filters.statuses.length },
+          ...customListsCat,
           { id: 'ownership', label: 'Besitz', count: (filters.ownership || []).length },
         ];
       case 'book':
@@ -238,6 +256,7 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
           { id: 'tags', label: 'Genres & Themen', count: filters.tags.length },
           { id: 'rating', label: 'Bewertung', count: filters.ratings.length },
           { id: 'status', label: 'Status', count: filters.statuses.length },
+          ...customListsCat,
           { id: 'ownership', label: 'Besitz', count: (filters.ownership || []).length },
         ];
       case 'all':
@@ -247,17 +266,15 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
           { id: 'status', label: 'Status', count: filters.statuses.length },
           { id: 'rating', label: 'Bewertung', count: filters.ratings.length },
           { id: 'ownership', label: 'Besitz', count: (filters.ownership || []).length },
+          ...customListsCat,
           { id: 'tags', label: 'Genres & Tags', count: filters.tags.length },
         ];
     }
   };
 
   const categories = getCategories();
-
-  // Active Category State - ensure it's valid for the current active type
   const [activeCategory, setActiveCategory] = useState<FilterCategory>(categories[0].id);
 
-  // Sync active category if current one is not in the active category list
   useEffect(() => {
     if (!categories.some((c) => c.id === activeCategory)) {
       setActiveCategory(categories[0].id);
@@ -265,13 +282,14 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
   }, [activeType, categories, activeCategory]);
 
   const toggleItem = (category: FilterCategory, id: string) => {
-    const nextFilters = {
+    const nextFilters: GalaxyFilterState = {
       ...filters,
       platforms: [...filters.platforms],
       consoles: [...filters.consoles],
       activity: [...(filters.activity || [])],
       ratings: [...filters.ratings],
       tags: [...filters.tags],
+      customLists: [...(filters.customLists || [])],
       statuses: [...filters.statuses],
       ownership: [...(filters.ownership || [])],
       eras: [...(filters.eras || [])],
@@ -293,20 +311,47 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
     else if (category === 'consoles') nextFilters.consoles = toggleInArray(nextFilters.consoles);
     else if (category === 'rating') nextFilters.ratings = toggleInArray(nextFilters.ratings);
     else if (category === 'tags') nextFilters.tags = toggleInArray(nextFilters.tags);
+    else if (category === 'customLists') nextFilters.customLists = toggleInArray(nextFilters.customLists || []);
     else if (category === 'status') nextFilters.statuses = toggleInArray(nextFilters.statuses);
-    else if (category === 'ownership') nextFilters.ownership = toggleInArray(nextFilters.ownership);
-    else if (category === 'eras') nextFilters.eras = toggleInArray(nextFilters.eras);
-    else if (category === 'formats') nextFilters.formats = toggleInArray(nextFilters.formats);
-    else if (category === 'bookFormats') nextFilters.bookFormats = toggleInArray(nextFilters.bookFormats);
-    else if (category === 'pageLengths') nextFilters.pageLengths = toggleInArray(nextFilters.pageLengths);
-    else if (category === 'types') nextFilters.types = toggleInArray(nextFilters.types);
+    else if (category === 'ownership') nextFilters.ownership = toggleInArray(nextFilters.ownership || []);
+    else if (category === 'eras') nextFilters.eras = toggleInArray(nextFilters.eras || []);
+    else if (category === 'formats') nextFilters.formats = toggleInArray(nextFilters.formats || []);
+    else if (category === 'bookFormats') nextFilters.bookFormats = toggleInArray(nextFilters.bookFormats || []);
+    else if (category === 'pageLengths') nextFilters.pageLengths = toggleInArray(nextFilters.pageLengths || []);
+    else if (category === 'types') nextFilters.types = toggleInArray(nextFilters.types || []);
 
     onFilterChange(nextFilters);
   };
 
   const totalActiveFilters = categories.reduce((sum, cat) => sum + cat.count, 0);
 
-  // Render options list for right pane
+  const renderCheckbox = (
+    category: FilterCategory,
+    id: string,
+    label: string,
+    isChecked: boolean,
+    checkedColor: string
+  ) => (
+    <button
+      key={id}
+      type="button"
+      role="checkbox"
+      aria-checked={isChecked}
+      onClick={() => toggleItem(category, id)}
+      className="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg hover:bg-[#282C37] cursor-pointer text-xs text-zinc-200 transition-colors select-none text-left"
+    >
+      <span
+        className={cn(
+          'w-4 h-4 rounded border flex items-center justify-center transition-all shrink-0',
+          isChecked ? `${checkedColor} text-white` : 'bg-[#14161B] border-zinc-600'
+        )}
+      >
+        {isChecked && <Check className="w-3 h-3 stroke-[3]" />}
+      </span>
+      <span className={cn('truncate', isChecked && 'text-white font-medium')}>{label}</span>
+    </button>
+  );
+
   const renderOptions = () => {
     switch (activeCategory) {
       case 'activity':
@@ -333,7 +378,9 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
             <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider px-2 py-0.5 mb-1">
               Plattformen ({filters.platforms.length} gewählt)
             </div>
-            {PLATFORM_OPTIONS.map((opt) => renderCheckbox('platform', opt.id, opt.label, filters.platforms.includes(opt.id), 'bg-purple-600 border-purple-500'))}
+            {PLATFORM_OPTIONS.map((opt) =>
+              renderCheckbox('platform', opt.id, opt.label, filters.platforms.includes(opt.id), 'bg-purple-600 border-purple-500')
+            )}
           </div>
         );
 
@@ -343,7 +390,9 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
             <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider px-2 py-0.5 mb-1">
               Konsolen &amp; Systeme
             </div>
-            {CONSOLE_OPTIONS.map((opt) => renderCheckbox('consoles', opt.id, opt.label, filters.consoles.includes(opt.id), 'bg-blue-600 border-blue-500'))}
+            {CONSOLE_OPTIONS.map((opt) =>
+              renderCheckbox('consoles', opt.id, opt.label, filters.consoles.includes(opt.id), 'bg-blue-600 border-blue-500')
+            )}
           </div>
         );
 
@@ -353,7 +402,9 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
             <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider px-2 py-0.5 mb-1">
               Bewertung &amp; Kritiken
             </div>
-            {RATING_OPTIONS.map((opt) => renderCheckbox('rating', opt.id, opt.label, filters.ratings.includes(opt.id), 'bg-amber-600 border-amber-500'))}
+            {RATING_OPTIONS.map((opt) =>
+              renderCheckbox('rating', opt.id, opt.label, filters.ratings.includes(opt.id), 'bg-amber-600 border-amber-500')
+            )}
           </div>
         );
 
@@ -363,7 +414,9 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
             <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider px-2 py-0.5 mb-1">
               Status ({filters.statuses.length} gewählt)
             </div>
-            {getStatusOptions().map((opt) => renderCheckbox('status', opt.id, opt.label, filters.statuses.includes(opt.id), 'bg-emerald-600 border-emerald-500'))}
+            {getStatusOptions().map((opt) =>
+              renderCheckbox('status', opt.id, opt.label, filters.statuses.includes(opt.id), 'bg-emerald-600 border-emerald-500')
+            )}
           </div>
         );
 
@@ -373,7 +426,9 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
             <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider px-2 py-0.5 mb-1">
               Besitz &amp; Verfügbarkeit
             </div>
-            {OWNERSHIP_OPTIONS.map((opt) => renderCheckbox('ownership', opt.id, opt.label, (filters.ownership || []).includes(opt.id), 'bg-teal-600 border-teal-500'))}
+            {OWNERSHIP_OPTIONS.map((opt) =>
+              renderCheckbox('ownership', opt.id, opt.label, (filters.ownership || []).includes(opt.id), 'bg-teal-600 border-teal-500')
+            )}
           </div>
         );
 
@@ -383,20 +438,25 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
             <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider px-2 py-0.5 mb-1">
               Erscheinungsjahrzehnt
             </div>
-            {ERA_OPTIONS.map((opt) => renderCheckbox('eras', opt.id, opt.label, (filters.eras || []).includes(opt.id), 'bg-rose-600 border-rose-500'))}
+            {ERA_OPTIONS.map((opt) =>
+              renderCheckbox('eras', opt.id, opt.label, (filters.eras || []).includes(opt.id), 'bg-rose-600 border-rose-500')
+            )}
           </div>
         );
 
-      case 'formats':
+      case 'formats': {
         const formatOptions = activeType === 'anime' ? FORMAT_OPTIONS_ANIME : FORMAT_OPTIONS_SHOW;
         return (
           <div className="space-y-1">
             <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider px-2 py-0.5 mb-1">
               Format &amp; Umfang
             </div>
-            {formatOptions.map((opt) => renderCheckbox('formats', opt.id, opt.label, (filters.formats || []).includes(opt.id), 'bg-indigo-600 border-indigo-500'))}
+            {formatOptions.map((opt) =>
+              renderCheckbox('formats', opt.id, opt.label, (filters.formats || []).includes(opt.id), 'bg-indigo-600 border-indigo-500')
+            )}
           </div>
         );
+      }
 
       case 'bookFormats':
         return (
@@ -404,7 +464,9 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
             <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider px-2 py-0.5 mb-1">
               Ausgabe &amp; Format
             </div>
-            {BOOK_FORMAT_OPTIONS.map((opt) => renderCheckbox('bookFormats', opt.id, opt.label, (filters.bookFormats || []).includes(opt.id), 'bg-orange-600 border-orange-500'))}
+            {BOOK_FORMAT_OPTIONS.map((opt) =>
+              renderCheckbox('bookFormats', opt.id, opt.label, (filters.bookFormats || []).includes(opt.id), 'bg-orange-600 border-orange-500')
+            )}
           </div>
         );
 
@@ -414,7 +476,9 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
             <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider px-2 py-0.5 mb-1">
               Seitenumfang
             </div>
-            {PAGE_LENGTH_OPTIONS.map((opt) => renderCheckbox('pageLengths', opt.id, opt.label, (filters.pageLengths || []).includes(opt.id), 'bg-amber-600 border-amber-500'))}
+            {PAGE_LENGTH_OPTIONS.map((opt) =>
+              renderCheckbox('pageLengths', opt.id, opt.label, (filters.pageLengths || []).includes(opt.id), 'bg-amber-600 border-amber-500')
+            )}
           </div>
         );
 
@@ -424,7 +488,33 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
             <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider px-2 py-0.5 mb-1">
               Medientypen
             </div>
-            {TYPE_OPTIONS.map((opt) => renderCheckbox('types', opt.id, opt.label, (filters.types || []).includes(opt.id), 'bg-purple-600 border-purple-500'))}
+            {TYPE_OPTIONS.map((opt) =>
+              renderCheckbox('types', opt.id, opt.label, (filters.types || []).includes(opt.id), 'bg-purple-600 border-purple-500')
+            )}
+          </div>
+        );
+
+      case 'customLists':
+        return (
+          <div className="space-y-1">
+            <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider px-2 py-0.5 mb-1">
+              Eigene Listen
+            </div>
+            {availableCustomLists.length === 0 ? (
+              <div className="p-3 text-center text-xs text-zinc-500">
+                Noch keine eigenen Listen angelegt.
+              </div>
+            ) : (
+              availableCustomLists.map((listName) =>
+                renderCheckbox(
+                  'customLists',
+                  listName,
+                  listName,
+                  (filters.customLists || []).includes(listName),
+                  'bg-sky-600 border-sky-500'
+                )
+              )
+            )}
           </div>
         );
 
@@ -439,9 +529,9 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
                 Keine Genres für diese Kategorie hinterlegt.
               </div>
             ) : (
-              availableTags.slice(0, 40).map((tag) =>
-                renderCheckbox('tags', tag, tag, filters.tags.includes(tag), 'bg-indigo-600 border-indigo-500')
-              )
+              availableTags
+                .slice(0, 40)
+                .map((tag) => renderCheckbox('tags', tag, tag, filters.tags.includes(tag), 'bg-indigo-600 border-indigo-500'))
             )}
           </div>
         );
@@ -451,30 +541,13 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
     }
   };
 
-  const renderCheckbox = (category: FilterCategory, id: string, label: string, isChecked: boolean, checkedColor: string) => (
-    <label
-      key={id}
-      onClick={() => toggleItem(category, id)}
-      className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg hover:bg-[#282C37] cursor-pointer text-xs text-zinc-200 transition-colors select-none"
-    >
-      <div
-        className={cn(
-          'w-4 h-4 rounded border flex items-center justify-center transition-all',
-          isChecked ? `${checkedColor} text-white` : 'bg-[#14161B] border-zinc-600 hover:border-zinc-500'
-        )}
-      >
-        {isChecked && <Check className="w-3 h-3 stroke-[3]" />}
-      </div>
-      <span className={cn(isChecked && 'text-white font-medium truncate')}>{label}</span>
-    </label>
-  );
-
   return (
     <div className={cn('relative inline-block text-left', className)} ref={containerRef}>
-      {/* Trigger Button */}
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
+        aria-expanded={isOpen}
+        aria-haspopup="dialog"
         className={cn(
           'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all shadow-sm',
           totalActiveFilters > 0
@@ -492,9 +565,12 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
         )}
       </button>
 
-      {/* Flyout Filter Popover */}
       {isOpen && (
-        <div className="absolute right-0 top-full mt-1.5 z-50 flex flex-col bg-[#1A1D23] border border-[#2B303C] rounded-2xl shadow-2xl overflow-hidden animate-fadeIn min-w-[340px] sm:min-w-[420px]">
+        <div
+          role="dialog"
+          aria-label="Filteroptionen"
+          className="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 top-[7.5rem] sm:top-full sm:mt-1.5 z-50 flex flex-col bg-[#1A1D23] border border-[#2B303C] rounded-2xl shadow-2xl overflow-hidden animate-fadeIn sm:w-[440px] max-w-[calc(100vw-1.5rem)]"
+        >
           {/* Header */}
           <div className="px-4 py-2.5 border-b border-[#2B303C]/70 flex items-center justify-between bg-[#15171C]">
             <span className="text-xs font-bold text-zinc-200 tracking-wide uppercase">
@@ -522,39 +598,40 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
             )}
           </div>
 
-          {/* Two-Column Layout */}
-          <div className="flex divide-x divide-[#2B303C]/70 min-h-[240px] max-h-[380px]">
-            {/* Left Column: Categories */}
-            <div className="w-[155px] sm:w-[175px] py-1.5 bg-[#171A20] shrink-0 overflow-y-auto">
+          {/* Responsive Two-Column Layout */}
+          <div className="flex flex-col sm:flex-row sm:divide-x divide-y sm:divide-y-0 divide-[#2B303C]/70 min-h-[240px] max-h-[70vh] sm:max-h-[380px]">
+            {/* Categories */}
+            <div className="w-full sm:w-[175px] py-1.5 bg-[#171A20] shrink-0 overflow-x-auto sm:overflow-y-auto flex sm:flex-col gap-1 sm:gap-0 px-1.5 sm:px-0 scrollbar-none">
               {categories.map((cat) => {
                 const isActive = activeCategory === cat.id;
                 return (
-                  <div
+                  <button
                     key={cat.id}
+                    type="button"
                     onMouseEnter={() => setActiveCategory(cat.id)}
                     onClick={() => setActiveCategory(cat.id)}
                     className={cn(
-                      'flex items-center justify-between px-3.5 py-2 text-xs cursor-pointer transition-colors',
+                      'flex items-center justify-between px-3 sm:px-3.5 py-2 text-xs cursor-pointer transition-colors rounded-lg sm:rounded-none whitespace-nowrap text-left shrink-0',
                       isActive
                         ? 'bg-[#272B35] text-white font-semibold'
                         : 'text-zinc-300 hover:bg-[#20232B] hover:text-zinc-100'
                     )}
                   >
                     <span className="truncate">{cat.label}</span>
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1 ml-1.5">
                       {cat.count > 0 && (
                         <span className="px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 text-[10px] font-bold font-mono">
                           {cat.count}
                         </span>
                       )}
-                      <ChevronRight className="w-3 h-3 text-zinc-500" />
+                      <ChevronRight className="w-3 h-3 text-zinc-500 hidden sm:block" />
                     </div>
-                  </div>
+                  </button>
                 );
               })}
             </div>
 
-            {/* Right Column: Checkboxes for Active Category */}
+            {/* Checkboxes */}
             <div className="flex-1 p-2.5 overflow-y-auto scrollbar-thin bg-[#1D2027]">
               {renderOptions()}
             </div>

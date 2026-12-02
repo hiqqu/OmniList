@@ -541,6 +541,106 @@ export class TMDBAdapter implements MediaAdapter {
     const items: SearchResultItem[] = [];
     const seenIds = new Set<string>();
 
+    // 0. Live TMDB v3 API Search (when TMDB_API_KEY is configured in environment)
+    if (TMDB_API_KEY) {
+      try {
+        const tmdbRes = await fetch(
+          `${TMDB_BASE_URL}/search/multi?api_key=${encodeURIComponent(TMDB_API_KEY)}&query=${encodeURIComponent(cleanedQ || rawQ)}&language=de-DE&include_adult=false`,
+          { signal: AbortSignal.timeout(4000) }
+        );
+        if (tmdbRes.ok) {
+          const tmdbData = await tmdbRes.json();
+          const tmdbResults = (tmdbData.results || [])
+            .filter((r: any) => (r.media_type === 'movie' || r.media_type === 'tv') && (r.poster_path || r.title || r.name))
+            .slice(0, 6);
+
+          await Promise.allSettled(
+            tmdbResults.map(async (r: any) => {
+              const isMovie = r.media_type === 'movie';
+              const external_id = `tmdb:${isMovie ? 'movie' : 'tv'}:${r.id}`;
+              if (seenIds.has(external_id)) return;
+              seenIds.add(external_id);
+
+              let runtime = 120;
+              let totalSeasons: number | undefined;
+              let totalEpisodes = 10;
+              let seasons: SeasonInfo[] | undefined;
+              let genres: string[] = [isMovie ? 'Film' : 'Serie'];
+              let creator = isMovie ? 'Filmindustrie' : 'TV Studio';
+              let franchise_id = `tmdb:franchise:${r.id}`;
+              let collection_name: string | undefined;
+
+              try {
+                const detailRes = await fetch(
+                  `${TMDB_BASE_URL}/${isMovie ? 'movie' : 'tv'}/${r.id}?api_key=${encodeURIComponent(TMDB_API_KEY)}&language=de-DE&append_to_response=credits`,
+                  { signal: AbortSignal.timeout(3000) }
+                );
+                if (detailRes.ok) {
+                  const detail = await detailRes.json();
+                  if (Array.isArray(detail.genres) && detail.genres.length > 0) {
+                    genres = detail.genres.map((g: any) => g.name);
+                  }
+                  if (isMovie) {
+                    if (typeof detail.runtime === 'number' && detail.runtime > 0) {
+                      runtime = detail.runtime;
+                    }
+                    const director = detail.credits?.crew?.find((c: any) => c.job === 'Director');
+                    if (director?.name) creator = director.name;
+                    if (detail.belongs_to_collection?.id) {
+                      franchise_id = `tmdb:collection:${detail.belongs_to_collection.id}`;
+                      collection_name = detail.belongs_to_collection.name;
+                    }
+                  } else {
+                    const validSeasons = (detail.seasons || []).filter((s: any) => s.season_number > 0);
+                    totalSeasons = detail.number_of_seasons || validSeasons.length || 1;
+                    totalEpisodes = detail.number_of_episodes || (totalSeasons || 1) * 10;
+                    if (validSeasons.length > 0) {
+                      seasons = validSeasons.map((s: any) => ({
+                        season: s.season_number,
+                        episodes: s.episode_count || 10,
+                        name: s.name || `Staffel ${s.season_number}`,
+                      }));
+                    }
+                    if (detail.created_by?.[0]?.name) {
+                      creator = detail.created_by.map((c: any) => c.name).slice(0, 2).join(', ');
+                    } else if (detail.networks?.[0]?.name) {
+                      creator = detail.networks[0].name;
+                    }
+                  }
+                }
+              } catch {
+                // fallback to search summary fields
+              }
+
+              items.push({
+                id: external_id,
+                external_id,
+                title: r.title || r.name || 'Unbekannter Titel',
+                originalTitle: r.original_title || r.original_name,
+                type: isMovie ? 'movie' : 'show',
+                coverUrl: r.poster_path ? `${TMDB_IMAGE_BASE}${r.poster_path}` : createSvgPlaceholder(r.title || r.name || 'Titel', isMovie ? 'movie' : 'show'),
+                bannerUrl: r.backdrop_path ? `https://image.tmdb.org/t/p/w1280${r.backdrop_path}` : undefined,
+                releaseDate: r.release_date || r.first_air_date || undefined,
+                summary: r.overview || undefined,
+                genres,
+                creator,
+                franchise_id,
+                collection_name,
+                totalUnits: isMovie ? runtime : totalEpisodes,
+                totalSeasons,
+                seasons,
+                unit: isMovie ? 'minutes' : 'episodes',
+                communityRating: typeof r.vote_average === 'number' && r.vote_average > 0 ? Math.round((r.vote_average / 2) * 10) / 10 : undefined,
+                communityRatingsCount: r.vote_count || undefined,
+              });
+            })
+          );
+        }
+      } catch (e) {
+        console.warn('TMDB live search failed, falling back to OMDb/TVmaze:', e);
+      }
+    }
+
     // 1. Live OMDB Search (Real movie & show posters from IMDb/Amazon for ANY title!)
     // 1a. Try exact title first (e.g. "Spider-Man", "Inception")
     try {
@@ -556,7 +656,10 @@ export class TMDBAdapter implements MediaAdapter {
           seenIds.add(external_id);
 
           let totalSeasons: number | undefined = undefined;
-          let totalUnits: number = isMovie ? 120 : 10;
+          const parsedRuntime = parseInt((exact.Runtime || '').replace(/\D/g, ''), 10);
+          let totalUnits: number = isMovie
+            ? (!isNaN(parsedRuntime) && parsedRuntime > 0 ? parsedRuntime : 120)
+            : 10;
           let seasons: SeasonInfo[] | undefined = undefined;
 
           if (!isMovie) {
@@ -772,7 +875,9 @@ export class TMDBAdapter implements MediaAdapter {
         franchise_id: 'tmdb:collection:726871',
         description: 'Die Reise von Paul Atreides geht weiter mit den Fremen auf Arrakis.',
         detectedAt: new Date().toISOString(),
-        progressSuggestion: { current: 0, total: 166, unit: 'hours' },
+        genres: ['Sci-Fi', 'Action', 'Abenteuer'],
+        creator: 'Denis Villeneuve',
+        progressSuggestion: { current: 0, total: 166, unit: 'minutes' },
       };
     }
 
@@ -874,6 +979,104 @@ export class TMDBAdapter implements MediaAdapter {
         detectedAt: new Date().toISOString(),
         progressSuggestion: { current: 0, total: 8, unit: 'episodes', currentSeason: 5, totalSeasons: 5 },
       };
+    }
+
+    // 6. Live TMDB API Sequel / New Season Check (when TMDB_API_KEY is configured)
+    if (TMDB_API_KEY) {
+      try {
+        if (item.type === 'show' && item.external_id.startsWith('tmdb:tv:')) {
+          const tmdbId = item.external_id.replace('tmdb:tv:', '').split(':')[0];
+          const tvRes = await fetch(
+            `${TMDB_BASE_URL}/tv/${tmdbId}?api_key=${encodeURIComponent(TMDB_API_KEY)}&language=de-DE`,
+            { signal: AbortSignal.timeout(3500) }
+          );
+          if (tvRes.ok) {
+            const tv = await tvRes.json();
+            const currentTotalSeasons = item.progress.totalSeasons || item.progress.currentSeason || 1;
+            const latestSeasons = (tv.seasons || []).filter((s: any) => s.season_number > 0);
+            const newest = latestSeasons[latestSeasons.length - 1];
+            const nextAir = tv.next_episode_to_air;
+
+            if (newest && newest.season_number > currentTotalSeasons) {
+              return {
+                id: `seq-tmdb-tv-${tmdbId}-s${newest.season_number}`,
+                parentMediaId: item.id,
+                parentMediaTitle: item.title,
+                parentMediaType: 'show',
+                parentCoverUrl: item.coverUrl,
+                sequelTitle: `${item.title} (Staffel ${newest.season_number})`,
+                sequelType: 'show',
+                sequelCoverUrl: newest.poster_path ? `${TMDB_IMAGE_BASE}${newest.poster_path}` : item.coverUrl,
+                releaseDate: newest.air_date || nextAir?.air_date || undefined,
+                status: nextAir ? 'releasing' : 'released',
+                badgeText: `Staffel ${newest.season_number} verfügbar`,
+                external_id: `tmdb:tv:${tmdbId}:s${newest.season_number}`,
+                franchise_id: item.franchise_id,
+                genres: item.genres,
+                creator: item.creator,
+                description: newest.overview || tv.overview || `Neue Staffel ${newest.season_number} verfügbar.`,
+                detectedAt: new Date().toISOString(),
+                progressSuggestion: {
+                  current: 0,
+                  total: newest.episode_count || 10,
+                  unit: 'episodes',
+                  currentSeason: newest.season_number,
+                  totalSeasons: tv.number_of_seasons || newest.season_number,
+                },
+              };
+            }
+          }
+        } else if (item.type === 'movie' && item.external_id.startsWith('tmdb:movie:')) {
+          const movieId = item.external_id.replace('tmdb:movie:', '');
+          const movRes = await fetch(
+            `${TMDB_BASE_URL}/movie/${movieId}?api_key=${encodeURIComponent(TMDB_API_KEY)}&language=de-DE`,
+            { signal: AbortSignal.timeout(3500) }
+          );
+          if (movRes.ok) {
+            const mov = await movRes.json();
+            const colId = mov.belongs_to_collection?.id;
+            if (colId) {
+              const colRes = await fetch(
+                `${TMDB_BASE_URL}/collection/${colId}?api_key=${encodeURIComponent(TMDB_API_KEY)}&language=de-DE`,
+                { signal: AbortSignal.timeout(3500) }
+              );
+              if (colRes.ok) {
+                const col = await colRes.json();
+                const parts = (col.parts || [])
+                  .filter((p: any) => p.release_date)
+                  .sort((a: any, b: any) => a.release_date.localeCompare(b.release_date));
+                const idx = parts.findIndex((p: any) => String(p.id) === movieId);
+                const nextPart = idx >= 0 ? parts[idx + 1] : undefined;
+                if (nextPart) {
+                  const isReleased = new Date(nextPart.release_date).getTime() <= Date.now();
+                  return {
+                    id: `seq-tmdb-movie-${nextPart.id}`,
+                    parentMediaId: item.id,
+                    parentMediaTitle: item.title,
+                    parentMediaType: 'movie',
+                    parentCoverUrl: item.coverUrl,
+                    sequelTitle: nextPart.title || nextPart.original_title,
+                    sequelType: 'movie',
+                    sequelCoverUrl: nextPart.poster_path ? `${TMDB_IMAGE_BASE}${nextPart.poster_path}` : item.coverUrl,
+                    releaseDate: nextPart.release_date,
+                    status: isReleased ? 'released' : 'announced',
+                    badgeText: isReleased ? 'Jetzt verfügbar' : `Startet am: ${nextPart.release_date}`,
+                    external_id: `tmdb:movie:${nextPart.id}`,
+                    franchise_id: `tmdb:collection:${colId}`,
+                    genres: item.genres,
+                    creator: item.creator,
+                    description: nextPart.overview || `Fortsetzung aus der Reihe "${col.name}".`,
+                    detectedAt: new Date().toISOString(),
+                    progressSuggestion: { current: 0, total: 120, unit: 'minutes' },
+                  };
+                }
+              }
+            }
+          }
+        }
+      } catch (e) {
+        console.warn('TMDB live sequel check failed:', e);
+      }
     }
 
     return null;

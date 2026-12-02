@@ -31,20 +31,22 @@ export async function GET(request: NextRequest) {
       ];
       const otherTypes = allTypes.filter((t) => t.type !== selectedType);
 
-      for (const other of otherTypes) {
-        try {
-          const otherResults = await searchMedia(query, other.type);
-          if (otherResults.length > 0) {
-            crossCategorySuggestion = {
-              type: other.type,
-              label: other.label,
-              count: otherResults.length,
-              sampleTitle: otherResults[0].title,
-            };
-            break;
-          }
-        } catch {
-          // ignore
+      const settled = await Promise.allSettled(
+        otherTypes.map(async (other) => ({
+          other,
+          otherResults: await searchMedia(query, other.type),
+        }))
+      );
+
+      for (const res of settled) {
+        if (res.status === 'fulfilled' && res.value.otherResults.length > 0) {
+          crossCategorySuggestion = {
+            type: res.value.other.type,
+            label: res.value.other.label,
+            count: res.value.otherResults.length,
+            sampleTitle: res.value.otherResults[0].title,
+          };
+          break;
         }
       }
     }

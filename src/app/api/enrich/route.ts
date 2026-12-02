@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { normalizeGameTitle } from '@/lib/game-import';
 import { normalizeMetacriticKey, getMediaMetacriticScore } from '@/lib/metacritic';
 import { fetchMetacriticFromWeb } from '@/lib/metacritic-server';
 import { POPULAR_GAMES_CATALOG } from '@/lib/api-adapters/rawg';
+import { findCuratedAnimeFallback } from '@/data/curated-fallbacks';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,44 +26,6 @@ function cleanHtmlText(text?: string): string {
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 }
-
-const KNOWN_ANIME_FALLBACKS: Record<string, { rating: number; count: number; mal: number; summary: string }> = {
-  frieren: {
-    rating: 92,
-    count: 380000,
-    mal: 9.38,
-    summary:
-      'Die Elfenmagierin Frieren und ihre tapferen Gefährten haben den Dämonenkönig besiegt und der Welt nach einem zehnjährigen Kampf Frieden gebracht. Doch für eine langlebige Elfe sind zehn Jahre nur ein Wimpernschlag. Nach dem Abschied vergehen die Jahrzehnte, bis ihre alten Gefährten sterben. Tief berührt von der Erkenntnis, wie flüchtig das menschliche Leben ist, begibt sich Frieren auf eine neue Reise, um die Menschen besser zu verstehen und verlorene Bindungen neu zu knüpfen.',
-  },
-  'jujutsu kaisen': {
-    rating: 87,
-    count: 420000,
-    mal: 8.65,
-    summary:
-      'Yuji Itadori ist ein Oberschüler mit außergewöhnlichen körperlichen Fähigkeiten. Als er einen versiegelten Fluchtalismann – einen Finger des legendären Dämonenkönigs Ryomen Sukuna – schluckt, um seine Mitschüler zu retten, teilt er fortan seinen Körper mit dem mächtigsten aller Flüche. Unter der Führung des mächtigen Jujutsu-Zauberers Satoru Gojo tritt Yuji der Tokyo Jujutsu High School bei, um alle Finger zu sammeln und die Menschheit vor böswilligen Flüchen zu beschützen.',
-  },
-  'solo leveling': {
-    rating: 84,
-    count: 290000,
-    mal: 8.32,
-    summary:
-      'Vor über einem Jahrzehnt öffneten sich mysteriöse Tore, die unsere Welt mit finsteren Dungeons voller Monster verbinden. Sung Jin-Woo gilt als der schwächste Jäger der gesamten Menschheit. Nach einer tödlichen Falle in einem Doppel-Dungeon erhält er jedoch als einziger Überlebender ein geheimnisvolles Quest-System, das nur er sehen kann. Mit jedem abgeschlossenen Training und Kampf steigt sein Level unaufhaltsam, bis er zum gefürchteten Schattenmonarchen heranwächst.',
-  },
-  'demon slayer': {
-    rating: 86,
-    count: 510000,
-    mal: 8.52,
-    summary:
-      'Im Japan der Taisho-Ära wird das friedliche Leben des herzensguten Köhlersohns Tanjiro Kamado zerstört, als ein Dämon seine Familie ermordet. Seine jüngere Schwester Nezuko überlebt als Einzige, wurde jedoch selbst in einen Dämon verwandelt. Um Nezuko wieder in einen Menschen zurückzuverwandeln und den Mörder seiner Familie zur Rechenschaft zu ziehen, schließt sich Tanjiro dem geheimen Dämonenjäger-Korps an.',
-  },
-  'attack on titan': {
-    rating: 89,
-    count: 650000,
-    mal: 8.92,
-    summary:
-      'Seit einem Jahrhundert lebt der Rest der Menschheit hinter gigantischen Mauern, die Schutz vor den menschenfressenden Titanen bieten. Als ein kolossaler Titan das äußere Tor durchbricht, muss der junge Eren Jäger miterleben, wie seine Mutter verschlungen wird. Voller Zorn schwört er, jeden einzelnen Titanen auf Erden auszulöschen, und tritt gemeinsam mit Mikasa und Armin dem Aufklärungstrupp bei.',
-  },
-};
 
 export async function GET(request: NextRequest) {
   try {
@@ -199,7 +161,7 @@ export async function GET(request: NextRequest) {
           const wikiRes = await fetch(
             `https://de.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(cleanWikiTitle)}`,
             {
-              headers: { 'User-Agent': 'OmniTrack/1.0 (info@omnitrack.local)' },
+              headers: { 'User-Agent': 'OmniList/1.0 (https://github.com/hiqqu/OmniList)' },
               signal: AbortSignal.timeout(3000),
             }
           );
@@ -216,7 +178,7 @@ export async function GET(request: NextRequest) {
             const wikiEnRes = await fetch(
               `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(cleanWikiTitle)}`,
               {
-                headers: { 'User-Agent': 'OmniTrack/1.0 (info@omnitrack.local)' },
+                headers: { 'User-Agent': 'OmniList/1.0 (https://github.com/hiqqu/OmniList)' },
                 signal: AbortSignal.timeout(3000),
               }
             );
@@ -294,6 +256,7 @@ export async function GET(request: NextRequest) {
               averageScore
               meanScore
               popularity
+              format
               genres
               episodes
               studios(isMain: true) { nodes { name } }
@@ -309,6 +272,7 @@ export async function GET(request: NextRequest) {
               averageScore
               meanScore
               popularity
+              format
               genres
               episodes
               studios(isMain: true) { nodes { name } }
@@ -367,6 +331,7 @@ export async function GET(request: NextRequest) {
               criticsScore: malScore ? `${malScore.toFixed(2)} / 10` : undefined,
               criticsLabel: malScore ? 'MyAnimeList' : undefined,
               genres,
+              format: media.format || undefined,
               creator,
               totalUnits,
               externalId: `anilist:${media.id}`,
@@ -378,21 +343,19 @@ export async function GET(request: NextRequest) {
       }
 
       // Check curated anime catalog fallbacks
-      const lower = title.toLowerCase();
-      for (const [key, val] of Object.entries(KNOWN_ANIME_FALLBACKS)) {
-        if (lower.includes(key)) {
-          return NextResponse.json({
-            success: true,
-            source: 'curated_anime',
-            summary: val.summary,
-            communityRating: val.rating,
-            communityRatingsCount: val.count,
-            metacritic: Math.round(val.mal * 10),
-            criticsScore: `${val.mal.toFixed(2)} / 10`,
-            criticsLabel: 'MyAnimeList #1',
-            genres: ['Fantasy', 'Abenteuer', 'Drama'],
-          });
-        }
+      const curatedAnime = findCuratedAnimeFallback(title);
+      if (curatedAnime) {
+        return NextResponse.json({
+          success: true,
+          source: 'curated_anime',
+          summary: curatedAnime.summary,
+          communityRating: curatedAnime.rating,
+          communityRatingsCount: curatedAnime.count,
+          metacritic: Math.round(curatedAnime.mal * 10),
+          criticsScore: `${curatedAnime.mal.toFixed(2)} / 10`,
+          criticsLabel: 'MyAnimeList #1',
+          genres: curatedAnime.genres || ['Fantasy', 'Abenteuer', 'Drama'],
+        });
       }
 
       return NextResponse.json({ success: false, error: 'Keine Anime-Details gefunden' }, { status: 404 });
@@ -406,7 +369,7 @@ export async function GET(request: NextRequest) {
       try {
         const olRes = await fetch(
           `https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&fields=key,ratings_average,ratings_count,number_of_pages_median,subject&limit=1`,
-          { headers: { 'User-Agent': 'OmniTrack/1.0' }, signal: AbortSignal.timeout(3500) }
+          { headers: { 'User-Agent': 'OmniList/1.0 (https://github.com/hiqqu/OmniList)' }, signal: AbortSignal.timeout(3500) }
         );
         if (olRes.ok) {
           const data = await olRes.json();
@@ -424,6 +387,130 @@ export async function GET(request: NextRequest) {
         }
       } catch {
         // OpenLibrary error
+      }
+    }
+
+    // ==========================================
+    // 4. MOVIES & SHOWS ENRICHMENT
+    // ==========================================
+    if (type === 'movie' || type === 'show') {
+      const tmdbKey = process.env.TMDB_API_KEY;
+      if (tmdbKey) {
+        try {
+          const endpoint = type === 'movie' ? 'movie' : 'tv';
+          const searchRes = await fetch(
+            `https://api.themoviedb.org/3/search/${endpoint}?api_key=${encodeURIComponent(tmdbKey)}&query=${encodeURIComponent(title)}&language=de-DE`,
+            { signal: AbortSignal.timeout(3500) }
+          );
+          if (searchRes.ok) {
+            const searchData = await searchRes.json();
+            const hit = searchData.results?.[0];
+            if (hit?.id) {
+              const detailRes = await fetch(
+                `https://api.themoviedb.org/3/${endpoint}/${hit.id}?api_key=${encodeURIComponent(tmdbKey)}&language=de-DE&append_to_response=credits`,
+                { signal: AbortSignal.timeout(3500) }
+              );
+              if (detailRes.ok) {
+                const detail = await detailRes.json();
+                const genres = Array.isArray(detail.genres)
+                  ? detail.genres.map((g: { name?: string }) => g.name).filter(Boolean).slice(0, 4)
+                  : undefined;
+                const totalUnits =
+                  type === 'movie'
+                    ? detail.runtime || undefined
+                    : detail.number_of_episodes || undefined;
+                const directors = Array.isArray(detail.credits?.crew)
+                  ? detail.credits.crew
+                      .filter((c: { job?: string }) => c.job === 'Director')
+                      .map((c: { name?: string }) => c.name)
+                      .filter(Boolean)
+                  : [];
+                const creators = Array.isArray(detail.created_by)
+                  ? detail.created_by.map((c: { name?: string }) => c.name).filter(Boolean)
+                  : [];
+                return NextResponse.json({
+                  success: true,
+                  source: 'tmdb',
+                  communityRating: detail.vote_average ? Math.round(detail.vote_average * 10) / 10 : undefined,
+                  communityRatingsCount: detail.vote_count || undefined,
+                  totalUnits,
+                  totalSeasons: type === 'show' ? detail.number_of_seasons || undefined : undefined,
+                  genres: genres && genres.length > 0 ? genres : undefined,
+                  description: detail.overview || undefined,
+                  creator: (directors[0] || creators[0]) || undefined,
+                  bannerUrl: detail.backdrop_path
+                    ? `https://image.tmdb.org/t/p/w1280${detail.backdrop_path}`
+                    : undefined,
+                });
+              }
+            }
+          }
+        } catch {
+          // TMDB fallback below
+        }
+      }
+
+      if (type === 'show') {
+        try {
+          const tvRes = await fetch(
+            `https://api.tvmaze.com/singlesearch/shows?q=${encodeURIComponent(title)}&embed=episodes`,
+            { signal: AbortSignal.timeout(3500) }
+          );
+          if (tvRes.ok) {
+            const tv = await tvRes.json();
+            const episodes = tv._embedded?.episodes;
+            const totalUnits = Array.isArray(episodes) && episodes.length > 0 ? episodes.length : undefined;
+            const genres = Array.isArray(tv.genres) && tv.genres.length > 0 ? tv.genres.slice(0, 4) : undefined;
+            const description = typeof tv.summary === 'string'
+              ? tv.summary.replace(/<[^>]+>/g, '').trim() || undefined
+              : undefined;
+            return NextResponse.json({
+              success: true,
+              source: 'tvmaze',
+              communityRating: tv.rating?.average ? Math.round(tv.rating.average * 10) / 10 : undefined,
+              totalUnits,
+              genres,
+              description,
+            });
+          }
+        } catch {
+          // TVmaze error, try OMDb
+        }
+      }
+
+      try {
+        const omdbKey = process.env.OMDB_API_KEY || 'trilogy';
+        const omdbType = type === 'movie' ? 'movie' : 'series';
+        const omdbRes = await fetch(
+          `https://www.omdbapi.com/?apikey=${encodeURIComponent(omdbKey)}&t=${encodeURIComponent(title)}&type=${omdbType}`,
+          { signal: AbortSignal.timeout(3500) }
+        );
+        if (omdbRes.ok) {
+          const omdb = await omdbRes.json();
+          if (omdb.Response === 'True') {
+            const runtimeMatch = typeof omdb.Runtime === 'string' ? omdb.Runtime.match(/(\d+)/) : null;
+            const totalUnits = type === 'movie' && runtimeMatch ? parseInt(runtimeMatch[1], 10) : undefined;
+            const genres = typeof omdb.Genre === 'string' && omdb.Genre !== 'N/A'
+              ? omdb.Genre.split(',').map((g: string) => g.trim()).filter(Boolean).slice(0, 4)
+              : undefined;
+            const parsedRating = parseFloat(omdb.imdbRating);
+            const parsedVotes = typeof omdb.imdbVotes === 'string'
+              ? parseInt(omdb.imdbVotes.replace(/,/g, ''), 10)
+              : NaN;
+            return NextResponse.json({
+              success: true,
+              source: 'omdb',
+              communityRating: !isNaN(parsedRating) ? Math.round(parsedRating * 10) / 10 : undefined,
+              communityRatingsCount: !isNaN(parsedVotes) ? parsedVotes : undefined,
+              totalUnits,
+              genres,
+              description: omdb.Plot && omdb.Plot !== 'N/A' ? omdb.Plot : undefined,
+              creator: omdb.Director && omdb.Director !== 'N/A' ? omdb.Director : undefined,
+            });
+          }
+        }
+      } catch {
+        // OMDb error
       }
     }
 

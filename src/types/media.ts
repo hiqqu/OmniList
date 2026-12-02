@@ -1,10 +1,12 @@
 export type MediaType = 'movie' | 'show' | 'anime' | 'book' | 'game';
 
-export type MediaStatus = 'in_progress' | 'planned' | 'completed' | 'paused' | 'dropped' | 'owned' | 'live_service';
+export type MediaStatus = 'in_progress' | 'planned' | 'completed' | 'paused' | 'dropped' | 'not_interested' | 'owned' | 'live_service';
 
 export type ProgressUnit = 'episodes' | 'pages' | 'hours' | 'minutes' | 'seasons' | 'chapters';
 
 export type ConnectedGameService = 'steam' | 'psn' | 'gog';
+
+export type ViewMode = 'grid' | 'list';
 
 export type GalaxySortKey =
   | 'achievements'
@@ -44,6 +46,9 @@ export interface GalaxyFilterState {
 
   // Alle Medien ('all')
   types?: string[]; // 'game' | 'movie' | 'show' | 'anime' | 'book'
+
+  // Eigene Listen / Sammlungen
+  customLists?: string[];
 }
 
 export interface GameConnectionInfo {
@@ -102,6 +107,11 @@ export interface MediaItem {
   summary?: string;
   notes?: string; // Persönliche Notizen & Gedanken des Nutzers
   genres?: string[];
+  format?: string; // z. B. AniList 'TV' | 'MOVIE' | 'OVA' | 'ONA' | 'SPECIAL', oder Buchformat
+  customLists?: string[]; // Benutzerdefinierte Listen (z. B. "Favoriten", "Herbst-Watchlist")
+  startedAt?: string; // ISO Datum (YYYY-MM-DD), wann begonnen
+  finishedAt?: string; // ISO Datum (YYYY-MM-DD), wann beendet
+  rewatchCount?: number; // Anzahl erneuter Durchgänge (Rewatch / Replay / Reread)
   creator?: string; // Regisseur, Autor, Studio, Entwickler
   publisher?: string; // Buchverlag, Game Publisher, Studio
   isbn?: string; // Für Bücher: ISBN-10 oder ISBN-13
@@ -137,6 +147,9 @@ export interface SequelNotification {
   detectedAt: string;
   isDismissed?: boolean;
   isAdded?: boolean;
+  genres?: string[];
+  creator?: string;
+  metacritic?: number;
   progressSuggestion?: MediaProgress;
 }
 
@@ -145,6 +158,7 @@ export interface SearchResultItem {
   title: string;
   originalTitle?: string;
   type: MediaType;
+  format?: string;
   coverUrl: string;
   bannerUrl?: string;
   releaseDate?: string;

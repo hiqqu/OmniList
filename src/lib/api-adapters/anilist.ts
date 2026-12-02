@@ -31,6 +31,7 @@ const MOCK_ANILIST_CATALOG: SearchResultItem[] = [
     title: "Frieren: Beyond Journey's End",
     originalTitle: 'Sousou no Frieren',
     type: 'anime',
+    format: 'TV',
     coverUrl: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx154587-qQTzQnEJJ3oB.jpg',
     releaseDate: '2023-09-29',
     summary: 'Die Elfenmagierin Frieren überlebt ihre menschlichen Gefährten und begibt sich auf eine emotionale Reise, um den wahren Wert von Zeit und menschlichen Bindungen zu verstehen.',
@@ -159,6 +160,8 @@ export class AniListAdapter implements MediaAdapter {
                 extraLarge
                 large
               }
+              bannerImage
+              format
               startDate {
                 year
                 month
@@ -238,10 +241,12 @@ export class AniListAdapter implements MediaAdapter {
               title,
               originalTitle: m.title?.romaji || m.title?.native,
               type: 'anime' as const,
+              format: m.format || undefined,
               coverUrl:
                 m.coverImage?.extraLarge ||
                 m.coverImage?.large ||
                 createAnimeSvgCover(title),
+              bannerUrl: m.bannerImage || undefined,
               releaseDate,
               summary: cleanSummary,
               genres: m.genres || ['Anime'],
@@ -441,6 +446,8 @@ export class AniListAdapter implements MediaAdapter {
                 badgeText,
                 external_id: `anilist:${node.id}`,
                 franchise_id: item.franchise_id,
+                genres: item.genres,
+                creator: item.creator,
                 description: `Offizielle Fortsetzung via AniList (${node.status})`,
                 detectedAt: new Date().toISOString(),
                 progressSuggestion: { current: 0, total: node.episodes || 12, unit: 'episodes' },
