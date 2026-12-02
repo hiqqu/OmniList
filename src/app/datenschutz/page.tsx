@@ -1,0 +1,140 @@
+import React from 'react';
+import Link from 'next/link';
+import { ArrowLeft, ShieldCheck, AlertCircle } from 'lucide-react';
+import { LegalFooter } from '@/components/LegalFooter';
+
+export default function DatenschutzPage() {
+  return (
+    <div className="min-h-screen bg-[#0F1117] text-[#F1F3F7] flex flex-col">
+      <header className="sticky top-0 z-30 bg-[#0F1117]/90 backdrop-blur-md border-b border-[#282D37] px-4 sm:px-6 h-14 flex items-center">
+        <div className="max-w-4xl mx-auto w-full flex items-center justify-between gap-3">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#181B22] hover:bg-[#212631] border border-[#282D37] text-xs font-bold text-zinc-300 hover:text-white transition-all"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Zur App</span>
+          </Link>
+          <Link href="/welcome" className="text-xs font-semibold text-zinc-400 hover:text-white transition-colors">
+            Über OmniList
+          </Link>
+        </div>
+      </header>
+
+      <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-6">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+            <ShieldCheck className="w-5 h-5" />
+          </div>
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#F1F3F7]">
+              Datenschutzerklärung (DSGVO)
+            </h1>
+            <p className="text-xs text-zinc-400">Informationen zur Verarbeitung personenbezogener Daten</p>
+          </div>
+        </div>
+
+        <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-3 text-xs text-amber-200 leading-relaxed">
+          <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+          <div>
+            <strong>Hinweis vor Veröffentlichung:</strong> Bitte ergänze die Platzhalter (
+            <code className="font-mono">[...]</code>) in{' '}
+            <code className="font-mono">src/app/datenschutz/page.tsx</code> mit den Angaben zum Betreiber und zum
+            verwendeten Hosting-Anbieter.
+          </div>
+        </div>
+
+        <div className="p-6 sm:p-8 rounded-3xl bg-[#181B22] border border-[#282D37] space-y-6 text-xs sm:text-sm text-zinc-300 leading-relaxed">
+          <section className="space-y-2">
+            <h2 className="text-base font-bold text-[#F1F3F7]">1. Verantwortlicher (Art. 4 Nr. 7 DSGVO)</h2>
+            <p className="text-zinc-400">
+              [Vorname Nachname / Unternehmensname]
+              <br />
+              [Straße und Hausnummer], [PLZ Ort], [Land]
+              <br />
+              E-Mail: <span className="font-mono text-zinc-200">[deine@email-adresse.de]</span>
+            </p>
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="text-base font-bold text-[#F1F3F7]">
+              2. Grundsatz: Lokale Speicherung im Browser (`localStorage`)
+            </h2>
+            <p className="text-zinc-400">
+              OmniList funktioniert ohne Benutzerkonto und speichert deine Mediensammlung, Bewertungen, Notizen,
+              Tagebuch-Daten, eigenen Listen, den Papierkorb sowie optional hinterlegte Gaming-Zugangsdaten
+              (Steam-ID, PSN NPSSO-Token, GOG-Token) standardmäßig <strong>ausschließlich lokal</strong> im{' '}
+              <code className="font-mono text-zinc-200">localStorage</code> deines Endgeräts (Art. 6 Abs. 1 lit. b bzw.
+              lit. f DSGVO – Bereitstellung der App-Funktion). Diese Daten werden ohne dein aktives Zutun nicht an
+              Dritte übertragen. Du kannst sie jederzeit über die App zurücksetzen oder im Browser löschen.
+            </p>
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="text-base font-bold text-[#F1F3F7]">3. Optionaler Geräte-Sync (`/api/sync`)</h2>
+            <p className="text-zinc-400">
+              Wenn du aktiv die Funktion <strong>„Geräte-Sync &amp; Cloud-Backup“</strong> nutzt, wird dein
+              Export-Stand unter dem von dir gewählten Sync-Code auf dem konfigurierten Sync-Server bzw.
+              Cloud-Speicher abgelegt, damit du ihn auf einem anderen Gerät wieder abrufen kannst (Art. 6 Abs. 1 lit. a
+              / lit. b DSGVO). Optional kannst du vor dem Hochladen ein eigenes Sync-Passwort vergeben; dann werden
+              die Daten bereits lokal im Browser per <strong>AES-256-GCM</strong> verschlüsselt. Gaming-Zugangsdaten
+              werden nur mit hochgeladen, wenn du dies explizit aktivierst.
+            </p>
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="text-base font-bold text-[#F1F3F7]">
+              4. Abruf externer Medien- &amp; Gaming-Schnittstellen
+            </h2>
+            <p className="text-zinc-400">
+              Wenn du im Katalog nach Titeln suchst, Metadaten anreicherst, den Sequel Radar prüfst oder einen
+              Gaming-Account synchronisierst, werden die jeweiligen Suchbegriffe bzw. Account-IDs/Tokens über die
+              Server-Routen der App (<code className="font-mono text-zinc-200">/api/*</code>) an die benötigten
+              Drittanbieter übermittelt:
+            </p>
+            <ul className="list-disc list-inside text-zinc-400 space-y-1">
+              <li>Filme &amp; Serien: TMDB, OMDb, TVmaze</li>
+              <li>Anime: AniList GraphQL API</li>
+              <li>Bücher: Open Library, Google Books, Deutsche Nationalbibliothek (DNB)</li>
+              <li>Videospiele: Wikipedia, Lutris, Steam Store / Steam Web API, RAWG, PlayStation Network, GOG.com</li>
+              <li>Schriftarten: Google Fonts (`Plus Jakarta Sans`, `JetBrains Mono`)</li>
+            </ul>
+            <p className="text-zinc-400">
+              Rechtsgrundlage ist jeweils die von dir ausgelöste Nutzung der Such- bzw. Synchronisationsfunktion (Art. 6
+              Abs. 1 lit. b DSGVO) sowie beim Ausliefern der Webfonts unser berechtigtes Interesse an einer
+              einheitlichen Darstellung (Art. 6 Abs. 1 lit. f DSGVO).
+            </p>
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="text-base font-bold text-[#F1F3F7]">5. Server-Logfiles &amp; Hosting</h2>
+            <p className="text-zinc-400">
+              Beim Aufruf der Website erfasst der Hosting-Anbieter <strong>[Name des Hosters, z. B. Vercel / eigener Server]</strong>{' '}
+              technisch notwendige Zugriffsdaten (z. B. IP-Adresse, Zeitpunkt des Abrufs, angeforderte URL, User-Agent)
+              zur Gewährleistung von Sicherheit und Stabilität (Art. 6 Abs. 1 lit. f DSGVO). Zudem wird für{' '}
+              <code className="font-mono text-zinc-200">POST /api/sync</code> ein kurzzeitiges IP-Rate-Limiting im
+              Arbeitsspeicher geführt, um Missbrauch zu verhindern.
+            </p>
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="text-base font-bold text-[#F1F3F7]">6. Deine Rechte nach der DSGVO</h2>
+            <p className="text-zinc-400">
+              Dir stehen bei Vorliegen der gesetzlichen Voraussetzungen folgende Rechte zu: Auskunft (Art. 15 DSGVO),
+              Berichtigung (Art. 16 DSGVO), Löschung (Art. 17 DSGVO), Einschränkung der Verarbeitung (Art. 18 DSGVO),
+              Datenübertragbarkeit (Art. 20 DSGVO – direkt über den JSON-Export in OmniList möglich) sowie Widerspruch
+              (Art. 21 DSGVO). Zudem hast du das Recht auf Beschwerde bei einer Datenschutz-Aufsichtsbehörde (Art. 77
+              DSGVO).
+            </p>
+          </section>
+
+          <p className="text-[11px] text-zinc-500 pt-2 border-t border-[#282D37]">
+            Stand: [Monat / Jahr]
+          </p>
+        </div>
+      </main>
+
+      <LegalFooter />
+    </div>
+  );
+}

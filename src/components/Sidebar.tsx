@@ -581,6 +581,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <RotateCcw className="w-3 h-3" />
           <span>Sammlung zurücksetzen</span>
         </button>
+
+        <div className="pt-2 border-t border-[#282D37]/70 flex items-center justify-center gap-2 text-[11px] text-zinc-500">
+          <Link href="/welcome" onClick={() => onCloseMobile?.()} className="hover:text-zinc-200 transition-colors">
+            Über
+          </Link>
+          <span>•</span>
+          <Link href="/impressum" onClick={() => onCloseMobile?.()} className="hover:text-zinc-200 transition-colors">
+            Impressum
+          </Link>
+          <span>•</span>
+          <Link href="/datenschutz" onClick={() => onCloseMobile?.()} className="hover:text-zinc-200 transition-colors">
+            DSGVO
+          </Link>
+        </div>
       </div>
     </>
   );

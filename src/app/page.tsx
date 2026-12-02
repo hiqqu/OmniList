@@ -37,6 +37,7 @@ import { EditMediaModal } from '@/components/EditMediaModal';
 import { SyncModal } from '@/components/SyncModal';
 import { TrashModal } from '@/components/TrashModal';
 import { CommandPalette } from '@/components/CommandPalette';
+import { LegalFooter } from '@/components/LegalFooter';
 
 const STORAGE_VIEW_MODE_KEY = 'omnilist_view_mode_v1';
 
@@ -542,6 +543,8 @@ export default function HomePage() {
               onBackToDashboard={() => setCurrentView('dashboard')}
             />
           )}
+
+          <LegalFooter compact />
         </main>
       </div>
 
