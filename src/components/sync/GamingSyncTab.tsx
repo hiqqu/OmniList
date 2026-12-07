@@ -58,6 +58,8 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
   const [isSyncingAll, setIsSyncingAll] = useState(false);
   const [syncTimestamps, setSyncTimestamps] = useState<Record<string, number>>({});
   const [editingPlatform, setEditingPlatform] = useState<'steam' | 'psn' | 'gog' | null>(null);
+  const [confirmUnlinkPlatform, setConfirmUnlinkPlatform] = useState<'steam' | 'psn' | 'gog' | null>(null);
+  const [confirmClearIgnore, setConfirmClearIgnore] = useState(false);
 
   // Steam
   const [steamInput, setSteamInput] = useState('');
@@ -352,7 +354,7 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
   const connectedPlatforms = [
     { id: 'steam' as const, label: 'Steam', connected: Boolean(steamInput.trim()), expired: false, ts: syncTimestamps.steam },
     { id: 'psn' as const, label: 'PlayStation (PSN)', connected: Boolean(psnNpsso.trim()), expired: isPsnExpired, ts: syncTimestamps.psn },
-    { id: 'gog' as const, label: 'GOG.com', connected: Boolean(gogUsername.trim() && gogCode.trim()), expired: isGogExpired, ts: syncTimestamps.gog },
+    { id: 'gog' as const, label: 'GOG.com', connected: Boolean(gogUsername.trim() || gogCode.trim()), expired: isGogExpired, ts: syncTimestamps.gog },
   ];
   const hasAnyConnected = connectedPlatforms.some((p) => p.connected);
   const unconnectedPlatforms = connectedPlatforms.filter((p) => !p.connected);
@@ -421,15 +423,37 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
                       <Edit2 className="w-3 h-3" />
                       <span>{editingPlatform === p.id ? 'Einklappen' : 'Bearbeiten'}</span>
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDisconnectPlatform(p.id)}
-                      aria-label={`${p.label} trennen`}
-                      title={`${p.label} trennen`}
-                      className="p-1.5 rounded-lg text-text-muted hover:text-rose-700 dark:hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
-                    >
-                      <Unlink className="w-3.5 h-3.5" />
-                    </button>
+                    {confirmUnlinkPlatform === p.id ? (
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            handleDisconnectPlatform(p.id);
+                            setConfirmUnlinkPlatform(null);
+                          }}
+                          className="px-2 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold transition-colors"
+                        >
+                          Trennen?
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmUnlinkPlatform(null)}
+                          className="px-2 py-1 rounded-lg text-[11px] text-text-muted hover:text-text-primary hover:bg-surfaceHover transition-colors"
+                        >
+                          Abbrechen
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmUnlinkPlatform(p.id)}
+                        aria-label={`${p.label} trennen`}
+                        title={`${p.label} trennen`}
+                        className="p-1.5 rounded-lg text-text-muted hover:text-rose-700 dark:hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
+                      >
+                        <Unlink className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}
@@ -529,7 +553,20 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
       ) : null}
 
       {showActiveForm && (
-      <div id="gaming-sync-tabpanel" role="tabpanel" aria-labelledby={`gaming-tab-${gamingSubTab}`}>
+      <div
+        id="gaming-sync-tabpanel"
+        role="tabpanel"
+        aria-labelledby={
+          editingPlatform === null && unconnectedPlatforms.length > 1
+            ? `gaming-tab-${gamingSubTab}`
+            : undefined
+        }
+        aria-label={
+          editingPlatform === null && unconnectedPlatforms.length > 1
+            ? undefined
+            : `${connectedPlatforms.find((p) => p.id === gamingSubTab)?.label || 'Plattform'} verbinden`
+        }
+      >
       {/* Steam Subtab */}
       {gamingSubTab === 'steam' && (
         <div className="p-4 rounded-2xl bg-background border border-border space-y-3">
@@ -788,21 +825,41 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
 
       {/* Ignore List */}
       {deletedGamesCount > 0 && (
-        <div className="p-3.5 rounded-2xl bg-background border border-border flex items-center justify-between gap-2 text-xs">
+        <div className="p-3.5 rounded-2xl bg-background border border-border flex items-center justify-between gap-2 flex-wrap text-xs">
           <span className="text-text-muted text-[11px]">
             {deletedGamesCount} gelöschte Spiele werden beim Synchronisieren übersprungen.
           </span>
-          <button
-            type="button"
-            onClick={() => {
-              clearDeletedGameKeys();
-              setDeletedGamesCount(0);
-              addToast('info', 'Ignorierliste geleert', 'Gelöschte Spiele können jetzt wieder synchronisiert werden.');
-            }}
-            className="text-primary hover:underline font-semibold text-[11px] shrink-0"
-          >
-            Ignorierliste zurücksetzen
-          </button>
+          {confirmClearIgnore ? (
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  clearDeletedGameKeys();
+                  setDeletedGamesCount(0);
+                  setConfirmClearIgnore(false);
+                  addToast('info', 'Ignorierliste geleert', 'Gelöschte Spiele können jetzt wieder synchronisiert werden.');
+                }}
+                className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold text-[11px]"
+              >
+                Alle {deletedGamesCount} zurücksetzen?
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmClearIgnore(false)}
+                className="px-2 py-1 rounded-lg text-[11px] text-text-muted hover:text-text-primary"
+              >
+                Abbrechen
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmClearIgnore(true)}
+              className="text-primary hover:underline font-semibold text-[11px] shrink-0"
+            >
+              Ignorierliste zurücksetzen
+            </button>
+          )}
         </div>
       )}
     </div>

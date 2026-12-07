@@ -39,7 +39,7 @@ export function ScrollReveal({ children, className, delayMs = 0 }: ScrollRevealP
           }
         }
       },
-      { threshold: 0.1, rootMargin: '0px 0px -40px 0px' }
+      { threshold: 0.1, rootMargin: '0px 0px 80px 0px' }
     );
 
     observer.observe(el);
@@ -51,7 +51,7 @@ export function ScrollReveal({ children, className, delayMs = 0 }: ScrollRevealP
       ref={ref}
       style={{ transitionDelay: isVisible && delayMs > 0 ? `${delayMs}ms` : '0ms' }}
       className={cn(
-        'transition-[opacity,transform] duration-500 ease-out will-change-[opacity,transform]',
+        'transition-[opacity,transform] duration-300 ease-out will-change-[opacity,transform]',
         isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-5',
         className
       )}

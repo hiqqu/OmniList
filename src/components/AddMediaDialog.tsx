@@ -291,7 +291,7 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
   const handleSelectTab = (tab: MediaType) => {
     setActiveTab(tab);
     executeSearch(searchQuery, tab);
-    if (tab !== 'game' && (selectedStatus === '100_percent' || selectedStatus === 'all_achievements')) {
+    if (tab !== 'game' && (selectedStatus === '100_percent' || selectedStatus === 'all_achievements' || selectedStatus === 'live_service')) {
       setSelectedStatus('completed');
     }
   };
@@ -343,7 +343,7 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
 
   const handleAdd = (result: SearchResultItem) => {
         const isGame = result.type === 'game';
-    const isLive = isGame && (result.isLiveService || isLiveServiceGame(result as any));
+    const isLive = isGame && (result.isLiveService || selectedStatus === 'live_service' || isLiveServiceGame(result as any));
     const is100Option = isGame && selectedStatus === '100_percent';
     const isAchievementsOption = isGame && selectedStatus === 'all_achievements';
     const effectiveStatus: MediaStatus =
@@ -407,7 +407,7 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
     const title = searchQuery.trim();
     const customType: MediaType = activeTab === 'movie' ? customMovieOrShow : activeTab;
     const isGame = customType === 'game';
-    const isLive = isGame && isLiveServiceGame({ title, type: 'game' } as any);
+    const isLive = isGame && (selectedStatus === 'live_service' || isLiveServiceGame({ title, type: 'game' } as any));
     const isMovie = customType === 'movie';
     const is100Option = isGame && selectedStatus === '100_percent';
     const isAchievementsOption = isGame && selectedStatus === 'all_achievements';
@@ -506,7 +506,7 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
           <div
             role="tablist"
             aria-label="Medientyp für Suche"
-            className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto scrollbar-none pb-1 sm:flex-wrap"
+            className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto flex-nowrap scrollbar-none pb-1"
           >
             {tabs.map((tab, idx) => {
               const isActive = activeTab === tab.id;
@@ -536,7 +536,7 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                     document.getElementById(`add-media-tab-${nextTab.id}`)?.focus();
                   }}
                   className={cn(
-                    'flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-bold transition-all shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
+                    'flex items-center gap-1.5 sm:gap-2 min-h-[44px] sm:min-h-0 px-3 sm:px-4 py-2 rounded-full text-xs font-bold transition-all shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
                     isActive
                       ? tab.activeClass
                       : 'bg-background text-text-muted hover:text-text-primary hover:bg-surfaceHover border border-border'
@@ -649,6 +649,7 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                   <>
                     <option value="100_percent">Beendet + 100% Meisterung</option>
                     <option value="all_achievements">Beendet + Alle Erfolge</option>
+                    <option value="live_service">Live-Service (Endlosspiel)</option>
                   </>
                 )}
                 <option value="dropped">Abgebrochen</option>
@@ -881,7 +882,7 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                         <button
                           type="button"
                           onClick={() => handleAdd(result)}
-                          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold bg-primary hover:bg-primary-hover text-primary-foreground shadow-sm active:scale-95 transition-all w-full sm:w-auto"
+                          className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-0 px-4 py-2 rounded-full text-xs font-bold bg-primary hover:bg-primary-hover text-primary-foreground shadow-sm active:scale-95 transition-all w-full sm:w-auto"
                         >
                           <Plus className="w-4 h-4 stroke-[2.5]" />
                           <span>Hinzufügen</span>

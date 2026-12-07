@@ -27,7 +27,7 @@ export async function verifyImageUrl(url: string, timeoutMs = 2000): Promise<boo
     if (res.ok) {
       const ct = (res.headers.get('content-type') || '').toLowerCase();
       const cl = parseInt(res.headers.get('content-length') || '0', 10);
-      if (ct.startsWith('image/') && (Number.isNaN(cl) || cl === 0 || cl > 500)) {
+      if (ct.startsWith('image/') && (Number.isNaN(cl) || cl === 0 || cl > 1000)) {
         return true;
       }
     }
@@ -40,7 +40,7 @@ export async function verifyImageUrl(url: string, timeoutMs = 2000): Promise<boo
     if (!getRes.ok) return false;
     const ct = (getRes.headers.get('content-type') || '').toLowerCase();
     const cl = parseInt(getRes.headers.get('content-length') || '0', 10);
-    return ct.startsWith('image/') && (Number.isNaN(cl) || cl === 0 || cl > 500);
+    return ct.startsWith('image/') && (Number.isNaN(cl) || cl === 0 || cl > 1000);
   } catch {
     return false;
   }
@@ -64,22 +64,40 @@ function isReasonableTitleMatch(targetTitle: string, candidateTitle: string): bo
   return hits / wordsA.length >= 0.6;
 }
 
+const STUDY_GUIDE_REGEX =
+  /\b(lekt[uü]rehilfe|zusammenfassung|analyse|interpretation|study guide|summary|k[oö]nigs erl[aä]uterungen|filmische mittel)\b/i;
+
+function matchesAuthorLastName(author: string, candidateAuthor?: string): boolean {
+  if (!author || !candidateAuthor) return false;
+  const parts = normalizeForMatch(author).split(' ').filter(Boolean);
+  const lastName = parts[parts.length - 1];
+  if (!lastName || lastName.length < 2) return false;
+  return normalizeForMatch(candidateAuthor).includes(lastName);
+}
+
 async function resolveFromAppleBooks(title: string, author?: string): Promise<string | null> {
   const cleanAuthor = author && author !== 'Autor' ? author.split(',')[0].trim() : '';
   const term = cleanAuthor ? `${title} ${cleanAuthor}` : title;
+  const titleWantsGuide = STUDY_GUIDE_REGEX.test(title);
 
   for (const country of ['de', 'us']) {
     try {
       const res = await fetch(
-        `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&media=ebook&country=${country}&limit=5`,
+        `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&media=ebook&country=${country}&limit=8`,
         { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(2500) }
       );
       if (!res.ok) continue;
       const data = await res.json();
       const results: any[] = Array.isArray(data?.results) ? data.results : [];
+      const titleMatches = results.filter((r) => {
+        if (!r?.trackName || !r?.artworkUrl100) return false;
+        if (!titleWantsGuide && STUDY_GUIDE_REGEX.test(r.trackName)) return false;
+        return isReasonableTitleMatch(title, r.trackName);
+      });
       const match =
-        results.find((r) => r.trackName && isReasonableTitleMatch(title, r.trackName)) ||
-        (cleanAuthor ? results[0] : undefined);
+        (cleanAuthor
+          ? titleMatches.find((r) => matchesAuthorLastName(cleanAuthor, r.artistName))
+          : undefined) || titleMatches[0];
 
       if (match?.artworkUrl100) {
         return String(match.artworkUrl100)

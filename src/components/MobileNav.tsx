@@ -49,7 +49,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
               <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-primary" />
             )}
           </div>
-          <span className="text-[10px] mt-1 tracking-tight">Sammlung</span>
+          <span className="text-[11px] mt-1 tracking-tight">Sammlung</span>
         </button>
 
         <button
@@ -71,7 +71,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
               <span className="absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-accent ring-2 ring-primary" />
             )}
           </div>
-          <span className="text-[10px] mt-1 tracking-tight">Menü</span>
+          <span className="text-[11px] mt-1 tracking-tight">Menü</span>
         </button>
 
         <button
@@ -83,7 +83,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
           <div className="w-11 h-11 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-lg shadow-black/20 group-active:scale-95 transition-all border-2 border-surface">
             <Plus className="w-5 h-5 stroke-[2.8]" />
           </div>
-          <span className="text-[10px] font-bold text-text-primary mt-0.5 tracking-tight">Hinzufügen</span>
+          <span className="text-[11px] font-bold text-text-primary mt-0.5 tracking-tight">Hinzufügen</span>
         </button>
 
         <button
@@ -115,7 +115,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
               <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-rose-600 dark:bg-rose-400" />
             )}
           </div>
-          <span className="text-[10px] mt-1 tracking-tight">Radar</span>
+          <span className="text-[11px] mt-1 tracking-tight">Radar</span>
         </button>
 
         <button
@@ -125,7 +125,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
           title="Sync & Import"
         >
           <Cloud className="w-5 h-5 text-emerald-700 dark:text-emerald-400" />
-          <span className="text-[10px] mt-1 tracking-tight">Sync</span>
+          <span className="text-[11px] mt-1 tracking-tight">Sync</span>
         </button>
       </div>
     </nav>

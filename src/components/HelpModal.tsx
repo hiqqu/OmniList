@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   X,
@@ -18,6 +18,15 @@ interface HelpModalProps {
   onClose: () => void;
 }
 
+const GUIDES: { title: string; steps: string[] }[] = [
+  { title: 'CSV/JSON importieren', steps: ['Öffne „Sync & Import“ und wähle den Tab „Backup & Import“.', 'Ziehe die Datei in das Feld oder wähle sie aus.', 'Wähle „Zusammenführen“ (behält vorhandene Einträge) oder „Ersetzen“.'] },
+  { title: 'PSN verbinden (NPSSO)', steps: ['Melde dich bei playstation.com an.', 'Rufe ca.playstation.com/ca/ssocookie auf und kopiere den 64-stelligen npsso-Code.', 'Füge ihn im Tab „Gaming“ ein. Er bleibt verschlüsselt auf deinem Gerät.'] },
+  { title: 'GOG verbinden', steps: ['Öffne im Tab „Gaming“ den Bereich GOG.', 'Gib deinen Benutzernamen oder den Anmelde-Code ein.', 'Starte den Abgleich.'] },
+  { title: 'Buchausgaben und ISBN', steps: ['Suche das Buch im Dialog „Hinzufügen“.', 'Wähle die gewünschte Ausgabe aus der Liste.', 'Die ISBN kannst du später im Bearbeiten-Dialog ändern.'] },
+  { title: 'Mehrere Einträge bearbeiten', steps: ['Schalte in der Werkzeugleiste den Auswahlmodus ein.', 'Wähle Karten aus oder nutze „Alle Treffer wählen“.', 'Setze Status, Besitz oder lösche gesammelt.'] },
+  { title: 'Geräte per Sync-Code abgleichen', steps: ['Erzeuge im Tab „Cloud-Sync“ einen Sync-Code und notiere ihn.', 'Gib denselben Code auf dem anderen Gerät ein.', 'Wähle „Zusammenführen“, damit nichts verloren geht.'] },
+];
+
 const SHORTCUTS = [
   { keys: 'Strg / Cmd + K', label: 'Befehlspalette öffnen (Suche, Navigation & Aktionen)' },
   { keys: '/', label: 'Suchfeld in der Sammlung fokussieren' },
@@ -27,6 +36,11 @@ const SHORTCUTS = [
 
 export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
   const dialogRef = useFocusTrap<HTMLDivElement>(isOpen);
+  const [guideQuery, setGuideQuery] = useState('');
+  const filteredGuides = GUIDES.filter((g) => {
+    const q = guideQuery.trim().toLowerCase();
+    return !q || g.title.toLowerCase().includes(q) || g.steps.some((st) => st.toLowerCase().includes(q));
+  });
 
   useEffect(() => {
     if (!isOpen) return;
@@ -105,6 +119,36 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
                     {s.keys}
                   </kbd>
                 </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Task Guides */}
+          <section className="space-y-2.5">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-text-muted">Anleitungen</h3>
+            <label htmlFor="help-guide-search" className="sr-only">Anleitungen durchsuchen</label>
+            <input
+              id="help-guide-search"
+              type="search"
+              value={guideQuery}
+              onChange={(e) => setGuideQuery(e.target.value)}
+              placeholder="Anleitung suchen (z. B. PSN, ISBN, Import)…"
+              className="w-full bg-background border border-border focus:border-primary rounded-xl px-3 py-2 text-xs text-text-primary placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+            />
+            <div className="space-y-1.5">
+              {filteredGuides.length === 0 && (
+                <p className="text-xs text-text-muted px-1">Keine Anleitung gefunden.</p>
+              )}
+              {filteredGuides.map((g) => (
+                <details key={g.title} className="group rounded-xl border border-border bg-background">
+                  <summary className="cursor-pointer list-none px-3.5 py-2.5 text-xs font-bold text-text-primary flex items-center justify-between min-h-[44px] sm:min-h-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 rounded-xl">
+                    {g.title}
+                    <span aria-hidden="true" className="text-text-muted group-open:rotate-45 transition-transform">+</span>
+                  </summary>
+                  <ol className="px-3.5 pb-3 pt-0.5 list-decimal list-inside space-y-1 text-xs text-text-muted leading-relaxed">
+                    {g.steps.map((st) => (<li key={st}>{st}</li>))}
+                  </ol>
+                </details>
               ))}
             </div>
           </section>

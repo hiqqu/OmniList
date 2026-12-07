@@ -237,8 +237,5 @@ html.disable-transitions *::after {
 }
 
 .hero-grid-bg {
-  background-image:
-    linear-gradient(to right, rgb(var(--border-subtle) / 0.35) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(var(--border-subtle) / 0.35) 1px, transparent 1px);
-  background-size: 64px 64px;
+  background-image: radial-gradient(ellipse 70% 55% at 50% 0%, rgb(var(--border-subtle) / 0.5), transparent 70%);
 }

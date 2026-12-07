@@ -464,7 +464,7 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
 
       {/* Bulk Selection Action Bar */}
       {selectionMode && (
-        <div className="p-3 rounded-2xl bg-surface border border-primary shadow-sm flex flex-wrap items-center justify-between gap-2.5 animate-fadeIn">
+        <div className="sticky top-[68px] z-20 p-3 rounded-2xl bg-surface border border-primary shadow-sm flex flex-wrap items-center justify-between gap-2.5 animate-fadeIn">
           <div className="flex items-center gap-2.5 flex-wrap">
             <span className="inline-flex items-center gap-1.5 text-xs font-bold text-text-primary">
               <CheckSquare className="w-4 h-4" />
@@ -512,6 +512,7 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
                   <option value="paused">Pausiert</option>
                   <option value="dropped">Abgebrochen</option>
                   <option value="not_interested">Kein Interesse</option>
+                  <option value="live_service">Live-Service</option>
                 </select>
 
                 <button

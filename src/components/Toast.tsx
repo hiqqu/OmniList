@@ -23,6 +23,10 @@ interface ToastProps {
 }
 
 export const ToastContainer: React.FC<ToastProps> = ({ toasts, onDismiss, onPause, onResume }) => {
+  const actionToasts = toasts.filter((t) => Boolean(t.action));
+  const regularToasts = toasts.filter((t) => !t.action);
+  const visibleToasts = [...actionToasts.slice(-2), ...regularToasts].slice(-3);
+
   return (
     <div
       role="region"
@@ -30,7 +34,7 @@ export const ToastContainer: React.FC<ToastProps> = ({ toasts, onDismiss, onPaus
       aria-label="Benachrichtigungen"
       className="fixed bottom-20 lg:bottom-5 right-3 sm:right-5 left-3 sm:left-auto z-50 flex flex-col gap-2 max-w-sm pointer-events-none"
     >
-      {toasts.slice(-3).map((t) => (
+      {visibleToasts.map((t) => (
         <div
           key={t.id}
           role={t.type === 'error' ? 'alert' : undefined}

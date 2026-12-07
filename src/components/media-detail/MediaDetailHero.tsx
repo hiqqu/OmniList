@@ -475,7 +475,7 @@ export const MediaDetailHero: React.FC<MediaDetailHeroProps> = ({
                     </button>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-center md:justify-start gap-2">
+                  <div className="w-full flex flex-wrap items-center justify-center md:justify-start gap-2">
                   {!isLiveService && (
                     <button
                       type="button"

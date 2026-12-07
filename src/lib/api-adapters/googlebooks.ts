@@ -254,14 +254,17 @@ export class GoogleBooksAdapter implements MediaAdapter {
       console.warn('Open Library search by ISBN failed:', e);
     }
 
-    // 4. Fallback direct Open Library ISBN cover or SVG cover
+    // 4. Fallback via multi-source cover resolver or SVG cover (never unverified Open Library URL)
+    const fallbackCover =
+      (await resolveBookCoverUrl({ title: `ISBN ${formatted}`, isbn })) ||
+      createBookSvgCover(`Buch (ISBN ${formatted})`, 'Autor');
     return {
       id: `isbn:${isbn}`,
       external_id: `isbn:${isbn}`,
       title: `Buch (ISBN ${formatted})`,
       originalTitle: `ISBN ${formatted}`,
       type: 'book',
-      coverUrl: getOpenLibraryCoverUrl(isbn) || createBookSvgCover(`Buch (ISBN ${formatted})`, 'Autor'),
+      coverUrl: fallbackCover,
       summary: undefined,
       genres: ['Buch'],
       creator: 'Autor',
@@ -488,10 +491,9 @@ export class GoogleBooksAdapter implements MediaAdapter {
     }
 
     if (combined.length > 0) {
-      // Verifizierte echte Buch-Cover für Top-Ergebnisse ohne echtes Cover nachladen
-      const toResolve = combined
-        .slice(0, 8)
-        .filter((it) => isPlaceholderOrMissingCover(it.coverUrl));
+      const capped = combined.slice(0, 12);
+      // Verifizierte echte Buch-Cover für alle Ergebnisse ohne echtes Cover nachladen
+      const toResolve = capped.filter((it) => isPlaceholderOrMissingCover(it.coverUrl));
       if (toResolve.length > 0) {
         await Promise.allSettled(
           toResolve.map(async (it) => {
@@ -508,7 +510,7 @@ export class GoogleBooksAdapter implements MediaAdapter {
           })
         );
       }
-      return combined;
+      return capped;
     }
 
     // 4. Dynamic fallback with dedicated book artwork (Never shows the wrong cover!)
@@ -547,7 +549,7 @@ export class GoogleBooksAdapter implements MediaAdapter {
         parentCoverUrl: item.coverUrl,
         sequelTitle: 'Dune: Der Herr des Wüstenplaneten (Teil 2)',
         sequelType: 'book',
-        sequelCoverUrl: 'https://covers.openlibrary.org/b/id/11481354-L.jpg',
+        sequelCoverUrl: 'https://is1-ssl.mzstatic.com/image/thumb/Publication124/v4/c5/57/ba/c557bab9-7b7f-bb69-630d-d2f6f5b21586/9783641228248.jpg/600x900bb.jpg',
         releaseDate: '1969-07-01',
         status: 'released',
         badgeText: 'Jetzt verfügbar',
@@ -572,7 +574,7 @@ export class GoogleBooksAdapter implements MediaAdapter {
         parentCoverUrl: item.coverUrl,
         sequelTitle: 'Der dunkle Wald (Trisolaris 2)',
         sequelType: 'book',
-        sequelCoverUrl: 'https://covers.openlibrary.org/b/id/8315104-L.jpg',
+        sequelCoverUrl: 'https://is1-ssl.mzstatic.com/image/thumb/Publication116/v4/32/69/2b/32692b9f-37b5-3960-16e2-d2c3b10ec5df/9783641174583.jpg/600x900bb.jpg',
         releaseDate: '2008-05-01',
         status: 'released',
         badgeText: 'Jetzt verfügbar',
@@ -597,7 +599,7 @@ export class GoogleBooksAdapter implements MediaAdapter {
         parentCoverUrl: item.coverUrl,
         sequelTitle: 'Der Herr der Ringe: Die zwei Türme',
         sequelType: 'book',
-        sequelCoverUrl: 'https://covers.openlibrary.org/b/id/14588724-L.jpg',
+        sequelCoverUrl: 'https://portal.dnb.de/opac/mvb/cover?isbn=9783608939828',
         releaseDate: '1954-11-11',
         status: 'released',
         badgeText: 'Jetzt verfügbar',

@@ -42,6 +42,7 @@ interface CommandPaletteProps {
 
 interface CommandAction {
   id: string;
+  group: 'Deine Sammlung' | 'Aktionen' | 'Kategorien' | 'Darstellung';
   label: string;
   subtitle?: string;
   icon: React.ReactNode;
@@ -96,6 +97,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       const badge = getMediaTypeBadge(item.type);
       list.push({
         id: `item:${item.id}`,
+        group: 'Deine Sammlung',
         label: item.title,
         subtitle: item.creator || badge.label,
         badge: badge.label,
@@ -111,6 +113,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     if (q.length > 0) {
       list.push({
         id: 'action:catalog-search',
+        group: 'Aktionen',
         label: `Im Online-Katalog nach "${query.trim()}" suchen`,
         subtitle: 'Neues Medium aus API/Katalog hinzufügen',
         icon: <Plus className="w-4 h-4 text-purple-600 dark:text-purple-400" />,
@@ -126,6 +129,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     const quickActions: CommandAction[] = [
       {
         id: 'nav:add',
+        group: 'Aktionen',
         label: 'Neues Medium hinzufügen',
         subtitle: 'Katalogsuche öffnen',
         icon: <Plus className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />,
@@ -136,6 +140,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       },
       {
         id: 'nav:stats',
+        group: 'Aktionen',
         label: 'Statistiken & Auswertung öffnen',
         subtitle: 'Spielzeit, Seiten, Abschlussquote & Top-Genres',
         icon: <BarChart3 className="w-4 h-4 text-sky-600 dark:text-sky-400" />,
@@ -146,6 +151,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       },
       {
         id: 'nav:radar',
+        group: 'Aktionen',
         label: 'Sequel Radar anzeigen',
         subtitle: 'Neue Fortsetzungen & Staffeln prüfen',
         icon: <Radar className="w-4 h-4 text-rose-600 dark:text-rose-400" />,
@@ -156,6 +162,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       },
       {
         id: 'nav:sync',
+        group: 'Aktionen',
         label: 'Geräte-Sync, Gaming & Import',
         subtitle: 'Cloud-Backup, Steam/PSN/GOG, Letterboxd/IMDb/Goodreads',
         icon: <Cloud className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />,
@@ -166,6 +173,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       },
       {
         id: 'nav:trash',
+        group: 'Aktionen',
         label: 'Papierkorb öffnen',
         subtitle: 'Gelöschte Einträge wiederherstellen',
         icon: <Trash2 className="w-4 h-4 text-text-muted" />,
@@ -176,6 +184,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       },
       {
         id: 'filter:all',
+        group: 'Kategorien',
         label: 'Alle Medien anzeigen',
         icon: <Library className="w-4 h-4 text-text-primary" />,
         run: () => {
@@ -186,6 +195,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       },
       {
         id: 'filter:movie',
+        group: 'Kategorien',
         label: 'Kategorie: Filme',
         icon: <Film className="w-4 h-4 text-rose-600 dark:text-rose-400" />,
         run: () => {
@@ -196,6 +206,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       },
       {
         id: 'filter:show',
+        group: 'Kategorien',
         label: 'Kategorie: Serien',
         icon: <Tv className="w-4 h-4 text-amber-600 dark:text-amber-400" />,
         run: () => {
@@ -206,6 +217,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       },
       {
         id: 'filter:anime',
+        group: 'Kategorien',
         label: 'Kategorie: Anime',
         icon: <Sparkles className="w-4 h-4 text-sky-600 dark:text-sky-400" />,
         run: () => {
@@ -216,6 +228,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       },
       {
         id: 'filter:book',
+        group: 'Kategorien',
         label: 'Kategorie: Bücher',
         icon: <BookOpen className="w-4 h-4 text-orange-600 dark:text-orange-400" />,
         run: () => {
@@ -226,6 +239,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       },
       {
         id: 'filter:game',
+        group: 'Kategorien',
         label: 'Kategorie: Videospiele',
         icon: <Gamepad2 className="w-4 h-4 text-purple-600 dark:text-purple-400" />,
         run: () => {
@@ -236,6 +250,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       },
       {
         id: 'action:theme',
+        group: 'Darstellung',
         label: resolvedTheme === 'dark' ? 'Zum hellen Design wechseln' : 'Zum dunklen Design wechseln',
         subtitle: 'Erscheinungsbild umschalten',
         icon: resolvedTheme === 'dark' ? <Sun className="w-4 h-4 text-amber-600 dark:text-amber-400" /> : <Moon className="w-4 h-4 text-text-primary" />,
@@ -246,6 +261,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       },
       {
         id: 'action:theme-system',
+        group: 'Darstellung',
         label: 'Systemdesign verwenden',
         subtitle: 'Automatisch der Geräte-Einstellung folgen',
         icon: <Monitor className="w-4 h-4 text-text-muted" />,
@@ -256,6 +272,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       },
       {
         id: 'nav:help',
+        group: 'Darstellung',
         label: 'Hilfe & Tastenkürzel',
         subtitle: 'Tastenkürzel, Sequel Radar, Live-Service & Sync-Codes erklärt',
         icon: <HelpCircle className="w-4 h-4 text-text-muted" />,
@@ -369,46 +386,73 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           {commands.length === 0 ? (
             <div className="p-6 text-center text-xs text-text-muted">Keine passenden Befehle gefunden.</div>
           ) : (
-            commands.map((cmd, idx) => (
-              <button
-                id={`cmd-opt-${cmd.id}`}
-                key={cmd.id}
-                type="button"
-                tabIndex={-1}
-                role="option"
-                aria-selected={idx === selectedIndex}
-                onClick={cmd.run}
-                onMouseEnter={() => setSelectedIndex(idx)}
-                className={cn(
-                  'w-full flex items-center justify-between gap-3 px-3 py-2 rounded-xl text-left transition-colors',
-                  idx === selectedIndex ? 'bg-primary text-primary-foreground' : 'text-text-primary hover:bg-surfaceHover'
-                )}
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-7 h-7 rounded-lg bg-background border border-border flex items-center justify-center shrink-0">
-                    {cmd.icon}
+            (() => {
+              const groupOrder: CommandAction['group'][] = [
+                'Deine Sammlung',
+                'Aktionen',
+                'Kategorien',
+                'Darstellung',
+              ];
+              return groupOrder
+                .map((gName) => ({
+                  name: gName,
+                  items: commands
+                    .map((cmd, idx) => ({ cmd, idx }))
+                    .filter((entry) => entry.cmd.group === gName),
+                }))
+                .filter((g) => g.items.length > 0)
+                .map((g) => (
+                  <div key={g.name} role="group" aria-label={g.name} className="pt-1 first:pt-0">
+                    <div className="px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-text-muted">
+                      {g.name}
+                    </div>
+                    <div className="space-y-0.5">
+                      {g.items.map(({ cmd, idx }) => (
+                        <button
+                          id={`cmd-opt-${cmd.id}`}
+                          key={cmd.id}
+                          type="button"
+                          tabIndex={-1}
+                          role="option"
+                          aria-selected={idx === selectedIndex}
+                          onClick={cmd.run}
+                          onMouseEnter={() => setSelectedIndex(idx)}
+                          className={cn(
+                            'w-full flex items-center justify-between gap-3 px-3 py-2 rounded-xl text-left transition-colors',
+                            idx === selectedIndex
+                              ? 'bg-primary text-primary-foreground'
+                              : 'text-text-primary hover:bg-surfaceHover'
+                          )}
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-7 h-7 rounded-lg bg-background border border-border flex items-center justify-center shrink-0">
+                              {cmd.icon}
+                            </div>
+                            <div className="min-w-0">
+                              <div className="text-xs font-semibold truncate">{cmd.label}</div>
+                              {cmd.subtitle && (
+                                <div
+                                  className={cn(
+                                    'text-[11px] truncate',
+                                    idx === selectedIndex ? 'text-primary-foreground/80' : 'text-text-muted'
+                                  )}
+                                >
+                                  {cmd.subtitle}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                          {cmd.badge && (
+                            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-background text-text-muted border border-border shrink-0">
+                              {cmd.badge}
+                            </span>
+                          )}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                  <div className="min-w-0">
-                    <div className="text-xs font-semibold truncate">{cmd.label}</div>
-                    {cmd.subtitle && (
-                      <div
-                        className={cn(
-                          'text-[11px] truncate',
-                          idx === selectedIndex ? 'text-primary-foreground/80' : 'text-text-muted'
-                        )}
-                      >
-                        {cmd.subtitle}
-                      </div>
-                    )}
-                  </div>
-                </div>
-                {cmd.badge && (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-background text-text-muted border border-border shrink-0">
-                    {cmd.badge}
-                  </span>
-                )}
-              </button>
-            ))
+                ));
+            })()
           )}
         </div>
 

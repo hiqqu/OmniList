@@ -116,7 +116,7 @@ export const GogSortDropdown: React.FC<GogSortDropdownProps> = ({
     ? ALL_GROUP_OPTIONS
     : ALL_GROUP_OPTIONS.filter((g) => !g.gamesOnly);
 
-  const currentSortLabel = sortOptions.find((s) => s.id === sortBy)?.label || 'Titel';
+  const currentSortLabel = sortOptions.find((s) => s.id === sortBy)?.label || ({ type: 'Medientyp', status: 'Status', progress: 'Fortschritt' } as Record<string, string>)[sortBy as string] || 'Titel';
   const currentGroupLabel = groupOptions.find((g) => g.id === groupBy)?.label || 'Nicht gruppieren';
 
   return (
@@ -220,7 +220,7 @@ export const GogSortDropdown: React.FC<GogSortDropdownProps> = ({
                 <div className="px-3 py-1 text-[10px] font-bold text-text-muted uppercase tracking-wider border-b border-border/60 mb-1">
                   <span>Sortieren nach</span>
                 </div>
-                <div className="max-h-[320px] overflow-y-auto">
+                <div className="sm:max-h-[320px] sm:overflow-y-auto">
                   {Array.from(new Set(sortOptions.map((o) => o.group))).map((groupName) => (
                     <div key={groupName} className="pb-1 last:pb-0">
                       <div className="px-3.5 pt-1.5 pb-0.5 text-[10px] font-bold uppercase tracking-wider text-text-muted">

@@ -24,27 +24,29 @@ export const LegalFooter: React.FC<{ compact?: boolean }> = ({ compact = false }
           <span>All-in-One Medien-Tracker &amp; Sequel Radar</span>
         </div>
 
-        <nav aria-label="Rechtliches und Navigation" className="flex items-center flex-wrap justify-center gap-4 sm:gap-5">
+        <nav aria-label="Rechtliches und Navigation" className="flex items-center flex-wrap justify-center gap-x-4 gap-y-1 sm:gap-5">
           {pathname !== '/sammlung' && (
-            <Link href="/sammlung" className="hover:text-text-primary transition-colors">
+            <Link href="/sammlung" className="inline-flex items-center min-h-[44px] sm:min-h-0 py-2 sm:py-0 hover:text-text-primary transition-colors">
               Sammlung öffnen
             </Link>
           )}
           {pathname !== '/' && (
-            <Link href="/" className="hover:text-text-primary transition-colors">
+            <Link href="/" className="inline-flex items-center min-h-[44px] sm:min-h-0 py-2 sm:py-0 hover:text-text-primary transition-colors">
               Über OmniList
             </Link>
           )}
-          <Link href="/stats" className="hover:text-text-primary transition-colors">
+          <Link href="/stats" className="inline-flex items-center min-h-[44px] sm:min-h-0 py-2 sm:py-0 hover:text-text-primary transition-colors">
             Statistiken
           </Link>
-          <Link href="/darkmode" className="hover:text-text-primary transition-colors">
-            Darstellung
-          </Link>
-          <Link href="/impressum" className="hover:text-text-primary transition-colors">
+          {!compact && (
+            <Link href="/darkmode" className="inline-flex items-center min-h-[44px] sm:min-h-0 py-2 sm:py-0 hover:text-text-primary transition-colors">
+              Darstellung
+            </Link>
+          )}
+          <Link href="/impressum" className="inline-flex items-center min-h-[44px] sm:min-h-0 py-2 sm:py-0 hover:text-text-primary transition-colors">
             Impressum
           </Link>
-          <Link href="/datenschutz" className="hover:text-text-primary transition-colors">
+          <Link href="/datenschutz" className="inline-flex items-center min-h-[44px] sm:min-h-0 py-2 sm:py-0 hover:text-text-primary transition-colors">
             Datenschutz (DSGVO)
           </Link>
         </nav>

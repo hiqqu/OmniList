@@ -134,6 +134,13 @@ export default function HomePage() {
   // Navigation & View Mode
   const [currentView, setCurrentView] = useState<'dashboard' | 'sequel_radar'>('dashboard');
   const [selectedType, setSelectedType] = useState<MediaType | 'all'>('all');
+
+  useEffect(() => {
+    const t = new URLSearchParams(window.location.search).get('type');
+    if (t && ['movie', 'show', 'anime', 'book', 'game'].includes(t)) {
+      setSelectedType(t as MediaType);
+    }
+  }, []);
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
@@ -261,6 +268,7 @@ export default function HomePage() {
           isCommandPaletteOpen ||
           isAddModalOpen ||
           Boolean(editingItem) ||
+          Boolean(multiDeleteItem) ||
           isSyncModalOpen ||
           isTrashModalOpen ||
           isHelpModalOpen ||
@@ -425,6 +433,11 @@ export default function HomePage() {
   const isFilterActive = useMemo(
     () => isAnyFilterActive(selectedType, filters, groupBy) || searchQuery.trim().length > 0,
     [selectedType, filters, groupBy, searchQuery]
+  );
+
+  const isDrawerFilterActive = useMemo(
+    () => selectedType !== 'all' || (filters.customLists || []).length > 0 || (filters.ownership || []).includes('owned'),
+    [selectedType, filters.customLists, filters.ownership]
   );
 
   // Derived collections & facets
@@ -631,7 +644,6 @@ export default function HomePage() {
         selectedType={selectedType}
         onSelectType={handleSelectType}
         activeStatuses={filters.statuses as MediaStatus[]}
-        onSelectStatus={handleToggleSidebarStatus}
         onlyOwned={(filters.ownership || []).includes('owned')}
         onToggleOnlyOwned={handleToggleOnlyOwned}
         customLists={customLists}
@@ -644,14 +656,10 @@ export default function HomePage() {
         trashCount={trashCount}
         onOpenTrashModal={() => setIsTrashModalOpen(true)}
         onOpenHelpModal={() => setIsHelpModalOpen(true)}
-        isCheckingSequels={isCheckingSequels}
-        onCheckSequels={checkSequels}
         onOpenSyncModal={() => {
           setSyncInitialTab(undefined);
           setIsSyncModalOpen(true);
         }}
-        onQuickGamingSync={handleQuickGamingSyncTrigger}
-        isQuickSyncing={isQuickGamingSyncing}
         isMobileOpen={isMobileSidebarOpen}
         onCloseMobile={() => setIsMobileSidebarOpen(false)}
       />
@@ -736,9 +744,6 @@ export default function HomePage() {
 
               {media.length === 0 ? (
                 <div className="py-16 px-4 text-center rounded-3xl bg-surface border border-border space-y-5">
-                  <div className="w-12 h-12 rounded-2xl bg-[#0a0a0a] text-[#c8e636] border border-border flex items-center justify-center mx-auto">
-                    <Plus className="w-6 h-6" />
-                  </div>
                   <div className="space-y-1.5 max-w-md mx-auto">
                     <h1 className="font-display text-3xl font-extrabold uppercase tracking-tight text-text-primary">
                       Starte deine Sammlung
@@ -755,7 +760,7 @@ export default function HomePage() {
                         setAddModalInitialQuery(undefined);
                         setIsAddModalOpen(true);
                       }}
-                      className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                      className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-0 px-5 py-2.5 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>Erstes Medium suchen</span>
@@ -766,7 +771,7 @@ export default function HomePage() {
                         setSyncInitialTab('file');
                         setIsSyncModalOpen(true);
                       }}
-                      className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-surfaceHover hover:bg-border text-text-primary text-xs font-bold border border-border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                      className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-0 px-5 py-2.5 rounded-full bg-surfaceHover hover:bg-border text-text-primary text-xs font-bold border border-border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
                     >
                       <span>Listen importieren (CSV/JSON)</span>
                     </button>
@@ -776,7 +781,7 @@ export default function HomePage() {
                         setSyncInitialTab('gaming');
                         setIsSyncModalOpen(true);
                       }}
-                      className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-surfaceHover hover:bg-border text-text-primary text-xs font-bold border border-border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                      className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-0 px-5 py-2.5 rounded-full bg-surfaceHover hover:bg-border text-text-primary text-xs font-bold border border-border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
                     >
                       <span>Gaming-Accounts verbinden</span>
                     </button>
@@ -938,7 +943,7 @@ export default function HomePage() {
           setIsSyncModalOpen(true);
         }}
         sequelCount={unownedSequels.length}
-        isFilterActive={isFilterActive}
+        isFilterActive={isDrawerFilterActive}
       />
 
       {/* Modals & Palettes (lazy-mounted on demand) */}

@@ -1,0 +1,21 @@
+{
+  "/_not-found/page": "app/_not-found/page.js",
+  "/api/sync/gog/route": "app/api/sync/gog/route.js",
+  "/api/sync/steam/route": "app/api/sync/steam/route.js",
+  "/api/sync/route": "app/api/sync/route.js",
+  "/darkmode/page": "app/darkmode/page.js",
+  "/impressum/page": "app/impressum/page.js",
+  "/api/sync/psn/route": "app/api/sync/psn/route.js",
+  "/datenschutz/page": "app/datenschutz/page.js",
+  "/sammlung/page": "app/sammlung/page.js",
+  "/welcome/page": "app/welcome/page.js",
+  "/stats/page": "app/stats/page.js",
+  "/page": "app/page.js",
+  "/media/[id]/page": "app/media/[id]/page.js",
+  "/api/check-sequels/route": "app/api/check-sequels/route.js",
+  "/api/isbn/route": "app/api/isbn/route.js",
+  "/api/search/route": "app/api/search/route.js",
+  "/api/metacritic/route": "app/api/metacritic/route.js",
+  "/api/book-editions/route": "app/api/book-editions/route.js",
+  "/api/enrich/route": "app/api/enrich/route.js"
+}

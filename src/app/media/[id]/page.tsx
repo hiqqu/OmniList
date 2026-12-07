@@ -487,7 +487,7 @@ export default function MediaDetailPage() {
       />
 
       {/* Sticky Sub-Navigation Tabs */}
-      <div className="bg-surface/95 backdrop-blur border-b border-border sticky top-12 sm:top-14 z-20 relative">
+      <div className="bg-surface/95 backdrop-blur border-b border-border sticky top-12 sm:top-14 z-20">
         <div
           role="tablist"
           aria-label="Detail-Bereiche"
@@ -689,7 +689,7 @@ export default function MediaDetailPage() {
         onSave={(id, updates) => saveEdit(id, updates)}
         onDelete={(id) => {
           deleteMedia(id);
-          router.push('/');
+          router.push('/sammlung');
         }}
         availableCustomLists={customLists}
         onCreateCustomList={createCustomList}
@@ -702,7 +702,7 @@ export default function MediaDetailPage() {
         onClose={() => setIsMultiDeleteOpen(false)}
         onDeleteAll={(id) => {
           deleteMedia(id);
-          router.push('/');
+          router.push('/sammlung');
         }}
         onUnlinkPlatform={unlinkGamePlatform}
       />

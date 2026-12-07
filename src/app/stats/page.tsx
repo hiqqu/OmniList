@@ -68,7 +68,8 @@ export default function StatsPage() {
           </Link>
 
           <div className="flex items-center gap-2 text-sm font-bold text-text-primary">
-            <BarChart3 className="w-4 h-4 text-sky-700 dark:text-sky-400" />
+            <BarChart3 className="w-4 h-4 text-sky-700 dark:text-sky-400 shrink-0" />
+            <span className="sm:hidden">Statistiken</span>
             <span className="hidden sm:inline">Statistiken &amp; Auswertung</span>
             <button
               type="button"
@@ -94,9 +95,6 @@ export default function StatsPage() {
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8 pb-20">
         {media.length === 0 ? (
           <div className="p-8 sm:p-12 rounded-3xl bg-surface border border-border text-center space-y-5">
-            <div className="w-12 h-12 rounded-2xl bg-[#0a0a0a] text-[#c8e636] border border-border flex items-center justify-center mx-auto">
-              <BarChart3 className="w-6 h-6" />
-            </div>
             <div className="space-y-2 max-w-md mx-auto">
               <h1 className="font-display text-3xl sm:text-4xl font-extrabold uppercase tracking-tight text-text-primary">
                 Noch keine Statistiken
@@ -190,9 +188,11 @@ export default function StatsPage() {
               const badge = getMediaTypeBadge(type);
               const pct = bucket.count > 0 ? Math.round((bucket.completed / bucket.count) * 100) : 0;
               return (
-                <div
+                <Link
                   key={type}
-                  className="p-4 rounded-2xl bg-surface border border-border space-y-3"
+                  href={`/sammlung?type=${type}`}
+                  aria-label={`${badge.label} in der Sammlung anzeigen`}
+                  className="block p-4 rounded-2xl bg-surface border border-border hover:border-primary space-y-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                 >
                   <div className="flex items-center justify-between">
                     <span
@@ -230,7 +230,7 @@ export default function StatsPage() {
                   >
                     <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${pct}%` }} />
                   </div>
-                </div>
+                </Link>
               );
             })}
           </div>
@@ -239,7 +239,7 @@ export default function StatsPage() {
         {/* Two Column Deep Dive */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="p-6 rounded-2xl bg-surface border border-border space-y-4">
-            <h2 className="text-base font-bold text-text-primary">Top Genres &amp; Themen</h2>
+            <h2 className="font-display text-xl font-extrabold uppercase tracking-tight text-text-primary">Top Genres &amp; Themen</h2>
             {stats.topGenres.length === 0 ? (
               <p className="text-xs text-text-muted">Noch keine Genres erfasst.</p>
             ) : (
@@ -291,7 +291,7 @@ export default function StatsPage() {
             </div>
 
             <div className="p-6 rounded-2xl bg-surface border border-border space-y-4">
-              <h2 className="text-base font-bold text-text-primary">Abschlüsse nach Jahr</h2>
+              <h2 className="font-display text-xl font-extrabold uppercase tracking-tight text-text-primary">Abschlüsse nach Jahr</h2>
               {stats.completedByYear.length === 0 ? (
                 <p className="text-xs text-text-muted">
                   Beende Medien oder trage ein Abschlussdatum ein, um deinen Jahresverlauf zu sehen.

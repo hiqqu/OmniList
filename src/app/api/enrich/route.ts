@@ -3,7 +3,13 @@ import { normalizeMetacriticKey, getMediaMetacriticScore } from '@/lib/metacriti
 import { fetchMetacriticFromWeb } from '@/lib/metacritic-server';
 import { POPULAR_GAMES_CATALOG } from '@/lib/api-adapters/rawg';
 import { findCuratedAnimeFallback } from '@/data/curated-fallbacks';
-import { resolveBookCoverUrl } from '@/lib/book-cover-resolver';
+import {
+  resolveBookCoverUrl,
+  resolveMovieCoverUrl,
+  resolveShowCoverUrl,
+  resolveAnimeCoverUrl,
+  verifyImageUrl,
+} from '@/lib/media-cover-resolver';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,6 +42,7 @@ export async function GET(request: NextRequest) {
     const externalId = searchParams.get('externalId') || '';
     const appIdParam = searchParams.get('appId') || '';
     const isbn = searchParams.get('isbn') || '';
+    const author = (searchParams.get('author') || '').trim() || undefined;
 
     const title = rawTitle.trim();
     if (!title && !externalId && !appIdParam && !isbn) {
@@ -254,6 +261,7 @@ export async function GET(request: NextRequest) {
               id
               title { english romaji native }
               description(asHtml: false)
+              coverImage { extraLarge large }
               averageScore
               meanScore
               popularity
@@ -270,6 +278,7 @@ export async function GET(request: NextRequest) {
               id
               title { english romaji native }
               description(asHtml: false)
+              coverImage { extraLarge large }
               averageScore
               meanScore
               popularity
@@ -306,6 +315,7 @@ export async function GET(request: NextRequest) {
 
             // Fetch MyAnimeList score via Jikan for critics score
             let malScore: number | undefined = undefined;
+            let jikanCover: string | undefined = undefined;
             try {
               const jikanRes = await fetch(
                 `https://api.jikan.moe/v4/anime?q=${encodeURIComponent(media.title?.romaji || title)}&limit=1`,
@@ -317,14 +327,19 @@ export async function GET(request: NextRequest) {
                 if (jikanAnime?.score && typeof jikanAnime.score === 'number') {
                   malScore = jikanAnime.score;
                 }
+                jikanCover = jikanAnime?.images?.jpg?.large_image_url || undefined;
               }
             } catch {
               // Jikan optional fallback
             }
 
+            const animeCoverUrl =
+              media.coverImage?.extraLarge || media.coverImage?.large || jikanCover || undefined;
+
             return NextResponse.json({
               success: true,
               source: 'anilist',
+              coverUrl: animeCoverUrl,
               summary: summary || undefined,
               communityRating: averageScore, // 0 - 100 AniList percentage score
               communityRatingsCount: popularity,
@@ -346,9 +361,11 @@ export async function GET(request: NextRequest) {
       // Check curated anime catalog fallbacks
       const curatedAnime = findCuratedAnimeFallback(title);
       if (curatedAnime) {
+        const animeCoverUrl = await resolveAnimeCoverUrl({ title });
         return NextResponse.json({
           success: true,
           source: 'curated_anime',
+          coverUrl: animeCoverUrl || undefined,
           summary: curatedAnime.summary,
           communityRating: curatedAnime.rating,
           communityRatingsCount: curatedAnime.count,
@@ -383,12 +400,15 @@ export async function GET(request: NextRequest) {
           }
           return null;
         })(),
-        resolveBookCoverUrl({ title, isbn }),
+        resolveBookCoverUrl({ title, author, isbn }),
       ]);
 
-      const finalCover =
-        resolvedCover ||
-        (olResult?.cover_i ? `https://covers.openlibrary.org/b/id/${olResult.cover_i}-L.jpg?default=false` : undefined);
+      let olVerifiedCover: string | undefined;
+      if (!resolvedCover && olResult?.cover_i) {
+        const olUrl = `https://covers.openlibrary.org/b/id/${olResult.cover_i}-L.jpg?default=false`;
+        if (await verifyImageUrl(olUrl, 1800)) olVerifiedCover = olUrl;
+      }
+      const finalCover = resolvedCover || olVerifiedCover;
 
       if (olResult || finalCover) {
         return NextResponse.json({
@@ -444,6 +464,9 @@ export async function GET(request: NextRequest) {
                 return NextResponse.json({
                   success: true,
                   source: 'tmdb',
+                  coverUrl: detail.poster_path
+                    ? `https://image.tmdb.org/t/p/w600_and_h900_bestv2${detail.poster_path}`
+                    : undefined,
                   communityRating: detail.vote_average ? Math.round(detail.vote_average * 10) / 10 : undefined,
                   communityRatingsCount: detail.vote_count || undefined,
                   totalUnits,
@@ -477,9 +500,11 @@ export async function GET(request: NextRequest) {
             const description = typeof tv.summary === 'string'
               ? tv.summary.replace(/<[^>]+>/g, '').trim() || undefined
               : undefined;
+            const tvCover = tv.image?.original?.replace('http://', 'https://') || tv.image?.medium?.replace('http://', 'https://') || undefined;
             return NextResponse.json({
               success: true,
               source: 'tvmaze',
+              coverUrl: tvCover,
               communityRating: tv.rating?.average ? Math.round(tv.rating.average * 10) / 10 : undefined,
               totalUnits,
               genres,
@@ -510,9 +535,14 @@ export async function GET(request: NextRequest) {
             const parsedVotes = typeof omdb.imdbVotes === 'string'
               ? parseInt(omdb.imdbVotes.replace(/,/g, ''), 10)
               : NaN;
+            const fallbackCover =
+              type === 'movie'
+                ? await resolveMovieCoverUrl({ title })
+                : await resolveShowCoverUrl({ title });
             return NextResponse.json({
               success: true,
               source: 'omdb',
+              coverUrl: fallbackCover || undefined,
               communityRating: !isNaN(parsedRating) ? Math.round(parsedRating * 10) / 10 : undefined,
               communityRatingsCount: !isNaN(parsedVotes) ? parsedVotes : undefined,
               totalUnits,

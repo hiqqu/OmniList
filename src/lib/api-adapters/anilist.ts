@@ -140,10 +140,46 @@ const MOCK_ANILIST_CATALOG: SearchResultItem[] = [
   },
 ];
 
+let popularAnimeCache: { items: SearchResultItem[]; expiresAt: number } | null = null;
+
 export class AniListAdapter implements MediaAdapter {
   async search(query: string): Promise<SearchResultItem[]> {
     const q = query.trim().toLowerCase();
-    if (!q) return MOCK_ANILIST_CATALOG;
+    if (!q) {
+      if (popularAnimeCache && Date.now() < popularAnimeCache.expiresAt) {
+        return popularAnimeCache.items;
+      }
+      try {
+        const res = await fetch(ANILIST_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({
+            query: `query { Page(perPage: 10) { media(id_in: [154587, 113415, 151807, 101922, 16498, 21], type: ANIME) { id coverImage { extraLarge large } } } }`,
+          }),
+          signal: AbortSignal.timeout(2500),
+        });
+        if (res.ok) {
+          const json = await res.json();
+          const liveMap = new Map<number, string>();
+          for (const m of json?.data?.Page?.media || []) {
+            const url = m?.coverImage?.extraLarge || m?.coverImage?.large;
+            if (m?.id && url) liveMap.set(m.id, url);
+          }
+          if (liveMap.size > 0) {
+            const items = MOCK_ANILIST_CATALOG.map((item) => {
+              const numId = Number(item.external_id.replace('anilist:', ''));
+              const liveUrl = liveMap.get(numId);
+              return liveUrl ? { ...item, coverUrl: liveUrl } : item;
+            });
+            popularAnimeCache = { items, expiresAt: Date.now() + 12 * 60 * 60 * 1000 };
+            return items;
+          }
+        }
+      } catch {
+        // Fallback to MOCK_ANILIST_CATALOG if offline
+      }
+      return MOCK_ANILIST_CATALOG;
+    }
 
     try {
       const gqlQuery = `
@@ -320,7 +356,7 @@ export class AniListAdapter implements MediaAdapter {
         sequelTitle: 'Solo Leveling: Arise from the Shadow (Staffel 2)',
         sequelType: 'anime',
         sequelCoverUrl:
-          'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx176274-P9a7sFzZf5cQ.jpg',
+          'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx176496-9BDMjAZGEbq4.png',
         releaseDate: '2025-01-05',
         status: 'releasing',
         badgeText: 'Staffel 2 verfügbar',

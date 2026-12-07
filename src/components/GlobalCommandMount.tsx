@@ -26,7 +26,7 @@ export const GlobalCommandMount: React.FC = () => {
   const [isHelpOpen, setIsHelpOpen] = useState(false);
 
   useEffect(() => {
-    if (pathname === '/') {
+    if (pathname === '/' || pathname === '/sammlung') {
       setIsPaletteOpen(false);
       setIsHelpOpen(false);
       return;
@@ -42,7 +42,7 @@ export const GlobalCommandMount: React.FC = () => {
     return () => window.removeEventListener('keydown', handleGlobalKey);
   }, [pathname]);
 
-  if (pathname === '/') return null;
+  if (pathname === '/' || pathname === '/sammlung') return null;
 
   const updateSessionDashboard = (patch: Record<string, any>) => {
     try {

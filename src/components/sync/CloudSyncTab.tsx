@@ -99,6 +99,7 @@ export const CloudSyncTab: React.FC<CloudSyncTabProps> = ({
   const [cloudAutoSync, setCloudAutoSync] = useState(false);
   const [pullMode, setPullMode] = useState<'merge' | 'replace'>('merge');
   const [confirmReplaceOpen, setConfirmReplaceOpen] = useState(false);
+  const [confirmRegenerateOpen, setConfirmRegenerateOpen] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -121,6 +122,7 @@ export const CloudSyncTab: React.FC<CloudSyncTabProps> = ({
     const code = createStrongSyncCode();
     setSyncCode(code);
     safeSetItem(STORAGE_SYNC_CODE_KEY, code);
+    setConfirmRegenerateOpen(false);
   };
 
   const handleCopyCode = async () => {
@@ -204,7 +206,16 @@ export const CloudSyncTab: React.FC<CloudSyncTabProps> = ({
         });
       }
     } catch {
-      setFeedback({ type: 'error', message: 'Netzwerk- oder Verschlüsselungsfehler beim Hochladen.' });
+      const offline = typeof navigator !== 'undefined' && !navigator.onLine;
+      const noCrypto = typeof window !== 'undefined' && !window.crypto?.subtle;
+      setFeedback({
+        type: 'error',
+        message: offline
+          ? 'Keine Internetverbindung. Du kannst deine Sammlung jederzeit lokal unter „Backup & Import“ als JSON-Datei sichern.'
+          : noCrypto
+          ? 'Verschlüsselung steht nur über HTTPS oder localhost zur Verfügung. Nutze HTTPS oder exportiere lokal als JSON.'
+          : 'Cloud-Sicherung fehlgeschlagen (Server nicht erreichbar). Tipp: Erstelle alternativ unter „Backup & Import“ ein lokales JSON-Backup.',
+      });
     } finally {
       setIsLoading(false);
     }
@@ -344,7 +355,13 @@ export const CloudSyncTab: React.FC<CloudSyncTabProps> = ({
         mergeSummary
       );
     } catch {
-      setFeedback({ type: 'error', message: 'Netzwerkfehler beim Abrufen der Daten.' });
+      const offline = typeof navigator !== 'undefined' && !navigator.onLine;
+      setFeedback({
+        type: 'error',
+        message: offline
+          ? 'Keine Internetverbindung beim Abrufen der Cloud-Daten. Bitte prüfe dein Netzwerk und versuche es erneut.'
+          : 'Verbindungsfehler beim Abrufen der Cloud-Daten. Prüfe deinen Sync-Code oder versuche es in wenigen Sekunden erneut.',
+      });
     } finally {
       setIsLoading(false);
     }
@@ -368,12 +385,49 @@ export const CloudSyncTab: React.FC<CloudSyncTabProps> = ({
           </label>
           <button
             type="button"
-            onClick={generateRandomCode}
+            onClick={() => {
+              if (syncCode.trim()) {
+                setConfirmRegenerateOpen((prev) => !prev);
+              } else {
+                generateRandomCode();
+              }
+            }}
             className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 underline"
           >
             Neu generieren
           </button>
         </div>
+
+        {confirmRegenerateOpen && (
+          <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] space-y-2">
+            <p className="text-text-primary">
+              Bisherigen Code <code className="font-mono font-bold">{syncCode}</code> wirklich ersetzen? Auf Zweitgeräten muss dann der neue Code genutzt werden.
+            </p>
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={handleCopyCode}
+                className="px-2.5 py-1 rounded-lg bg-surface hover:bg-surfaceHover border border-border font-semibold text-text-primary"
+              >
+                Alten Code erst kopieren
+              </button>
+              <button
+                type="button"
+                onClick={generateRandomCode}
+                className="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold"
+              >
+                Ja, neuen Code erzeugen
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmRegenerateOpen(false)}
+                className="px-2 py-1 text-text-muted hover:text-text-primary"
+              >
+                Abbrechen
+              </button>
+            </div>
+          </div>
+        )}
 
         <p className="text-xs text-text-muted leading-relaxed">
           Nutze diesen Code auf all deinen Geräten, um deine Mediensammlung abzugleichen. Tipp: Verwende lange Codes wie{' '}
@@ -440,7 +494,7 @@ export const CloudSyncTab: React.FC<CloudSyncTabProps> = ({
             <div className="space-y-1">
               <p className="text-[10px] text-sky-700 dark:text-sky-300 flex items-center gap-1">
                 <ShieldCheck className="w-3 h-3 shrink-0" />
-                Daten werden lokal mit AES-256-GCM verschlüsselt, bevor sie gesendet werden.
+                Daten werden lokal auf deinem Gerät verschlüsselt (AES-256), bevor sie gesendet werden.
               </p>
               <p className="text-[10px] text-amber-800 dark:text-amber-300 flex items-center gap-1">
                 <AlertTriangle className="w-3 h-3 shrink-0" />

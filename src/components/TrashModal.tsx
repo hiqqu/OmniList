@@ -277,7 +277,7 @@ export const TrashModal: React.FC<TrashModalProps> = ({
 
             {/* Filter Chips & Bulk Action Buttons */}
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full">
+              <div role="group" aria-label="Filter: Quelle und Medientyp" className="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full">
                 {(
                   [
                     { id: 'all', label: 'Alle' },
@@ -289,14 +289,15 @@ export const TrashModal: React.FC<TrashModalProps> = ({
                     { id: 'anime', label: 'Anime' },
                     { id: 'book', label: 'Bücher' },
                   ] as const
-                ).map((tf) => (
+                ).map((tf, idx) => (
+                  <React.Fragment key={tf.id}>
+                  {idx === 3 && <span aria-hidden="true" className="w-px h-4 bg-border shrink-0 mx-0.5" />}
                   <button
-                    key={tf.id}
                     type="button"
                     aria-pressed={typeFilter === tf.id}
                     onClick={() => setTypeFilter(tf.id)}
                     className={cn(
-                      'px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all shrink-0',
+                      'px-2.5 py-1.5 sm:py-1 min-h-[36px] sm:min-h-0 rounded-full text-[11px] font-semibold border transition-all shrink-0',
                       typeFilter === tf.id
                         ? 'bg-primary text-primary-foreground border-primary'
                         : 'bg-surfaceHover text-text-muted border-border hover:text-text-primary hover:bg-border/60'
@@ -304,6 +305,7 @@ export const TrashModal: React.FC<TrashModalProps> = ({
                   >
                     {tf.label}
                   </button>
+                  </React.Fragment>
                 ))}
               </div>
 

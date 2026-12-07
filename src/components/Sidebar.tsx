@@ -44,7 +44,6 @@ interface SidebarProps {
   selectedType: MediaType | 'all';
   onSelectType: (type: MediaType | 'all') => void;
   activeStatuses?: MediaStatus[];
-  onSelectStatus: (status: MediaStatus | 'all') => void;
   onlyOwned?: boolean;
   onToggleOnlyOwned?: () => void;
   customLists?: string[];
@@ -57,11 +56,7 @@ interface SidebarProps {
   trashCount?: number;
   onOpenTrashModal?: () => void;
   onOpenHelpModal?: () => void;
-  isCheckingSequels: boolean;
-  onCheckSequels: () => void;
   onOpenSyncModal?: () => void;
-  onQuickGamingSync?: () => void;
-  isQuickSyncing?: boolean;
   isMobileOpen?: boolean;
   onCloseMobile?: () => void;
   className?: string;
@@ -73,7 +68,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
   selectedType,
   onSelectType,
   activeStatuses,
-  onSelectStatus,
   onlyOwned = false,
   onToggleOnlyOwned,
   customLists = [],
@@ -86,11 +80,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   trashCount = 0,
   onOpenTrashModal,
   onOpenHelpModal,
-  isCheckingSequels,
-  onCheckSequels,
   onOpenSyncModal,
-  onQuickGamingSync,
-  isQuickSyncing = false,
   isMobileOpen = false,
   onCloseMobile,
   className,
@@ -115,6 +105,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
       return next;
     });
   };
+
+  useEffect(() => {
+    const handleSidebarShortcut = (e: KeyboardEvent) => {
+      if (e.key !== '[' || e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) return;
+      e.preventDefault();
+      toggleCollapsed();
+    };
+    window.addEventListener('keydown', handleSidebarShortcut);
+    return () => window.removeEventListener('keydown', handleSidebarShortcut);
+  }, []);
 
   useEffect(() => {
     if (!isMobileOpen || !onCloseMobile) return;
@@ -212,70 +215,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
     },
   ];
 
-  const statusFilters: {
-    id: MediaStatus | 'all';
-    label: string;
-    icon: React.ReactNode;
-    activeStyle: string;
-    hoverStyle: string;
-  }[] = [
-    {
-      id: 'all',
-      label: 'Alle Status',
-      icon: <Library className="w-3.5 h-3.5" />,
-      activeStyle: 'bg-primary text-primary-foreground border-primary font-semibold',
-      hoverStyle: 'text-text-muted hover:bg-surfaceHover hover:text-text-primary',
-    },
-    {
-      id: 'in_progress',
-      label: 'Gerade dabei',
-      icon: <Clock className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />,
-      activeStyle: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border-emerald-500/30 font-semibold',
-      hoverStyle: 'text-text-muted hover:bg-emerald-500/10 hover:text-emerald-700 dark:hover:text-emerald-300',
-    },
-    {
-      id: 'planned',
-      label: 'Geplant',
-      icon: <BookmarkCheck className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />,
-      activeStyle: 'bg-sky-500/15 text-sky-800 dark:text-sky-200 border-sky-500/30 font-semibold',
-      hoverStyle: 'text-text-muted hover:bg-sky-500/10 hover:text-sky-700 dark:hover:text-sky-300',
-    },
-    {
-      id: 'completed',
-      label: 'Beendet',
-      icon: <CheckCircle2 className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />,
-      activeStyle: 'bg-indigo-500/15 text-indigo-800 dark:text-indigo-200 border-indigo-500/30 font-semibold',
-      hoverStyle: 'text-text-muted hover:bg-indigo-500/10 hover:text-indigo-700 dark:hover:text-indigo-300',
-    },
-    {
-      id: 'paused',
-      label: 'Pausiert',
-      icon: <PauseCircle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />,
-      activeStyle: 'bg-amber-500/15 text-amber-800 dark:text-amber-200 border-amber-500/30 font-semibold',
-      hoverStyle: 'text-text-muted hover:bg-amber-500/10 hover:text-amber-700 dark:hover:text-amber-300',
-    },
-    {
-      id: 'dropped',
-      label: 'Abgebrochen',
-      icon: <XCircle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />,
-      activeStyle: 'bg-rose-500/15 text-rose-800 dark:text-rose-200 border-rose-500/30 font-semibold',
-      hoverStyle: 'text-text-muted hover:bg-rose-500/10 hover:text-rose-700 dark:hover:text-rose-300',
-    },
-    {
-      id: 'not_interested',
-      label: 'Kein Interesse',
-      icon: <Ban className="w-3.5 h-3.5 text-text-muted" />,
-      activeStyle: 'bg-surfaceHover text-text-primary border-border font-semibold',
-      hoverStyle: 'text-text-muted hover:bg-surfaceHover hover:text-text-primary',
-    },
-    {
-      id: 'live_service',
-      label: 'Live-Service',
-      icon: <Infinity className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />,
-      activeStyle: 'bg-cyan-500/15 text-cyan-800 dark:text-cyan-200 border-cyan-500/30 font-semibold',
-      hoverStyle: 'text-text-muted hover:bg-cyan-500/10 hover:text-cyan-700 dark:hover:text-cyan-300',
-    },
-  ];
 
   const renderContent = (isMobile: boolean) => {
     const collapsed = !isMobile && isCollapsed;
@@ -340,7 +279,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               type="button"
               aria-current={currentView === 'dashboard' ? 'page' : undefined}
-              aria-label="Meine Sammlung"
+              aria-label={`Meine Sammlung (${totalMediaCount})`}
               title={collapsed ? `Meine Sammlung (${totalMediaCount})` : undefined}
               onClick={() => handleItemClick(() => onSelectView('dashboard'))}
               className={cn(
@@ -379,7 +318,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               type="button"
               aria-current={currentView === 'sequel_radar' ? 'page' : undefined}
-              aria-label="Sequel Radar"
+              aria-label={`Sequel Radar${sequelCount > 0 ? ` (${sequelCount} neu)` : ''}`}
               title={collapsed ? `Sequel Radar${sequelCount > 0 ? ` (${sequelCount} neu)` : ''}` : undefined}
               onClick={() => handleItemClick(() => onSelectView('sequel_radar'))}
               className={cn(
@@ -700,8 +639,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               type="button"
               onClick={() => handleItemClick(onOpenHelpModal)}
-              aria-label="Hilfe & Überblick"
-              title={collapsed ? 'Hilfe & Überblick' : undefined}
+              aria-label="Hilfe & Tastenkürzel"
+              title={collapsed ? 'Hilfe & Tastenkürzel' : undefined}
               className="inline-flex items-center gap-2 hover:text-text-primary transition-colors font-medium px-3 py-1"
             >
               <HelpCircle className="w-3.5 h-3.5 shrink-0" />
@@ -711,15 +650,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   collapsed ? 'max-w-0 opacity-0' : 'max-w-[150px] opacity-100'
                 )}
               >
-                Hilfe &amp; Überblick
+                Hilfe &amp; Tastenkürzel
               </span>
             </button>
           ) : (
             <Link
               href="/"
               onClick={() => onCloseMobile?.()}
-              aria-label="Hilfe & Überblick"
-              title={collapsed ? 'Hilfe & Überblick' : undefined}
+              aria-label="Hilfe & Tastenkürzel"
+              title={collapsed ? 'Hilfe & Tastenkürzel' : undefined}
               className="inline-flex items-center gap-2 hover:text-text-primary transition-colors font-medium px-3 py-1"
             >
               <HelpCircle className="w-3.5 h-3.5 shrink-0" />
@@ -729,7 +668,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   collapsed ? 'max-w-0 opacity-0' : 'max-w-[150px] opacity-100'
                 )}
               >
-                Hilfe &amp; Überblick
+                Hilfe &amp; Tastenkürzel
               </span>
             </Link>
           )}
@@ -771,7 +710,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       <aside
         className={cn(
-          'relative hidden lg:flex flex-shrink-0 bg-surface border-r border-border flex-col h-screen sticky top-0 select-none z-40 transition-[width] duration-200 ease-out',
+          'hidden lg:flex flex-shrink-0 bg-surface border-r border-border flex-col h-screen sticky top-0 select-none z-40 transition-[width] duration-200 ease-out',
           isCollapsed ? 'w-[72px]' : 'w-64 xl:w-72',
           className
         )}
@@ -780,11 +719,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
           type="button"
           onClick={toggleCollapsed}
           aria-expanded={!isCollapsed}
-          aria-label={isCollapsed ? 'Seitenleiste ausklappen' : 'Seitenleiste einklappen'}
-          title={isCollapsed ? 'Seitenleiste ausklappen' : 'Seitenleiste einklappen'}
-          className="absolute -right-3.5 top-5 z-40 w-7 h-7 rounded-full bg-surface hover:bg-surfaceHover text-text-muted hover:text-text-primary border border-border shadow-sm flex items-center justify-center transition-colors"
+          aria-label={isCollapsed ? 'Seitenleiste ausklappen ([)' : 'Seitenleiste einklappen ([)'}
+          title={isCollapsed ? 'Seitenleiste ausklappen ([)' : 'Seitenleiste einklappen ([)'}
+          className="absolute -right-4 top-5 z-40 w-8 h-8 rounded-full bg-surface hover:bg-surfaceHover text-text-muted hover:text-text-primary border border-border shadow-sm flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
         >
-          {isCollapsed ? <PanelLeftOpen className="w-3.5 h-3.5" /> : <PanelLeftClose className="w-3.5 h-3.5" />}
+          {isCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
         </button>
         <div className="flex flex-col h-full w-full overflow-x-hidden">
           {renderContent(false)}

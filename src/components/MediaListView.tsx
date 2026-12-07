@@ -148,7 +148,7 @@ export const MediaListView: React.FC<MediaListViewProps> = React.memo(({
                     aria-pressed={isSelected}
                     aria-label={`${item.title} auswählen`}
                     className={cn(
-                      'w-8 h-8 sm:w-6 sm:h-6 rounded-md border flex items-center justify-center shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
+                      'w-11 h-11 sm:w-6 sm:h-6 rounded-md border flex items-center justify-center shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
                       isSelected
                         ? 'bg-accent border-primary text-accent-foreground'
                         : 'bg-background border-text-muted/50 text-transparent hover:border-primary'
@@ -185,7 +185,7 @@ export const MediaListView: React.FC<MediaListViewProps> = React.memo(({
                       onClick={(e) =>
                         navigateWithViewTransition(router, `/media/${encodeURIComponent(item.id)}`, e)
                       }
-                      className="text-sm font-bold text-text-primary hover:text-text-primary truncate"
+                      className="text-sm font-bold text-text-primary hover:underline underline-offset-2 truncate"
                     >
                       {item.title}
                     </Link>
@@ -368,7 +368,7 @@ export const MediaListView: React.FC<MediaListViewProps> = React.memo(({
                         ? `+1 Std. Spielzeit für ${item.title}`
                         : `Fortschritt ${incrementInfo.label} für ${item.title}`
                     }
-                    className="p-2 sm:p-1.5 rounded-lg bg-background hover:bg-surfaceHover border border-border text-text-primary shrink-0 transition-colors"
+                    className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-2 sm:p-1.5 rounded-lg bg-background hover:bg-surfaceHover border border-border text-text-primary shrink-0 transition-colors"
                   >
                     <Plus className="w-3.5 h-3.5" />
                   </button>
@@ -408,7 +408,7 @@ export const MediaListView: React.FC<MediaListViewProps> = React.memo(({
                         aria-checked={Math.round(item.rating || 0) === star}
                         onClick={() => onSetRating(item.id, item.rating === star ? 0 : star)}
                         aria-label={`${star} ${star === 1 ? 'Stern' : 'Sterne'} bewerten`}
-                        className="p-1.5 hover:scale-110 transition-transform rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                        className="min-w-[40px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-1.5 hover:scale-110 transition-transform rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                       >
                         <Star
                           className={cn(
@@ -442,13 +442,13 @@ export const MediaListView: React.FC<MediaListViewProps> = React.memo(({
               </div>
 
               {/* Column 6: Actions */}
-              <div className="flex items-center justify-end gap-1">
+              <div className="flex items-center justify-end gap-2 sm:gap-1">
                 <button
                   type="button"
                   onClick={() => onEdit(item)}
                   aria-label={`${item.title} bearbeiten`}
                   title="Bearbeiten"
-                  className="p-2 sm:p-1.5 rounded-lg text-text-muted hover:text-amber-700 dark:hover:text-amber-300 hover:bg-surfaceHover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                  className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-2 sm:p-1.5 rounded-lg text-text-muted hover:text-amber-700 dark:hover:text-amber-300 hover:bg-surfaceHover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                 >
                   <Edit2 className="w-3.5 h-3.5" />
                 </button>
@@ -457,7 +457,7 @@ export const MediaListView: React.FC<MediaListViewProps> = React.memo(({
                   onClick={() => onDelete(item.id)}
                   aria-label={`${item.title} in den Papierkorb verschieben`}
                   title="In den Papierkorb verschieben (Rückgängig möglich)"
-                  className="p-2 sm:p-1.5 rounded-lg text-text-muted hover:text-rose-700 dark:hover:text-rose-400 hover:bg-rose-500/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                  className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-2 sm:p-1.5 rounded-lg text-text-muted hover:text-rose-700 dark:hover:text-rose-400 hover:bg-rose-500/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>

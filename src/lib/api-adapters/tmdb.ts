@@ -1,5 +1,10 @@
 import { SearchResultItem, MediaItem, SequelNotification, SeasonInfo } from '@/types/media';
 import { MediaAdapter } from './types';
+import {
+  verifyImageUrl,
+  resolveMovieCoverUrl,
+  resolveShowCoverUrl,
+} from '@/lib/media-cover-resolver';
 
 const TMDB_API_KEY = process.env.TMDB_API_KEY;
 const TMDB_BASE_URL = 'https://api.themoviedb.org/3';
@@ -259,7 +264,7 @@ export const POPULAR_TMDB_CATALOG: SearchResultItem[] = [
     title: 'Spider-Man 2',
     originalTitle: 'Spider-Man 2 (2004)',
     type: 'movie',
-    coverUrl: 'https://m.media-amazon.com/images/M/MV5BNGQ0YTQyYTgtNWI2YS00NTE2LWJmNDEtM2E1NjlmY2VkY2E4XkEyXkFqcGc@._V1_QL75_UY562_CR0,0,380,562_.jpg',
+    coverUrl: 'https://upload.wikimedia.org/wikipedia/en/4/4e/Spider-Man_2_USA_poster.jpg',
     releaseDate: '2004-06-30',
     summary: 'Peter Parker hadert mit seinem Doppelleben als Superheld und Student, während Dr. Otto Octavius als Doc Ock New York bedroht.',
     genres: ['Action', 'Sci-Fi'],
@@ -844,6 +849,29 @@ export class TMDBAdapter implements MediaAdapter {
     }
 
     if (combined.length > 0) {
+      // Verify and repair OMDb/Amazon or placeholder covers on top results so 404 images never reach UI
+      await Promise.allSettled(
+        combined.slice(0, 8).map(async (item) => {
+          const isPlaceholder = !item.coverUrl || item.coverUrl.startsWith('data:image/svg+xml');
+          const needsVerify = item.id.startsWith('omdb:') || item.coverUrl.includes('m.media-amazon.com');
+          if (!isPlaceholder && !needsVerify) return;
+
+          if (!isPlaceholder && (await verifyImageUrl(item.coverUrl, 1800))) {
+            return;
+          }
+
+          const year = item.releaseDate?.slice(0, 4);
+          const repaired =
+            item.type === 'show'
+              ? await resolveShowCoverUrl({ title: item.title })
+              : await resolveMovieCoverUrl({ title: item.title, year });
+          if (repaired) {
+            item.coverUrl = repaired;
+          } else if (isPlaceholder) {
+            item.coverUrl = createSvgPlaceholder(item.title, item.type);
+          }
+        })
+      );
       return combined;
     }
 
@@ -894,7 +922,7 @@ export class TMDBAdapter implements MediaAdapter {
         parentCoverUrl: item.coverUrl,
         sequelTitle: 'Severance (Staffel 2)',
         sequelType: 'show',
-        sequelCoverUrl: '',
+        sequelCoverUrl: 'https://static.tvmaze.com/uploads/images/original_untouched/548/1371406.jpg',
         releaseDate: '2025-01-17',
         status: 'releasing',
         badgeText: 'Staffel 2 verfügbar',
@@ -919,7 +947,7 @@ export class TMDBAdapter implements MediaAdapter {
         parentCoverUrl: item.coverUrl,
         sequelTitle: 'The Last of Us (Staffel 2)',
         sequelType: 'show',
-        sequelCoverUrl: '',
+        sequelCoverUrl: 'https://static.tvmaze.com/uploads/images/original_untouched/563/1409008.jpg',
         releaseDate: '2025-04-01',
         status: 'announced',
         badgeText: 'Neu angekündigt',
@@ -944,7 +972,7 @@ export class TMDBAdapter implements MediaAdapter {
         parentCoverUrl: item.coverUrl,
         sequelTitle: 'Arcane: Staffel 2',
         sequelType: 'show',
-        sequelCoverUrl: '',
+        sequelCoverUrl: 'https://static.tvmaze.com/uploads/images/original_untouched/536/1340287.jpg',
         releaseDate: '2024-11-09',
         status: 'released',
         badgeText: 'Staffel 2 verfügbar',

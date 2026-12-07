@@ -149,27 +149,27 @@ function PosterArtwork({
     severance: {
       bg: 'from-[#0d1f26] via-[#132f38] to-[#081014]',
       accent: 'border-[#7dd3fc]/30',
-      badge: 'bg-amber-500/20 text-amber-200 border-amber-400/30',
+      badge: 'bg-black/75 text-white border-white/25',
     },
     frieren: {
       bg: 'from-[#0f172a] via-[#172554] to-[#090d16]',
       accent: 'border-sky-300/30',
-      badge: 'bg-sky-500/20 text-sky-200 border-sky-400/30',
+      badge: 'bg-black/75 text-white border-white/25',
     },
     dune: {
       bg: 'from-[#29170b] via-[#5c2d12] to-[#140a04]',
       accent: 'border-orange-300/30',
-      badge: 'bg-orange-500/20 text-orange-200 border-orange-400/30',
+      badge: 'bg-black/75 text-white border-white/25',
     },
     elden: {
       bg: 'from-[#1a160c] via-[#3a2f15] to-[#0a0905]',
       accent: 'border-amber-300/35',
-      badge: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/30',
+      badge: 'bg-black/75 text-white border-white/25',
     },
     bladerunner: {
       bg: 'from-[#18181b] via-[#27272a] to-[#09090b]',
       accent: 'border-rose-300/30',
-      badge: 'bg-rose-500/20 text-rose-200 border-rose-400/30',
+      badge: 'bg-black/75 text-white border-white/25',
     },
   };
 
@@ -229,16 +229,14 @@ function PosterArtwork({
         </div>
       )}
 
-      <div className="relative z-10 flex items-center justify-between gap-2">
-        <span
-          className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono uppercase tracking-wider border ${s.badge}`}
-        >
+      <div className="relative z-10 flex items-center justify-between gap-2 shrink-0">
+        <span className="inline-flex items-center px-2 py-0.5 rounded bg-black/80 text-white text-xs font-mono font-semibold uppercase tracking-wider border border-white/25 shadow-sm">
           {categoryLabel}
         </span>
       </div>
 
-      <div className="relative z-10">
-        <p className="font-display font-bold uppercase tracking-tight text-white text-lg leading-none drop-shadow-sm">
+      <div className="relative z-10 mt-auto pt-3">
+        <p className="font-display font-bold uppercase tracking-tight text-white text-base sm:text-lg leading-tight drop-shadow-sm line-clamp-2">
           {title}
         </p>
       </div>
@@ -282,7 +280,7 @@ export function InteractiveHeroPreview() {
           <span className="w-2.5 h-2.5 rounded-full bg-border" />
           <span className="w-2.5 h-2.5 rounded-full bg-border" />
           <span className="w-2.5 h-2.5 rounded-full bg-border" />
-          <span className="ml-2 text-[11px] font-mono text-text-muted truncate">
+          <span className="ml-2 text-xs font-mono text-text-muted truncate">
             omnilist.app — Lokale Bibliothek
           </span>
         </div>
@@ -292,17 +290,17 @@ export function InteractiveHeroPreview() {
             <button
               type="button"
               onClick={handleReset}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-mono text-text-muted hover:text-text-primary hover:bg-surfaceHover transition-colors"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-mono text-text-muted hover:text-text-primary hover:bg-surfaceHover transition-colors"
               aria-label="Demo-Fortschritt zurücksetzen"
             >
               <RotateCcw className="w-3 h-3" />
               <span className="hidden sm:inline">Reset</span>
             </button>
           )}
-          <div className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-border bg-surface text-[11px] font-mono text-text-muted">
+          <div className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-border bg-surface text-xs font-mono text-text-muted">
             <Search className="w-3 h-3" />
             <span>Suche</span>
-            <kbd className="px-1 py-0.5 rounded bg-background border border-border text-[10px] text-text-primary">
+            <kbd className="px-1 py-0.5 rounded bg-background border border-border text-xs text-text-primary">
               Strg+K
             </kbd>
           </div>
@@ -325,7 +323,7 @@ export function InteractiveHeroPreview() {
             type="button"
             onClick={() => setShowRadarDrawer((v) => !v)}
             aria-expanded={showRadarDrawer}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#0a0a0a] text-[#c8e636] text-[11px] font-semibold hover:bg-black/85 transition-colors active:scale-95"
+            className="inline-flex items-center gap-1 min-h-[44px] sm:min-h-0 px-3 py-1.5 sm:py-1 rounded-full bg-[#0a0a0a] text-[#c8e636] text-xs font-semibold hover:bg-black/85 transition-colors active:scale-95"
           >
             <span>{showRadarDrawer ? 'Ausblenden' : 'Funde ansehen'}</span>
             {showRadarDrawer ? (
@@ -345,11 +343,11 @@ export function InteractiveHeroPreview() {
               >
                 <div className="min-w-0">
                   <p className="font-semibold truncate">{det.sequel}</p>
-                  <p className="text-[11px] text-neutral-400 truncate">
+                  <p className="text-xs text-neutral-400 truncate">
                     Basis: {det.source}
                   </p>
                 </div>
-                <span className="shrink-0 px-1.5 py-0.5 rounded bg-[#c8e636]/15 text-[#c8e636] font-mono text-[10px]">
+                <span className="shrink-0 px-1.5 py-0.5 rounded bg-[#c8e636]/15 text-[#c8e636] font-mono text-xs">
                   {det.badge}
                 </span>
               </div>
@@ -373,7 +371,7 @@ export function InteractiveHeroPreview() {
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => setActiveFilter(filter.id)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all active:scale-95 ${
+                className={`inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-0 px-3.5 sm:px-3 py-1.5 rounded-full text-xs font-semibold transition-all active:scale-95 ${
                   isActive
                     ? 'bg-primary text-primary-foreground shadow-sm'
                     : 'bg-background text-text-muted border border-border hover:text-text-primary hover:bg-surfaceHover'
@@ -386,7 +384,7 @@ export function InteractiveHeroPreview() {
           })}
         </div>
 
-        <span className="text-[11px] font-mono text-text-muted tabular-nums">
+        <span className="text-xs font-mono text-text-muted tabular-nums">
           {visibleItems.length} {visibleItems.length === 1 ? 'Eintrag' : 'Einträge'} · klicke +1
         </span>
       </div>
@@ -401,7 +399,7 @@ export function InteractiveHeroPreview() {
             return (
               <div
                 key={item.id}
-                className="group rounded-xl border border-border bg-background/60 p-2.5 flex flex-col justify-between gap-2.5 hover:border-primary/40 transition-colors"
+                className="group p-2.5 rounded-xl hover:bg-background/60 flex flex-col justify-between gap-2.5 hover:border-primary/40 transition-colors"
               >
                 <div className="space-y-2">
                   <PosterArtwork
@@ -411,17 +409,17 @@ export function InteractiveHeroPreview() {
                     coverUrl={item.coverUrl}
                   />
                   <div>
-                    <h3 className="text-xs font-bold text-text-primary truncate">
+                    <p className="text-xs font-bold text-text-primary truncate">
                       {item.title}
-                    </h3>
-                    <p className="text-[11px] text-text-muted truncate">
+                    </p>
+                    <p className="text-xs text-text-muted truncate">
                       {item.meta}
                     </p>
                   </div>
                 </div>
 
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-1 text-[11px] font-mono tabular-nums text-text-muted">
+                  <div className="flex items-center justify-between gap-1 text-xs font-mono tabular-nums text-text-muted">
                     <span>
                       {item.current}/{item.total} {item.unit}
                     </span>
@@ -446,7 +444,7 @@ export function InteractiveHeroPreview() {
                     type="button"
                     disabled={isDone}
                     onClick={() => handleIncrement(item.id)}
-                    className={`w-full min-h-[34px] rounded-lg text-[11px] font-mono font-semibold inline-flex items-center justify-center gap-1 transition-all active:scale-95 ${
+                    className={`w-full min-h-[44px] sm:min-h-[34px] rounded-lg text-xs font-mono font-semibold inline-flex items-center justify-center gap-1 transition-all active:scale-95 ${
                       isDone
                         ? 'bg-surface border border-border text-text-muted cursor-default'
                         : 'bg-surface hover:bg-surfaceHover border border-border text-text-primary hover:border-primary/50'

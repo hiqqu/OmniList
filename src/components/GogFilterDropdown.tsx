@@ -240,6 +240,7 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
       default:
         return [
           { id: 'status', label: 'Status', count: filters.statuses.length },
+          { id: 'types', label: 'Medientypen', count: (filters.types || []).length },
           { id: 'rating', label: 'Bewertung', count: filters.ratings.length },
           { id: 'ownership', label: 'Besitz', count: (filters.ownership || []).length },
           ...customListsCat,
@@ -314,7 +315,7 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
       role="checkbox"
       aria-checked={isChecked}
       onClick={() => toggleItem(category, id)}
-      className="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg hover:bg-surfaceHover cursor-pointer text-xs text-text-primary transition-colors select-none text-left"
+      className="w-full flex items-center gap-2.5 px-2.5 min-h-[44px] sm:min-h-0 py-1.5 rounded-lg hover:bg-surfaceHover cursor-pointer text-xs text-text-primary transition-colors select-none text-left"
     >
       <span
         className={cn(
@@ -643,7 +644,7 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
           {/* Responsive Two-Column Layout */}
           <div className="flex flex-col sm:flex-row sm:divide-x divide-y sm:divide-y-0 divide-border min-h-[240px] max-h-[70vh] sm:max-h-[380px]">
             {/* Categories */}
-            <div className="w-full sm:w-[175px] py-2 sm:py-1.5 bg-background shrink-0 flex flex-wrap sm:flex-nowrap sm:flex-col sm:overflow-y-auto gap-1 sm:gap-0 px-2 sm:px-0">
+            <div className="w-full sm:w-[175px] py-2 sm:py-1.5 bg-background shrink-0 flex flex-nowrap overflow-x-auto scrollbar-none sm:flex-col sm:overflow-x-visible sm:overflow-y-auto gap-1 sm:gap-0 px-2 sm:px-0">
               {categories.map((cat) => {
                 const isActive = activeCategory === cat.id;
                 return (

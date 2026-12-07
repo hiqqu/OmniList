@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Trash2, Unlink, X, Gamepad2 } from 'lucide-react';
 import { MediaItem, ConnectedGameService } from '@/types/media';
 import { getItemGameConnections } from '@/lib/gaming-sync';
@@ -25,6 +25,18 @@ export const MultiPlatformDeleteModal: React.FC<MultiPlatformDeleteModalProps> =
   onUnlinkPlatform,
 }) => {
   const trapRef = useFocusTrap<HTMLDivElement>(Boolean(item));
+
+  useEffect(() => {
+    if (!item) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [item, onClose]);
 
   if (!item) return null;
   const connections = getItemGameConnections(item);

@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   Search,
@@ -9,8 +9,10 @@ import {
   Radar,
   Sun,
   Moon,
+  Command,
 } from 'lucide-react';
 import { GalaxySortKey, GalaxyGroupKey, GalaxyFilterState, MediaType } from '@/types/media';
+import { cn } from '@/lib/utils';
 import { GogSortDropdown } from './GogSortDropdown';
 import { GogFilterDropdown } from './GogFilterDropdown';
 import { useTheme } from '@/context/ThemeContext';
@@ -61,10 +63,20 @@ export const Header: React.FC<HeaderProps> = ({
   isRadarView = false,
 }) => {
   const { resolvedTheme, toggleTheme } = useTheme();
+  const [shortcutLabel, setShortcutLabel] = useState('Strg+K');
+
+  useEffect(() => {
+    if (typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent)) {
+      setShortcutLabel('⌘K');
+    }
+  }, []);
 
   return (
     <header className="sticky top-0 z-30 bg-background border-b border-border px-3 sm:px-6 py-2.5 sm:py-3.5 transition-colors">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 max-w-[1920px] mx-auto w-full">
+      <div className={cn(
+        'flex justify-between gap-2 sm:gap-3 max-w-[1920px] mx-auto w-full',
+        !isEmptyLibrary && !isRadarView ? 'flex-col sm:flex-row sm:items-center' : 'flex-row items-center'
+      )}>
         {/* Top row: Brand (mobile) + Search */}
         <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
           <Link
@@ -77,6 +89,12 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
             <span className="inline lg:hidden">OmniList</span>
           </Link>
+
+          {isRadarView && (
+            <span className="font-display font-extrabold text-sm uppercase tracking-tight text-text-primary truncate">
+              Sequel Radar
+            </span>
+          )}
 
           {/* Search Bar (hidden when library is empty or in Sequel Radar view) */}
           {!isEmptyLibrary && !isRadarView && (
@@ -104,16 +122,6 @@ export const Header: React.FC<HeaderProps> = ({
                     <X className="w-4 h-4" />
                   </button>
                 )}
-                {onOpenCommandPalette && !searchQuery && (
-                  <button
-                    type="button"
-                    onClick={onOpenCommandPalette}
-                    className="hidden md:inline-flex items-center gap-1 px-2 py-0.5 mr-1 rounded-full bg-background border border-border hover:border-primary text-[10px] font-mono text-text-muted hover:text-text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
-                    title="Schnellbefehle & Navigation (Strg+K)"
-                  >
-                    <span>Strg+K</span>
-                  </button>
-                )}
               </div>
             </div>
           )}
@@ -121,6 +129,18 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* Controls */}
         <div className="flex items-center gap-1.5 sm:gap-2.5 justify-between sm:justify-end shrink-0 flex-wrap">
+          {onOpenCommandPalette && (
+            <button
+              type="button"
+              onClick={onOpenCommandPalette}
+              aria-label={`Schnellbefehle & Navigation (${shortcutLabel})`}
+              title={`Schnellbefehle & Navigation (${shortcutLabel})`}
+              className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 inline-flex items-center justify-center gap-1.5 px-2.5 py-2 sm:py-1.5 rounded-full bg-surface hover:bg-surfaceHover border border-border hover:border-primary text-[11px] font-mono text-text-muted hover:text-text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+            >
+              <Command className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">{shortcutLabel}</span>
+            </button>
+          )}
           {!isEmptyLibrary && !isRadarView && (
             <>
               <GogFilterDropdown

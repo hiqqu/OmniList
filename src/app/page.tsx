@@ -109,8 +109,8 @@ const MEDIA_WORLDS = [
     title: 'Videospiele',
     unit: 'Spielzeit & %',
     description: 'Story, 100 %, Trophäen, Live-Service & „Kein Interesse“-Status.',
-    icon: <Gamepad2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />,
-    dotClass: 'bg-emerald-600 dark:bg-emerald-400',
+    icon: <Gamepad2 className="w-4 h-4 text-purple-700 dark:text-purple-400" />,
+    dotClass: 'bg-purple-600 dark:bg-purple-400',
     fragmentLabel: '48 Std. · Story 62%',
     fragmentBadge: 'Steam · PSN · GOG',
   },
@@ -139,7 +139,7 @@ export default function WelcomePage() {
               <span className="font-display font-extrabold text-xl uppercase tracking-tight text-text-primary block leading-none">
                 OmniList
               </span>
-              <span className="text-[11px] text-text-muted">Medien-Tracker &amp; Radar</span>
+              <span className="text-xs text-text-muted">Medien-Tracker &amp; Radar</span>
             </div>
           </Link>
 
@@ -183,7 +183,7 @@ export default function WelcomePage() {
               href="/sammlung"
               className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] px-4 py-2 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground font-bold shadow-sm transition-all active:scale-95"
             >
-              <span>App öffnen</span>
+              <span className="whitespace-nowrap">App öffnen</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
@@ -249,7 +249,7 @@ export default function WelcomePage() {
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <Lock className="w-3.5 h-3.5 text-text-primary" />
-                  AES-256-GCM Sync optional
+                  Optionaler verschlüsselter Sync (AES-256)
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <HardDrive className="w-3.5 h-3.5 text-text-primary" />
@@ -260,6 +260,7 @@ export default function WelcomePage() {
 
             {/* Interactive Browser-Framed App Preview */}
             <ScrollReveal>
+              <h2 className="sr-only">Interaktive Vorschau</h2>
               <InteractiveHeroPreview />
             </ScrollReveal>
           </div>
@@ -303,28 +304,28 @@ export default function WelcomePage() {
                     <span className="text-xs font-mono font-semibold uppercase tracking-wider text-text-primary">
                       Radar-Scan · Beispiel-Treffer
                     </span>
-                    <span className="text-[11px] font-mono text-text-muted">
+                    <span className="text-xs font-mono text-text-muted">
                       Klicke zum Testen
                     </span>
                   </div>
 
-                  <div className="space-y-3">
+                  <div>
                     {RADAR_FEED.map((item) => {
                       const isAdded = bookmarkedRadarIds.includes(item.id);
                       return (
                         <div
                           key={item.id}
-                          className="rounded-xl border border-border bg-background/70 p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                          className="border-t border-border first:border-t-0 py-3.5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                         >
                           <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] items-start sm:items-center gap-2 sm:gap-3 flex-1 min-w-0">
                             <div className="min-w-0">
-                              <p className="text-[11px] font-mono text-text-muted">
+                              <p className="text-xs font-mono text-text-muted">
                                 In deiner Liste
                               </p>
                               <p className="text-sm font-bold text-text-primary truncate">
                                 {item.sourceTitle}
                               </p>
-                              <p className="text-[11px] text-text-muted truncate">
+                              <p className="text-xs text-text-muted truncate">
                                 {item.sourceStatus}
                               </p>
                             </div>
@@ -334,14 +335,14 @@ export default function WelcomePage() {
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5">
                                 <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-[#c8e636]" />
-                                <span className="text-[11px] font-mono text-text-muted">
+                                <span className="text-xs font-mono text-text-muted">
                                   Neu erkannt · {item.category}
                                 </span>
                               </div>
                               <p className="text-sm font-bold text-text-primary truncate">
                                 {item.detectedTitle}
                               </p>
-                              <p className="text-[11px] text-text-muted truncate">
+                              <p className="text-xs text-text-muted truncate">
                                 {item.detectedMeta}
                               </p>
                             </div>
@@ -417,22 +418,22 @@ export default function WelcomePage() {
                           {world.title}
                         </h3>
                       </div>
-                      <p className="text-[11px] font-mono text-text-muted mt-0.5">
+                      <p className="text-xs font-mono text-text-muted mt-0.5">
                         Einheit: {world.unit}
                       </p>
                     </div>
 
-                    <p className="text-xs text-text-muted leading-relaxed">
+                    <p className="text-xs text-text-muted leading-relaxed text-pretty">
                       {world.description}
                     </p>
                   </div>
 
                   {/* Mini UI Fragment */}
-                  <div className="rounded-xl border border-border bg-background/80 p-2.5 space-y-1">
+                  <div className="border-t border-border pt-2.5 space-y-1">
                     <p className="font-mono text-xs font-semibold text-text-primary tabular-nums">
                       {world.fragmentLabel}
                     </p>
-                    <p className="font-mono text-[10px] text-text-muted truncate">
+                    <p className="font-mono text-xs text-text-muted truncate">
                       {world.fragmentBadge}
                     </p>
                   </div>
@@ -471,13 +472,13 @@ export default function WelcomePage() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <ScrollReveal delayMs={0} className="h-full">
               <div className="h-full rounded-2xl border border-border bg-surface p-6 space-y-2.5">
-                <div className="w-10 h-10 rounded-xl bg-background border border-border flex items-center justify-center">
-                  <HardDrive className="w-5 h-5 text-text-primary" />
-                </div>
-                <h3 className="text-sm font-bold text-text-primary">
-                  Lokal im Browser (localStorage)
+                <h3 className="flex items-start gap-2 text-sm font-bold text-text-primary">
+                  <HardDrive className="w-4 h-4 shrink-0 mt-0.5 text-text-primary" />
+                  <span>
+                  Lokal im Browser gespeichert
+                  </span>
                 </h3>
-                <p className="text-xs text-text-muted leading-relaxed">
+                <p className="text-xs text-text-muted leading-relaxed text-pretty">
                   Deine Sammlung startet sofort ohne Konto oder Pflicht-Datenbank. Alle Einträge bleiben lokal auf deinem Gerät.
                 </p>
               </div>
@@ -485,13 +486,13 @@ export default function WelcomePage() {
 
               <ScrollReveal delayMs={75} className="h-full">
               <div className="h-full rounded-2xl border border-border bg-surface p-6 space-y-2.5">
-                <div className="w-10 h-10 rounded-xl bg-background border border-border flex items-center justify-center">
-                  <ShieldCheck className="w-5 h-5 text-emerald-700 dark:text-[#c8e636]" />
-                </div>
-                <h3 className="text-sm font-bold text-text-primary">
-                  Optionaler AES-256-GCM Sync
+                <h3 className="flex items-start gap-2 text-sm font-bold text-text-primary">
+                  <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5 text-emerald-700 dark:text-[#c8e636]" />
+                  <span>
+                  Optionaler Sync, auf deinem Gerät verschlüsselt (AES-256)
+                  </span>
                 </h3>
-                <p className="text-xs text-text-muted leading-relaxed">
+                <p className="text-xs text-text-muted leading-relaxed text-pretty">
                   Gerätewechsel per Sync-Code mit clientseitiger Verschlüsselung – ergänzt durch jederzeitigen JSON-Export.
                 </p>
               </div>
@@ -499,13 +500,13 @@ export default function WelcomePage() {
 
               <ScrollReveal delayMs={150} className="h-full">
               <div className="h-full rounded-2xl border border-border bg-surface p-6 space-y-2.5">
-                <div className="w-10 h-10 rounded-xl bg-background border border-border flex items-center justify-center">
-                  <Command className="w-5 h-5 text-text-primary" />
-                </div>
-                <h3 className="text-sm font-bold text-text-primary">
+                <h3 className="flex items-start gap-2 text-sm font-bold text-text-primary">
+                  <Command className="w-4 h-4 shrink-0 mt-0.5 text-text-primary" />
+                  <span>
                   Strg+K, Listen &amp; Statistiken
+                  </span>
                 </h3>
-                <p className="text-xs text-text-muted leading-relaxed">
+                <p className="text-xs text-text-muted leading-relaxed text-pretty">
                   Schnellnavigation per Befehlspalette, eigene Sammlungslisten, Start-/Enddaten sowie detaillierte Auswertungen.
                 </p>
               </div>

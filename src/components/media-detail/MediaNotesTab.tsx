@@ -62,6 +62,7 @@ export const MediaNotesTab: React.FC<MediaNotesTabProps> = ({
             <input
               id="notes-finished-at"
               type="date"
+              min={item.startedAt ? item.startedAt.slice(0, 10) : undefined}
               value={item.finishedAt ? item.finishedAt.slice(0, 10) : ''}
               onChange={(e) => onUpdateDiary({ finishedAt: e.target.value || undefined })}
               className="w-full bg-background border border-border focus:border-primary rounded-xl px-3 py-2 text-xs text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
@@ -81,6 +82,11 @@ export const MediaNotesTab: React.FC<MediaNotesTabProps> = ({
             />
           </div>
         </div>
+        {item.startedAt && item.finishedAt && item.finishedAt.slice(0, 10) < item.startedAt.slice(0, 10) && (
+          <p role="alert" className="text-[11px] font-medium text-rose-700 dark:text-rose-400">
+            Das Abschlussdatum liegt vor dem Startdatum.
+          </p>
+        )}
 
         <div className="pt-3 border-t border-border space-y-2">
           <span className="text-xs font-bold text-text-primary flex items-center gap-1.5">

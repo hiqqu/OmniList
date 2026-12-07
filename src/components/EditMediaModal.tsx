@@ -60,6 +60,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
   const [editionsError, setEditionsError] = useState<string | null>(null);
   const [editionPickerFilter, setEditionPickerFilter] = useState('');
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [titleError, setTitleError] = useState<string | null>(null);
   const editionAbortRef = useRef<AbortController | null>(null);
   const isbnAbortRef = useRef<AbortController | null>(null);
@@ -608,6 +609,24 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                         </button>
                       )}
                     </div>
+                    <div role="radiogroup" aria-label="Bewertung in Sternen" className="flex items-center gap-0.5 mb-1.5">
+                      {[1, 2, 3, 4, 5].map((n) => {
+                        const active = rating !== '' && Number(rating) >= n - 0.25;
+                        return (
+                          <button
+                            key={n}
+                            type="button"
+                            role="radio"
+                            aria-checked={rating !== '' && Math.round(Number(rating)) === n}
+                            aria-label={`${n} ${n === 1 ? 'Stern' : 'Sterne'}`}
+                            onClick={() => setRating(rating !== '' && Math.round(Number(rating)) === n ? '' : n)}
+                            className="p-1.5 -m-0.5 rounded-md hover:bg-surfaceHover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                          >
+                            <Star className={cn('w-5 h-5 transition-colors', active ? 'text-amber-600 fill-amber-500 dark:text-amber-400 dark:fill-amber-400' : 'text-text-muted')} />
+                          </button>
+                        );
+                      })}
+                    </div>
                     <div className="relative">
                       <input
                         id="edit-rating"
@@ -967,6 +986,11 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                         </select>
                       </div>
                     </div>
+                    {totalProgress > 0 && currentProgress >= totalProgress && (status === 'in_progress' || status === 'planned') && (
+                      <p className="text-[11px] text-emerald-700 dark:text-emerald-400 font-medium">
+                        Hinweis: Da der Fortschritt 100 % erreicht hat, wird der Status beim Speichern automatisch auf „Beendet“ gesetzt.
+                      </p>
+                    )}
                   </div>
                 )}
               </>
@@ -1373,6 +1397,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                       <input
                         id="edit-finished-at"
                         type="date"
+                        min={startedAt || undefined}
                         value={finishedAt}
                         onChange={(e) => setFinishedAt(e.target.value)}
                         className="w-full bg-surface border border-border focus:border-primary rounded-xl px-2.5 py-1.5 text-xs text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
@@ -1393,6 +1418,11 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                       />
                     </div>
                   </div>
+                  {startedAt && finishedAt && finishedAt < startedAt && (
+                    <p role="alert" className="text-[11px] font-medium text-rose-700 dark:text-rose-400">
+                      Das Abschlussdatum liegt vor dem Startdatum. Bitte korrigiere das Datum.
+                    </p>
+                  )}
 
                   <div className="pt-2 border-t border-border/60 space-y-2">
                     <span className="text-[11px] font-bold text-text-primary flex items-center gap-1.5">
@@ -1497,18 +1527,38 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
           )}
 
           {/* Persistent Footer Actions */}
-          <div className="px-3.5 sm:px-5 py-3 border-t border-border bg-background/70 flex items-center justify-between shrink-0">
-            <button
-              type="button"
-              onClick={() => {
-                onDelete(item.id);
-                onClose();
-              }}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-bold text-rose-700 dark:text-rose-400 hover:bg-rose-500/10 transition-colors"
-            >
-              <Trash2 className="w-4 h-4" />
-              <span>In den Papierkorb</span>
-            </button>
+          <div className="px-3.5 sm:px-5 py-3 border-t border-border bg-background/70 flex items-center justify-between gap-2 flex-wrap shrink-0">
+            {confirmDelete ? (
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onDelete(item.id);
+                    setConfirmDelete(false);
+                    onClose();
+                  }}
+                  className="px-3 py-2 rounded-full text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white transition-colors"
+                >
+                  Wirklich in Papierkorb?
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete(false)}
+                  className="px-2.5 py-2 rounded-full text-xs font-semibold text-text-muted hover:text-text-primary hover:bg-surfaceHover transition-colors"
+                >
+                  Abbrechen
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-bold text-rose-700 dark:text-rose-400 hover:bg-rose-500/10 transition-colors"
+              >
+                <Trash2 className="w-4 h-4" />
+                <span>In den Papierkorb</span>
+              </button>
+            )}
 
             <div className="flex items-center gap-2">
               <button

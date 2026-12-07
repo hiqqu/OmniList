@@ -44,6 +44,7 @@ interface MediaCardProps {
   selectionMode?: boolean;
   isSelected?: boolean;
   onToggleSelect?: (id: string) => void;
+  hideTypeBadge?: boolean;
 }
 
 export const MediaCard: React.FC<MediaCardProps> = React.memo(({
@@ -58,6 +59,7 @@ export const MediaCard: React.FC<MediaCardProps> = React.memo(({
   selectionMode = false,
   isSelected = false,
   onToggleSelect,
+  hideTypeBadge = false,
 }) => {
   const router = useRouter();
   const [showMenu, setShowMenu] = React.useState(false);
@@ -184,11 +186,11 @@ export const MediaCard: React.FC<MediaCardProps> = React.memo(({
   return (
     <div
       className={cn(
-        'lazy-media-item group relative flex flex-col h-full bg-surface rounded-2xl border transition-all duration-300',
+        'group relative flex flex-col h-full bg-surface rounded-2xl border transition-all duration-300',
         isSelected
           ? 'border-primary ring-2 ring-accent shadow-xl'
           : 'border-border hover:border-zinc-500/50 hover:shadow-2xl',
-        showMenu ? 'z-50' : 'overflow-hidden media-card-contain'
+        showMenu ? 'z-50' : 'lazy-media-item overflow-hidden media-card-contain'
       )}
     >
       {/* Zone 1: 2:3 Poster */}
@@ -265,18 +267,20 @@ export const MediaCard: React.FC<MediaCardProps> = React.memo(({
               >
                 <Check className="w-4 h-4 sm:w-3.5 sm:h-3.5 stroke-[3]" />
               </button>
-              <span
-                className={cn(
-                  'px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold tracking-wider uppercase shadow-md backdrop-blur border',
-                  typeBadge.bgClass,
-                  typeBadge.colorClass,
-                  typeBadge.borderClass
-                )}
-              >
-                {typeBadge.label}
-              </span>
+              {!hideTypeBadge && (
+                <span
+                  className={cn(
+                    'px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold tracking-wider uppercase shadow-md backdrop-blur border',
+                    typeBadge.bgClass,
+                    typeBadge.colorClass,
+                    typeBadge.borderClass
+                  )}
+                >
+                  {typeBadge.label}
+                </span>
+              )}
             </div>
-          ) : (
+          ) : !hideTypeBadge ? (
             <span
               className={cn(
                 'px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold tracking-wider uppercase shadow-md backdrop-blur border',
@@ -287,6 +291,8 @@ export const MediaCard: React.FC<MediaCardProps> = React.memo(({
             >
               {typeBadge.label}
             </span>
+          ) : (
+            <span />
           )}
 
           <div className="flex items-center gap-1">
@@ -590,11 +596,12 @@ export const MediaCard: React.FC<MediaCardProps> = React.memo(({
                 </span>
               )}
 
-              {platformBadges.map((pb) => (
+              {platformBadges.map((pb, idx) => (
                 <span
                   key={`${pb.service}-${pb.label}`}
                   className={cn(
-                    'text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded-full border inline-flex items-center gap-1 whitespace-nowrap shrink-0',
+                    'text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded-full border items-center gap-1 whitespace-nowrap shrink-0',
+                    idx === 0 ? 'inline-flex' : 'hidden sm:inline-flex',
                     pb.bgClass,
                     pb.colorClass,
                     pb.borderClass
@@ -605,6 +612,11 @@ export const MediaCard: React.FC<MediaCardProps> = React.memo(({
                   <span>{pb.label}</span>
                 </span>
               ))}
+              {platformBadges.length > 1 && (
+                <span className="sm:hidden text-[9px] font-bold px-1.5 py-0.5 rounded-full border border-border bg-background text-text-muted shrink-0">
+                  +{platformBadges.length - 1}
+                </span>
+              )}
             </div>
 
             {/* Score Pills (User Rating + Metacritic / Community) */}

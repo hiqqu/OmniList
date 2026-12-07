@@ -39,6 +39,7 @@ export const BackupImportTab: React.FC<BackupImportTabProps> = ({
   const [importFormat, setImportFormat] = useState<ImportFormat>('auto');
   const [importMode, setImportMode] = useState<'merge' | 'replace'>('merge');
   const [includeTokensInExport, setIncludeTokensInExport] = useState(false);
+  const [isDraggingFile, setIsDraggingFile] = useState(false);
   const [pendingReplaceImport, setPendingReplaceImport] = useState<{
     fileName: string;
     parsed: ReturnType<typeof parseImportFile>;
@@ -122,10 +123,7 @@ export const BackupImportTab: React.FC<BackupImportTabProps> = ({
     addToast('success', 'Import erfolgreich', summaryText);
   };
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
+  const processImportFile = (file: File) => {
     const reader = new FileReader();
     reader.onerror = () => {
       setFeedback({
@@ -153,6 +151,12 @@ export const BackupImportTab: React.FC<BackupImportTabProps> = ({
       }
     };
     reader.readAsText(file);
+  };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    processImportFile(file);
     e.target.value = '';
   };
 
@@ -186,6 +190,12 @@ export const BackupImportTab: React.FC<BackupImportTabProps> = ({
           />
           <span>Steam/PSN/GOG-Zugangsdaten ebenfalls in JSON einschließen</span>
         </label>
+        {includeTokensInExport && (
+          <div className="flex items-start gap-2 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-800 dark:text-amber-300">
+            <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+            <span>Achtung: Zugangsdaten und Tokens werden in dieser JSON-Datei unverschlüsselt im Klartext gespeichert. Datei privat aufbewahren.</span>
+          </div>
+        )}
       </div>
 
       {/* Universal Importer Section */}
@@ -238,7 +248,7 @@ export const BackupImportTab: React.FC<BackupImportTabProps> = ({
                 )}
               >
                 <GitMerge className="w-3 h-3" />
-                Abgleichen
+                Zusammenführen
               </button>
               <button
                 type="button"
@@ -259,10 +269,32 @@ export const BackupImportTab: React.FC<BackupImportTabProps> = ({
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
-          className="w-full flex flex-col items-center justify-center p-4 rounded-2xl bg-surface hover:bg-surfaceHover text-text-primary hover:text-text-primary font-bold text-xs border border-dashed border-border hover:border-primary/60 transition-all active:scale-[0.99] gap-1.5 text-center"
+          onDragOver={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (!isDraggingFile) setIsDraggingFile(true);
+          }}
+          onDragLeave={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setIsDraggingFile(false);
+          }}
+          onDrop={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setIsDraggingFile(false);
+            const dropped = e.dataTransfer?.files?.[0];
+            if (dropped) processImportFile(dropped);
+          }}
+          className={cn(
+            'w-full flex flex-col items-center justify-center p-4 rounded-2xl text-text-primary font-bold text-xs border border-dashed transition-all active:scale-[0.99] gap-1.5 text-center',
+            isDraggingFile
+              ? 'bg-sky-500/10 border-sky-500'
+              : 'bg-surface hover:bg-surfaceHover border-border hover:border-primary/60'
+          )}
         >
           <Upload className="w-5 h-5 text-sky-700 dark:text-sky-400" />
-          <span>JSON- oder CSV-Datei zum Importieren auswählen</span>
+          <span>{isDraggingFile ? 'Datei jetzt zum Importieren loslassen' : 'JSON- oder CSV-Datei auswählen oder hierher ziehen'}</span>
           <span className="text-[10px] font-normal text-text-muted">
             {importMode === 'merge'
               ? 'Bestehende Notizen & Bewertungen bleiben geschützt'
