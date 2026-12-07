@@ -16,11 +16,14 @@ export type GalaxySortKey =
   | 'genre'
   | 'last_played'
   | 'platform'
+  | 'progress'
   | 'rating'
   | 'release_date'
   | 'size_on_disk'
+  | 'status'
   | 'tags'
-  | 'title';
+  | 'title'
+  | 'type';
 
 export type GalaxyGroupKey = 'none' | 'platform' | 'status' | 'genre' | 'release_year';
 

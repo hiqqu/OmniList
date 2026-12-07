@@ -55,6 +55,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
   const [activeTab, setActiveTab] = useState<EditModalTab>('progress');
   const [isEditionPickerOpen, setIsEditionPickerOpen] = useState(false);
   const [editionsList, setEditionsList] = useState<BookEditionItem[]>([]);
+  const [hiddenEditionIds, setHiddenEditionIds] = useState<Set<string>>(new Set());
   const [isLoadingEditions, setIsLoadingEditions] = useState(false);
   const [editionsError, setEditionsError] = useState<string | null>(null);
   const [editionPickerFilter, setEditionPickerFilter] = useState('');
@@ -247,6 +248,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
 
     setIsLoadingEditions(true);
     setEditionsError(null);
+    setHiddenEditionIds(new Set());
     try {
       const queryParams = new URLSearchParams({
         title: title || item.title,
@@ -1100,7 +1102,13 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                           </div>
                         ) : (
                           (() => {
-                            const filtered = editionsList.filter((ed) => {
+                            const realCoverEditions = editionsList.filter(
+                              (ed) =>
+                                ed.coverUrl &&
+                                !ed.coverUrl.startsWith('data:image/svg+xml') &&
+                                !hiddenEditionIds.has(ed.id)
+                            );
+                            const filtered = realCoverEditions.filter((ed) => {
                               if (!editionPickerFilter.trim()) return true;
                               const q = editionPickerFilter.toLowerCase();
                               return (
@@ -1114,8 +1122,8 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                             if (filtered.length === 0) {
                               return (
                                 <div className="py-3 text-center text-xs text-text-muted">
-                                  {editionsList.length === 0
-                                    ? 'Keine Ausgaben gefunden.'
+                                  {realCoverEditions.length === 0
+                                    ? 'Keine Ausgaben mit echtem Cover gefunden.'
                                     : `Keine Ausgabe für "${editionPickerFilter}" gefunden.`}
                                 </div>
                               );
@@ -1131,16 +1139,16 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                                     <div className="flex items-center gap-2.5 min-w-0 flex-1">
                                       <div className="w-8 h-11 rounded overflow-hidden bg-background border border-border flex-shrink-0">
                                         <img
-                                          src={ed.coverUrl || createBookSvgCover(ed.title, creator, ed.publisher)}
+                                          src={ed.coverUrl}
                                           alt={ed.title}
                                           className="w-full h-full object-cover"
-                                          onError={(e) => {
-                                            (e.target as HTMLImageElement).src = createBookSvgCover(ed.title, creator, ed.publisher);
+                                          onError={() => {
+                                            setHiddenEditionIds((prev) => new Set(prev).add(ed.id));
                                           }}
                                           onLoad={(e) => {
                                             const img = e.currentTarget;
                                             if (img.naturalWidth <= 1 || img.naturalHeight <= 1) {
-                                              img.src = createBookSvgCover(ed.title, creator, ed.publisher);
+                                              setHiddenEditionIds((prev) => new Set(prev).add(ed.id));
                                             }
                                           }}
                                         />

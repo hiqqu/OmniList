@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useCallback, useDeferredValue } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useDeferredValue, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import {
@@ -447,6 +447,64 @@ export default function HomePage() {
     [filteredAndSortedMedia, groupBy]
   );
 
+  // Progressive lazy loading for large libraries
+  const PAGE_SIZE = 48;
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const loadMoreSentinelRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [selectedType, deferredSearchQuery, sortBy, sortDirection, filters, groupBy, viewMode]);
+
+  const totalFilteredCount = filteredAndSortedMedia.length;
+  const hasMoreItems = visibleCount < totalFilteredCount;
+
+  const visibleGroupedSections = useMemo(() => {
+    if (visibleCount >= totalFilteredCount) return groupedSections;
+    let remaining = visibleCount;
+    const sliced: typeof groupedSections = [];
+    for (const group of groupedSections) {
+      if (remaining <= 0) break;
+      if (group.items.length <= remaining) {
+        sliced.push(group);
+        remaining -= group.items.length;
+      } else {
+        sliced.push({ ...group, items: group.items.slice(0, remaining) });
+        remaining = 0;
+      }
+    }
+    return sliced;
+  }, [groupedSections, visibleCount, totalFilteredCount]);
+
+  useEffect(() => {
+    const sentinel = loadMoreSentinelRef.current;
+    if (!sentinel || !hasMoreItems) return;
+    if (typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setVisibleCount((prev) => Math.min(totalFilteredCount, prev + PAGE_SIZE));
+        }
+      },
+      { rootMargin: '400px' }
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [hasMoreItems, totalFilteredCount]);
+
+  const handleHeaderSort = useCallback(
+    (key: GalaxySortKey) => {
+      if (sortBy === key) {
+        setSortDirection((prev) => (prev === 'asc' ? 'desc' : 'asc'));
+      } else {
+        setSortBy(key);
+        const defaultAsc = ['title', 'type', 'status'].includes(key);
+        setSortDirection(defaultAsc ? 'asc' : 'desc');
+      }
+    },
+    [sortBy]
+  );
+
   const availableTags = useMemo(() => {
     const tagSet = new Set<string>();
     const relevant = selectedType === 'all' ? media : media.filter((m) => m.type === selectedType);
@@ -786,7 +844,7 @@ export default function HomePage() {
                 </div>
               ) : (
                 <div className="space-y-8">
-                  {groupedSections.map((group) => (
+                  {visibleGroupedSections.map((group) => (
                     <section key={group.key} className="space-y-3">
                       {group.label && (
                         <div className="flex items-center gap-2 pb-2 border-b border-border">
@@ -809,6 +867,9 @@ export default function HomePage() {
                           selectionMode={selectionMode}
                           selectedIds={selectedIds}
                           onToggleSelect={handleToggleSelectId}
+                          sortBy={sortBy}
+                          sortDirection={sortDirection}
+                          onHeaderSort={handleHeaderSort}
                         />
                       ) : (
                         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3 sm:gap-4 md:gap-5">
@@ -832,6 +893,18 @@ export default function HomePage() {
                       )}
                     </section>
                   ))}
+
+                  {hasMoreItems && (
+                    <div ref={loadMoreSentinelRef} className="pt-2 pb-4 flex flex-col items-center justify-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setVisibleCount((prev) => Math.min(totalFilteredCount, prev + PAGE_SIZE))}
+                        className="px-5 py-2 rounded-full bg-surface hover:bg-surfaceHover border border-border text-xs font-semibold text-text-primary transition-colors"
+                      >
+                        Mehr laden ({visibleCount} von {totalFilteredCount})
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
             </>

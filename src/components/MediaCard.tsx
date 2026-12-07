@@ -184,7 +184,7 @@ export const MediaCard: React.FC<MediaCardProps> = React.memo(({
   return (
     <div
       className={cn(
-        'group relative flex flex-col h-full bg-surface rounded-2xl border transition-all duration-300',
+        'lazy-media-item group relative flex flex-col h-full bg-surface rounded-2xl border transition-all duration-300',
         isSelected
           ? 'border-primary ring-2 ring-accent shadow-xl'
           : 'border-border hover:border-zinc-500/50 hover:shadow-2xl',
@@ -208,6 +208,7 @@ export const MediaCard: React.FC<MediaCardProps> = React.memo(({
               src={displayCover}
               alt={item.title}
               loading="lazy"
+              decoding="async"
               className={cn(
                 'w-full h-full object-cover object-center transition-transform duration-500',
                 isSelected ? 'opacity-80 scale-[1.02]' : 'group-hover:scale-105'
@@ -229,6 +230,7 @@ export const MediaCard: React.FC<MediaCardProps> = React.memo(({
               src={displayCover}
               alt={item.title}
               loading="lazy"
+              decoding="async"
               className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
               onError={(e) => {
                 (e.target as HTMLImageElement).src = getMediaCoverFallback(item);

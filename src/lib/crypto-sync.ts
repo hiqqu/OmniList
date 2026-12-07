@@ -84,6 +84,53 @@ export async function encryptSyncPayload(data: unknown, passphrase: string): Pro
   };
 }
 
+export interface CloudServiceIntegrations {
+  steam?: { steamInput: string };
+  psn?: { npsso: string };
+  gog?: { username: string; token: string };
+}
+
+function buildCredentialSecret(syncCode: string, passphrase?: string): string {
+  const cleanCode = (syncCode || '').trim().toUpperCase();
+  const trimmedPass = (passphrase || '').trim();
+  return trimmedPass ? `omnilist-cred-v1::${cleanCode}::${trimmedPass}` : `omnilist-cred-v1::${cleanCode}`;
+}
+
+export async function encryptServiceCredentials(
+  integrations: CloudServiceIntegrations,
+  syncCode: string,
+  passphrase?: string
+): Promise<EncryptedSyncEnvelope> {
+  return encryptSyncPayload(integrations, buildCredentialSecret(syncCode, passphrase));
+}
+
+export async function decryptServiceCredentials(
+  raw: unknown,
+  syncCode: string,
+  passphrase?: string
+): Promise<CloudServiceIntegrations | null> {
+  if (!raw || typeof raw !== 'object') return null;
+
+  if (isEncryptedEnvelope(raw)) {
+    const trimmedPass = (passphrase || '').trim();
+    if (trimmedPass) {
+      try {
+        return await decryptSyncPayload<CloudServiceIntegrations>(raw, buildCredentialSecret(syncCode, trimmedPass));
+      } catch {
+        // Fallback to syncCode-only derivation if credentials were encrypted without passphrase
+      }
+    }
+    try {
+      return await decryptSyncPayload<CloudServiceIntegrations>(raw, buildCredentialSecret(syncCode));
+    } catch {
+      return null;
+    }
+  }
+
+  // Legacy plaintext integrations object fallback
+  return raw as CloudServiceIntegrations;
+}
+
 export async function decryptSyncPayload<T = any>(envelope: EncryptedSyncEnvelope, passphrase: string): Promise<T> {
   if (typeof window === 'undefined' || !crypto?.subtle) {
     throw new Error('Web Crypto API steht in diesem Browser-Kontext nicht zur Verfügung.');

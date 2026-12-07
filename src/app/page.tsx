@@ -25,6 +25,7 @@ import { LegalFooter } from '@/components/LegalFooter';
 import { useTheme } from '@/context/ThemeContext';
 import { InteractiveHeroPreview } from '@/components/welcome/InteractiveHeroPreview';
 import { SyncHubDiagram } from '@/components/welcome/SyncHubDiagram';
+import { ScrollReveal } from '@/components/ScrollReveal';
 
 interface RadarFeedItem {
   id: string;
@@ -258,7 +259,9 @@ export default function WelcomePage() {
             </div>
 
             {/* Interactive Browser-Framed App Preview */}
-            <InteractiveHeroPreview />
+            <ScrollReveal>
+              <InteractiveHeroPreview />
+            </ScrollReveal>
           </div>
         </section>
 
@@ -266,7 +269,7 @@ export default function WelcomePage() {
         <section id="radar" className="border-b border-border bg-background">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-              <div className="lg:col-span-5 space-y-5">
+              <ScrollReveal className="lg:col-span-5 space-y-5">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0a0a0a] text-[#c8e636] text-xs font-mono font-semibold">
                   <Radar className="w-3.5 h-3.5" />
                   <span>AUTOMATISCHER SEQUEL RADAR</span>
@@ -292,9 +295,9 @@ export default function WelcomePage() {
                     <span>Mit einem Klick auf die Merkliste setzen oder als „Kein Interesse“ ausblenden</span>
                   </li>
                 </ul>
-              </div>
+              </ScrollReveal>
 
-              <div className="lg:col-span-7">
+              <ScrollReveal className="lg:col-span-7" delayMs={100}>
                 <div className="rounded-2xl border border-border bg-surface p-4 sm:p-6 space-y-3 shadow-sm">
                   <div className="flex items-center justify-between gap-2 pb-3 border-b border-border">
                     <span className="text-xs font-mono font-semibold uppercase tracking-wider text-text-primary">
@@ -371,7 +374,7 @@ export default function WelcomePage() {
                     })}
                   </div>
                 </div>
-              </div>
+              </ScrollReveal>
             </div>
           </div>
         </section>
@@ -379,7 +382,7 @@ export default function WelcomePage() {
         {/* Section 3: Five Media Worlds */}
         <section id="kategorien" className="border-b border-border bg-surface/50">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24 space-y-10">
-            <div className="max-w-2xl space-y-2">
+            <ScrollReveal className="max-w-2xl space-y-2">
               <p className="text-xs font-mono uppercase tracking-wider text-text-muted">
                 Fünf Datenmodelle
               </p>
@@ -389,13 +392,13 @@ export default function WelcomePage() {
               <p className="text-sm sm:text-base text-text-muted">
                 Jede Kategorie bringt eigene Fortschrittseinheiten, Status-Optionen und angebundene Kataloge mit.
               </p>
-            </div>
+            </ScrollReveal>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-              {MEDIA_WORLDS.map((world) => (
+              {MEDIA_WORLDS.map((world, idx) => (
+                <ScrollReveal key={world.index} delayMs={idx * 65} className="h-full">
                 <div
-                  key={world.index}
-                  className="rounded-2xl border border-border bg-surface p-5 flex flex-col justify-between gap-5 hover:border-primary/40 transition-colors"
+                  className="h-full rounded-2xl border border-border bg-surface p-5 flex flex-col justify-between gap-5 hover:border-primary/40 transition-colors"
                 >
                   <div className="space-y-3">
                     <div className="flex items-center justify-between gap-2">
@@ -434,6 +437,7 @@ export default function WelcomePage() {
                     </p>
                   </div>
                 </div>
+                </ScrollReveal>
               ))}
             </div>
           </div>
@@ -442,7 +446,7 @@ export default function WelcomePage() {
         {/* Section 4: Sync Hub & Universal Import */}
         <section id="sync" className="border-b border-border bg-background">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24 space-y-10">
-            <div className="max-w-2xl space-y-2">
+            <ScrollReveal className="max-w-2xl space-y-2">
               <p className="text-xs font-mono uppercase tracking-wider text-text-muted">
                 Migration &amp; Abgleich
               </p>
@@ -453,9 +457,11 @@ export default function WelcomePage() {
                 Verbinde Steam, PlayStation Network und GOG Galaxy direkt – oder importiere Exporte
                 aus Letterboxd, IMDb, Goodreads, AniList und MyAnimeList.
               </p>
-            </div>
+            </ScrollReveal>
 
-            <SyncHubDiagram />
+            <ScrollReveal delayMs={100}>
+              <SyncHubDiagram />
+            </ScrollReveal>
           </div>
         </section>
 
@@ -463,7 +469,8 @@ export default function WelcomePage() {
         <section id="privacy" className="bg-surface/50">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24 space-y-12">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="rounded-2xl border border-border bg-surface p-6 space-y-2.5">
+              <ScrollReveal delayMs={0} className="h-full">
+              <div className="h-full rounded-2xl border border-border bg-surface p-6 space-y-2.5">
                 <div className="w-10 h-10 rounded-xl bg-background border border-border flex items-center justify-center">
                   <HardDrive className="w-5 h-5 text-text-primary" />
                 </div>
@@ -474,8 +481,10 @@ export default function WelcomePage() {
                   Deine Sammlung startet sofort ohne Konto oder Pflicht-Datenbank. Alle Einträge bleiben lokal auf deinem Gerät.
                 </p>
               </div>
+              </ScrollReveal>
 
-              <div className="rounded-2xl border border-border bg-surface p-6 space-y-2.5">
+              <ScrollReveal delayMs={75} className="h-full">
+              <div className="h-full rounded-2xl border border-border bg-surface p-6 space-y-2.5">
                 <div className="w-10 h-10 rounded-xl bg-background border border-border flex items-center justify-center">
                   <ShieldCheck className="w-5 h-5 text-emerald-700 dark:text-[#c8e636]" />
                 </div>
@@ -486,8 +495,10 @@ export default function WelcomePage() {
                   Gerätewechsel per Sync-Code mit clientseitiger Verschlüsselung – ergänzt durch jederzeitigen JSON-Export.
                 </p>
               </div>
+              </ScrollReveal>
 
-              <div className="rounded-2xl border border-border bg-surface p-6 space-y-2.5">
+              <ScrollReveal delayMs={150} className="h-full">
+              <div className="h-full rounded-2xl border border-border bg-surface p-6 space-y-2.5">
                 <div className="w-10 h-10 rounded-xl bg-background border border-border flex items-center justify-center">
                   <Command className="w-5 h-5 text-text-primary" />
                 </div>
@@ -498,9 +509,11 @@ export default function WelcomePage() {
                   Schnellnavigation per Befehlspalette, eigene Sammlungslisten, Start-/Enddaten sowie detaillierte Auswertungen.
                 </p>
               </div>
+              </ScrollReveal>
             </div>
 
             {/* Closing Banner */}
+            <ScrollReveal>
             <div className="rounded-3xl bg-[#0a0a0a] text-[#f3f3f3] border border-neutral-800 p-8 sm:p-12 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
               <div className="space-y-2 max-w-xl">
                 <div className="inline-flex items-center gap-2 text-xs font-mono text-[#c8e636]">
@@ -532,6 +545,7 @@ export default function WelcomePage() {
                 </Link>
               </div>
             </div>
+            </ScrollReveal>
           </div>
         </section>
       </main>

@@ -361,6 +361,41 @@ export function filterAndSortMedia(
         diff = tA.localeCompare(tB);
         break;
       }
+      case 'type': {
+        const typeOrder: Record<MediaType, string> = {
+          movie: 'Film',
+          show: 'Serie',
+          anime: 'Anime',
+          book: 'Buch',
+          game: 'Videospiel',
+        };
+        diff = (typeOrder[a.type] || a.type).localeCompare(typeOrder[b.type] || b.type, 'de');
+        break;
+      }
+      case 'status': {
+        const statusOrder: Record<MediaStatus, number> = {
+          in_progress: 0,
+          live_service: 1,
+          planned: 2,
+          paused: 3,
+          completed: 4,
+          dropped: 5,
+          not_interested: 6,
+          owned: 7,
+        };
+        diff = (statusOrder[a.status] ?? 99) - (statusOrder[b.status] ?? 99);
+        break;
+      }
+      case 'progress': {
+        const ratio = (item: MediaItem) => {
+          const cur = item.type === 'game' ? item.gameTracker?.playtimeHours ?? item.progress.current : item.progress.current;
+          const total = item.progress.total || 0;
+          if (total > 0) return Math.min(1, cur / total);
+          return cur > 0 ? 0.5 : 0;
+        };
+        diff = ratio(b) - ratio(a);
+        break;
+      }
       case 'title':
       default:
         diff = a.title.localeCompare(b.title);
@@ -371,7 +406,7 @@ export function filterAndSortMedia(
       diff = a.title.localeCompare(b.title);
     }
 
-    const naturallyAscending = ['title', 'genre', 'platform', 'tags'].includes(sortBy);
+    const naturallyAscending = ['title', 'genre', 'platform', 'tags', 'type', 'status'].includes(sortBy);
     if (naturallyAscending) {
       return sortDirection === 'asc' ? diff : -diff;
     }

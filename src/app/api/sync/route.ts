@@ -105,6 +105,7 @@ export async function POST(req: NextRequest) {
         : {
             media: data.media || [],
             sequels: data.sequels || [],
+            customLists: data.customLists || [],
             dismissedSequels: data.dismissedSequels || [],
             integrations: data.integrations || {},
             updatedAt: new Date().toISOString(),

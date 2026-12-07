@@ -138,6 +138,16 @@ html.disable-transitions *::after {
   animation: slideRight 0.25s ease-out forwards;
 }
 
+.lazy-media-item {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 340px;
+}
+
+.lazy-media-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 64px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-fadeIn,
   .animate-slideUp,

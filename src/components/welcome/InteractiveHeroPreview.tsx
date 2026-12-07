@@ -29,6 +29,7 @@ interface DemoItem {
   step: number;
   meta: string;
   posterTheme: 'severance' | 'frieren' | 'dune' | 'elden' | 'bladerunner';
+  coverUrl: string;
 }
 
 const INITIAL_ITEMS: DemoItem[] = [
@@ -43,6 +44,7 @@ const INITIAL_ITEMS: DemoItem[] = [
     step: 1,
     meta: 'Staffel 2',
     posterTheme: 'severance',
+    coverUrl: 'https://static.tvmaze.com/uploads/images/original_untouched/548/1371406.jpg',
   },
   {
     id: 'frieren',
@@ -55,6 +57,7 @@ const INITIAL_ITEMS: DemoItem[] = [
     step: 1,
     meta: 'TV · AniList',
     posterTheme: 'frieren',
+    coverUrl: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx154587-qQTzQnEJJ3oB.jpg',
   },
   {
     id: 'dune',
@@ -67,6 +70,7 @@ const INITIAL_ITEMS: DemoItem[] = [
     step: 25,
     meta: 'Heyne · ISBN',
     posterTheme: 'dune',
+    coverUrl: 'https://is1-ssl.mzstatic.com/image/thumb/Publication122/v4/85/70/2f/85702f34-2982-e2ee-d883-b5ffc3ae0897/9781101658055.d.jpg/600x900bb.jpg',
   },
   {
     id: 'elden',
@@ -79,6 +83,7 @@ const INITIAL_ITEMS: DemoItem[] = [
     step: 2,
     meta: 'Story · Steam',
     posterTheme: 'elden',
+    coverUrl: 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1245620/library_600x900.jpg',
   },
   {
     id: 'bladerunner',
@@ -91,6 +96,7 @@ const INITIAL_ITEMS: DemoItem[] = [
     step: 164,
     meta: 'Gesehen · 9/10',
     posterTheme: 'bladerunner',
+    coverUrl: 'https://upload.wikimedia.org/wikipedia/en/9/9b/Blade_Runner_2049_poster.png',
   },
 ];
 
@@ -128,11 +134,14 @@ function PosterArtwork({
   theme,
   title,
   categoryLabel,
+  coverUrl,
 }: {
   theme: DemoItem['posterTheme'];
   title: string;
   categoryLabel: string;
+  coverUrl: string;
 }) {
+  const [imgFailed, setImgFailed] = useState(false);
   const styles: Record<
     DemoItem['posterTheme'],
     { bg: string; accent: string; badge: string }
@@ -170,8 +179,21 @@ function PosterArtwork({
     <div
       className={`relative aspect-[3/4] w-full rounded-lg overflow-hidden bg-gradient-to-br ${s.bg} border border-white/10 p-3 flex flex-col justify-between select-none`}
     >
-      {/* Geometric editorial motif per title */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+      {!imgFailed && coverUrl ? (
+        <>
+          <img
+            src={coverUrl}
+            alt={title}
+            loading="lazy"
+            decoding="async"
+            onError={() => setImgFailed(true)}
+            className="absolute inset-0 w-full h-full object-cover object-center"
+          />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-black/30" />
+        </>
+      ) : (
+        /* Geometric editorial motif fallback */
+        <div className="pointer-events-none absolute inset-0 overflow-hidden">
         {theme === 'severance' && (
           <>
             <div className="absolute inset-x-4 top-8 bottom-12 border border-sky-200/15" />
@@ -204,7 +226,8 @@ function PosterArtwork({
             <div className="absolute left-3 right-3 top-1/2 h-px bg-rose-400/35" />
           </>
         )}
-      </div>
+        </div>
+      )}
 
       <div className="relative z-10 flex items-center justify-between gap-2">
         <span
@@ -385,6 +408,7 @@ export function InteractiveHeroPreview() {
                     theme={item.posterTheme}
                     title={item.title}
                     categoryLabel={item.categoryLabel}
+                    coverUrl={item.coverUrl}
                   />
                   <div>
                     <h3 className="text-xs font-bold text-text-primary truncate">

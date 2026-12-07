@@ -13,8 +13,11 @@ import {
   Clock,
   Trophy,
   Gamepad2,
+  ArrowUp,
+  ArrowDown,
+  ArrowUpDown,
 } from 'lucide-react';
-import { MediaItem, MediaStatus } from '@/types/media';
+import { MediaItem, MediaStatus, GalaxySortKey } from '@/types/media';
 import { getMediaTypeBadge, getUnitIncrement, cn } from '@/lib/utils';
 import { getMediaCoverFallback } from '@/lib/book-cover';
 import { getMediaMetacriticScore, getMetacriticBadgeStyle } from '@/lib/metacritic';
@@ -40,6 +43,9 @@ interface MediaListViewProps {
   selectionMode?: boolean;
   selectedIds?: Set<string>;
   onToggleSelect?: (id: string) => void;
+  sortBy?: GalaxySortKey;
+  sortDirection?: 'asc' | 'desc';
+  onHeaderSort?: (key: GalaxySortKey) => void;
 }
 
 export const MediaListView: React.FC<MediaListViewProps> = React.memo(({
@@ -52,17 +58,50 @@ export const MediaListView: React.FC<MediaListViewProps> = React.memo(({
   selectionMode = false,
   selectedIds,
   onToggleSelect,
+  sortBy,
+  sortDirection = 'asc',
+  onHeaderSort,
 }) => {
   const router = useRouter();
+
+  const renderSortHeader = (label: string, key: GalaxySortKey) => {
+    if (!onHeaderSort) {
+      return <span>{label}</span>;
+    }
+    const isActive = sortBy === key;
+    return (
+      <button
+        type="button"
+        onClick={() => onHeaderSort(key)}
+        aria-pressed={isActive}
+        className={cn(
+          'group inline-flex items-center gap-1 text-left uppercase tracking-wider transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded',
+          isActive ? 'text-text-primary' : 'text-text-muted hover:text-text-primary'
+        )}
+      >
+        <span>{label}</span>
+        {isActive ? (
+          sortDirection === 'asc' ? (
+            <ArrowUp className="w-3 h-3 shrink-0" />
+          ) : (
+            <ArrowDown className="w-3 h-3 shrink-0" />
+          )
+        ) : (
+          <ArrowUpDown className="w-3 h-3 shrink-0 opacity-0 group-hover:opacity-60 transition-opacity" />
+        )}
+      </button>
+    );
+  };
+
   return (
     <div className="bg-surface border border-border rounded-2xl overflow-hidden shadow-lg">
       {/* Desktop Header */}
       <div className="hidden lg:grid grid-cols-[minmax(0,2.2fr)_125px_145px_minmax(0,1.4fr)_150px_84px] items-center gap-3 px-4 py-2.5 border-b border-border bg-background text-[10px] font-bold uppercase tracking-wider text-text-muted">
-        <span>Titel</span>
-        <span>Kategorie</span>
-        <span>Status</span>
-        <span>Fortschritt</span>
-        <span>Bewertung</span>
+        {renderSortHeader('Titel', 'title')}
+        {renderSortHeader('Kategorie', 'type')}
+        {renderSortHeader('Status', 'status')}
+        {renderSortHeader('Fortschritt', 'progress')}
+        {renderSortHeader('Bewertung', 'rating')}
         <span className="text-right">Aktionen</span>
       </div>
 
@@ -96,7 +135,7 @@ export const MediaListView: React.FC<MediaListViewProps> = React.memo(({
             <div
               key={item.id}
               className={cn(
-                'grid grid-cols-1 lg:grid-cols-[minmax(0,2.2fr)_125px_145px_minmax(0,1.4fr)_150px_84px] items-center gap-3 px-4 py-2.5 md:border-b md:border-r lg:border-r-0 lg:border-b-0 border-border transition-colors hover:bg-surfaceHover',
+                'lazy-media-row grid grid-cols-1 lg:grid-cols-[minmax(0,2.2fr)_125px_145px_minmax(0,1.4fr)_150px_84px] items-center gap-3 px-4 py-2.5 md:border-b md:border-r lg:border-r-0 lg:border-b-0 border-border transition-colors hover:bg-surfaceHover',
                 isSelected && 'bg-accent/20'
               )}
             >
@@ -131,6 +170,7 @@ export const MediaListView: React.FC<MediaListViewProps> = React.memo(({
                     src={displayCover}
                     alt={item.title}
                     loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover"
                     onError={(e) => {
                       (e.target as HTMLImageElement).src = getMediaCoverFallback(item);

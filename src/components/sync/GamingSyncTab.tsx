@@ -355,8 +355,15 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
     { id: 'gog' as const, label: 'GOG.com', connected: Boolean(gogUsername.trim() && gogCode.trim()), expired: isGogExpired, ts: syncTimestamps.gog },
   ];
   const hasAnyConnected = connectedPlatforms.some((p) => p.connected);
+  const unconnectedPlatforms = connectedPlatforms.filter((p) => !p.connected);
   const activePlatformConnected = connectedPlatforms.find((p) => p.id === gamingSubTab)?.connected ?? false;
-  const showActiveForm = !activePlatformConnected || editingPlatform === gamingSubTab;
+  const showActiveForm = editingPlatform === gamingSubTab || (!editingPlatform && !activePlatformConnected);
+
+  useEffect(() => {
+    if (editingPlatform === null && unconnectedPlatforms.length > 0 && activePlatformConnected) {
+      setGamingSubTab(unconnectedPlatforms[0].id);
+    }
+  }, [editingPlatform, activePlatformConnected, unconnectedPlatforms]);
 
   return (
     <div className="space-y-4">
@@ -447,76 +454,79 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
         </label>
       </div>
 
-      {/* Gaming Sub-Navigation */}
-      <div
-        role="tablist"
-        aria-label="Spiele-Plattformen"
-        onKeyDown={(e) => {
-          const platforms: ('steam' | 'psn' | 'gog')[] = ['steam', 'psn', 'gog'];
-          const idx = platforms.indexOf(gamingSubTab);
-          if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft' && e.key !== 'Home' && e.key !== 'End') return;
-          e.preventDefault();
-          const next =
-            e.key === 'Home'
-              ? platforms[0]
-              : e.key === 'End'
-              ? platforms[platforms.length - 1]
-              : platforms[(idx + (e.key === 'ArrowRight' ? 1 : platforms.length - 1)) % platforms.length];
-          setGamingSubTab(next);
-          setFeedback(null);
-          requestAnimationFrame(() => document.getElementById(`gaming-tab-${next}`)?.focus());
-        }}
-        className="flex rounded-xl bg-background p-1 border border-border"
-      >
-        <button
-          id="gaming-tab-steam"
-          type="button"
-          role="tab"
-          tabIndex={gamingSubTab === 'steam' ? 0 : -1}
-          aria-selected={gamingSubTab === 'steam'}
-          aria-controls="gaming-sync-tabpanel"
-          onClick={() => { setGamingSubTab('steam'); setFeedback(null); }}
-          className={cn(
-            'flex-1 py-1.5 text-xs font-bold rounded-lg transition-all text-center',
-            gamingSubTab === 'steam' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-text-muted hover:text-text-primary'
-          )}
-        >
-          Steam
-        </button>
-        <button
-          id="gaming-tab-psn"
-          type="button"
-          role="tab"
-          tabIndex={gamingSubTab === 'psn' ? 0 : -1}
-          aria-selected={gamingSubTab === 'psn'}
-          aria-controls="gaming-sync-tabpanel"
-          onClick={() => { setGamingSubTab('psn'); setFeedback(null); }}
-          className={cn(
-            'flex-1 py-1.5 text-xs font-bold rounded-lg transition-all text-center flex items-center justify-center gap-1.5',
-            gamingSubTab === 'psn' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-text-muted hover:text-text-primary'
-          )}
-        >
-          <span>PlayStation (PSN)</span>
-          {isPsnExpired && (
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" title="Token erneuern erforderlich" />
-          )}
-        </button>
-        <button
-          id="gaming-tab-gog"
-          type="button"
-          role="tab"
-          tabIndex={gamingSubTab === 'gog' ? 0 : -1}
-          aria-selected={gamingSubTab === 'gog'}
-          aria-controls="gaming-sync-tabpanel"
-          onClick={() => { setGamingSubTab('gog'); setFeedback(null); }}
-          className={cn(
-            'flex-1 py-1.5 text-xs font-bold rounded-lg transition-all text-center',
-            gamingSubTab === 'gog' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-text-muted hover:text-text-primary'
-          )}
-        >
-          GOG.com
-        </button>
-      </div>
+      {/* Gaming Sub-Navigation: only show unconnected platforms (or edit header when editing a connected one) */}
+      {editingPlatform !== null ? (
+        <div className="flex items-center justify-between gap-2 px-1">
+          <span className="text-xs font-bold text-text-primary">
+            {connectedPlatforms.find((p) => p.id === editingPlatform)?.label} bearbeiten
+          </span>
+          <button
+            type="button"
+            onClick={() => setEditingPlatform(null)}
+            className="text-xs font-semibold text-text-muted hover:text-text-primary px-2.5 py-1 rounded-lg bg-surface hover:bg-surfaceHover border border-border transition-colors"
+          >
+            Fertig / Schließen
+          </button>
+        </div>
+      ) : unconnectedPlatforms.length === 1 ? (
+        <div className="px-1">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-text-muted">
+            Weitere Plattform verbinden: {unconnectedPlatforms[0].label}
+          </span>
+        </div>
+      ) : unconnectedPlatforms.length > 1 ? (
+        <div className="space-y-2">
+          <div className="px-1">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-text-muted">
+              Weitere Plattform verbinden
+            </span>
+          </div>
+          <div
+            role="tablist"
+            aria-label="Nicht verbundene Spiele-Plattformen"
+            onKeyDown={(e) => {
+              const platforms = unconnectedPlatforms.map((p) => p.id);
+              const idx = platforms.indexOf(gamingSubTab);
+              if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft' && e.key !== 'Home' && e.key !== 'End') return;
+              e.preventDefault();
+              const next =
+                e.key === 'Home'
+                  ? platforms[0]
+                  : e.key === 'End'
+                  ? platforms[platforms.length - 1]
+                  : platforms[(idx + (e.key === 'ArrowRight' ? 1 : platforms.length - 1)) % platforms.length];
+              setGamingSubTab(next);
+              setFeedback(null);
+              requestAnimationFrame(() => document.getElementById(`gaming-tab-${next}`)?.focus());
+            }}
+            className="flex rounded-xl bg-background p-1 border border-border"
+          >
+            {unconnectedPlatforms.map((p) => (
+              <button
+                key={p.id}
+                id={`gaming-tab-${p.id}`}
+                type="button"
+                role="tab"
+                tabIndex={gamingSubTab === p.id ? 0 : -1}
+                aria-selected={gamingSubTab === p.id}
+                aria-controls="gaming-sync-tabpanel"
+                onClick={() => {
+                  setGamingSubTab(p.id);
+                  setFeedback(null);
+                }}
+                className={cn(
+                  'flex-1 py-1.5 text-xs font-bold rounded-lg transition-all text-center',
+                  gamingSubTab === p.id
+                    ? 'bg-primary text-primary-foreground shadow-sm'
+                    : 'text-text-muted hover:text-text-primary'
+                )}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
 
       {showActiveForm && (
       <div id="gaming-sync-tabpanel" role="tabpanel" aria-labelledby={`gaming-tab-${gamingSubTab}`}>

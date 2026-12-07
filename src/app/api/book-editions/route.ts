@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { searchDnb, GERMAN_PUBLISHER_REGEX } from '@/lib/dnb';
 import { formatIsbn } from '@/lib/api-adapters/googlebooks';
-import { createBookSvgCover, getOpenLibraryCoverUrl } from '@/lib/book-cover';
+import { verifyImageUrl } from '@/lib/book-cover-resolver';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,6 +19,67 @@ export interface BookEditionItem {
   isGerman?: boolean;
 }
 
+interface CandidateEdition extends Omit<BookEditionItem, 'coverUrl'> {
+  coverUrl?: string;
+  openLibraryCoverId?: number | string;
+}
+
+function normalizeCoverUrl(rawUrl?: string): string | undefined {
+  if (!rawUrl || typeof rawUrl !== 'string') return undefined;
+  const trimmed = rawUrl.trim();
+  if (!trimmed || trimmed.startsWith('data:image/svg+xml')) return undefined;
+  return trimmed.replace(/^http:\/\//i, 'https://').replace('&edge=curl', '');
+}
+
+async function fetchGoogleBooksCoverByIsbn(cleanIsbn: string): Promise<string | undefined> {
+  try {
+    const apiKey = process.env.GOOGLE_BOOKS_API_KEY;
+    const keyParam = apiKey ? `&key=${encodeURIComponent(apiKey)}` : '';
+    const res = await fetch(
+      `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(`isbn:${cleanIsbn}`)}&maxResults=1${keyParam}`,
+      { signal: AbortSignal.timeout(2000) }
+    );
+    if (!res.ok) return undefined;
+    const data = await res.json();
+    const links = data?.items?.[0]?.volumeInfo?.imageLinks;
+    if (!links) return undefined;
+    return normalizeCoverUrl(
+      links.extraLarge || links.large || links.medium || links.thumbnail || links.smallThumbnail
+    );
+  } catch {
+    return undefined;
+  }
+}
+
+async function resolveCandidateCover(candidate: CandidateEdition): Promise<string | undefined> {
+  if (candidate.coverUrl && !candidate.coverUrl.startsWith('data:image/svg+xml')) {
+    return candidate.coverUrl;
+  }
+
+  if (candidate.openLibraryCoverId && String(candidate.openLibraryCoverId) !== '0') {
+    const idUrl = `https://covers.openlibrary.org/b/id/${candidate.openLibraryCoverId}-L.jpg?default=false`;
+    if (await verifyImageUrl(idUrl, 2000)) {
+      return idUrl;
+    }
+  }
+
+  if (candidate.isbn) {
+    const clean = candidate.isbn.replace(/[-\s]/g, '').trim();
+    if (clean) {
+      const isbnUrl = `https://covers.openlibrary.org/b/isbn/${clean}-L.jpg?default=false`;
+      if (await verifyImageUrl(isbnUrl, 2000)) {
+        return isbnUrl;
+      }
+      const gbCover = await fetchGoogleBooksCoverByIsbn(clean);
+      if (gbCover) {
+        return gbCover;
+      }
+    }
+  }
+
+  return undefined;
+}
+
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
@@ -27,8 +88,22 @@ export async function GET(request: NextRequest) {
     const author = (searchParams.get('author') || '').trim();
     const publisherQuery = (searchParams.get('publisher') || '').trim().toLowerCase();
 
-    const editions: BookEditionItem[] = [];
+    const candidates: CandidateEdition[] = [];
     const seenIsbns = new Set<string>();
+    const seenMetaKeys = new Set<string>();
+
+    const registerCandidate = (item: CandidateEdition) => {
+      const cleanIsbn = item.isbn?.replace(/[-\s]/g, '').trim();
+      if (cleanIsbn) {
+        if (seenIsbns.has(cleanIsbn)) return;
+        seenIsbns.add(cleanIsbn);
+      } else {
+        const metaKey = `${item.publisher.toLowerCase().trim()}|${item.title.toLowerCase().trim()}|${item.year || ''}`;
+        if (seenMetaKeys.has(metaKey)) return;
+        seenMetaKeys.add(metaKey);
+      }
+      candidates.push({ ...item, isbn: cleanIsbn });
+    };
 
     // 1. Fetch German Editions from Deutsche Nationalbibliothek (DNB)
     if (title) {
@@ -42,15 +117,9 @@ export async function GET(request: NextRequest) {
       for (const rec of dnbRecords) {
         if (!rec.title) continue;
         const cleanIsbn = rec.isbn?.replace(/[-\s]/g, '');
-        if (cleanIsbn && seenIsbns.has(cleanIsbn)) continue;
-        if (cleanIsbn) seenIsbns.add(cleanIsbn);
-
         const publisherName = rec.publisher || 'Deutscher Verlag';
-        const coverUrl =
-          getOpenLibraryCoverUrl(cleanIsbn) ||
-          createBookSvgCover(rec.title, rec.author || author, publisherName);
 
-        editions.push({
+        registerCandidate({
           id: cleanIsbn ? `isbn:${cleanIsbn}` : `dnb:${Date.now()}:${Math.random().toString(36).slice(2, 6)}`,
           title: rec.title,
           subtitle: rec.subtitle,
@@ -59,14 +128,73 @@ export async function GET(request: NextRequest) {
           isbn: cleanIsbn,
           formattedIsbn: cleanIsbn ? formatIsbn(cleanIsbn) : undefined,
           pages: rec.pages || 350,
-          coverUrl,
           language: 'de',
           isGerman: true,
         });
       }
     }
 
-    // 2. Fetch Editions from Open Library Work Editions Endpoint
+    // 2. Fetch Editions from Google Books Volumes API (high rate of verified cover images)
+    if (title) {
+      try {
+        const apiKey = process.env.GOOGLE_BOOKS_API_KEY;
+        const keyParam = apiKey ? `&key=${encodeURIComponent(apiKey)}` : '';
+        const gbQuery = publisherQuery
+          ? `${title} ${publisherQuery}`
+          : author
+          ? `${title} ${author}`
+          : title;
+        const gbRes = await fetch(
+          `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(gbQuery)}&maxResults=15${keyParam}`,
+          { signal: AbortSignal.timeout(3000) }
+        );
+        if (gbRes.ok) {
+          const gbData = await gbRes.json();
+          const items: any[] = Array.isArray(gbData?.items) ? gbData.items : [];
+          for (const vol of items) {
+            const info = vol?.volumeInfo;
+            if (!info?.title) continue;
+
+            const links = info.imageLinks;
+            const coverUrl = links
+              ? normalizeCoverUrl(
+                  links.extraLarge || links.large || links.medium || links.thumbnail || links.smallThumbnail
+                )
+              : undefined;
+            if (!coverUrl) continue;
+
+            const identifiers: any[] = Array.isArray(info.industryIdentifiers) ? info.industryIdentifiers : [];
+            const isbn13 = identifiers.find((id) => id?.type === 'ISBN_13')?.identifier;
+            const isbn10 = identifiers.find((id) => id?.type === 'ISBN_10')?.identifier;
+            const cleanIsbn = (isbn13 || isbn10 || '').replace(/[-\s]/g, '').trim() || undefined;
+
+            const publisherName = info.publisher || 'Verlag';
+            const yearMatch = String(info.publishedDate || '').match(/\b(19\d{2}|20\d{2})\b/);
+            const year = yearMatch ? yearMatch[1] : undefined;
+            const lang = typeof info.language === 'string' ? info.language.toLowerCase() : undefined;
+            const isGerman = lang === 'de' || GERMAN_PUBLISHER_REGEX.test(publisherName);
+
+            registerCandidate({
+              id: cleanIsbn ? `isbn:${cleanIsbn}` : `gb:${vol.id || Math.random().toString(36).slice(2, 8)}`,
+              title: info.title,
+              subtitle: info.subtitle,
+              publisher: publisherName,
+              year,
+              isbn: cleanIsbn,
+              formattedIsbn: cleanIsbn ? formatIsbn(cleanIsbn) : undefined,
+              pages: typeof info.pageCount === 'number' && info.pageCount > 0 ? info.pageCount : 350,
+              coverUrl,
+              language: lang,
+              isGerman,
+            });
+          }
+        }
+      } catch (e) {
+        console.warn('Google Books editions retrieval failed:', e);
+      }
+    }
+
+    // 3. Fetch Editions from Open Library Work Editions Endpoint
     let workKey = rawWorkKey;
     if (!workKey && title) {
       try {
@@ -97,22 +225,15 @@ export async function GET(request: NextRequest) {
             const rawIsbn = e.isbn_13?.[0] || e.isbn_10?.[0];
             const cleanIsbn = rawIsbn ? rawIsbn.replace(/[-\s]/g, '') : undefined;
 
-            if (cleanIsbn && seenIsbns.has(cleanIsbn)) continue;
-            if (cleanIsbn) seenIsbns.add(cleanIsbn);
-
             const isGerLang =
               e.languages?.some((l: { key: string }) => l.key?.includes('ger') || l.key?.includes('deu')) ||
               GERMAN_PUBLISHER_REGEX.test(pubName);
 
             const coverId = e.covers?.[0];
-            const coverUrl =
-              getOpenLibraryCoverUrl(cleanIsbn, coverId) ||
-              createBookSvgCover(e.title || title, author, pubName);
-
             const yearMatch = (e.publish_date || '').match(/\b(19\d{2}|20\d{2})\b/);
             const year = yearMatch ? yearMatch[1] : undefined;
 
-            editions.push({
+            registerCandidate({
               id: cleanIsbn ? `isbn:${cleanIsbn}` : `ol:${e.key?.replace('/books/', '') || Math.random()}`,
               title: e.title || title || 'Buchausgabe',
               subtitle: e.subtitle,
@@ -121,7 +242,7 @@ export async function GET(request: NextRequest) {
               isbn: cleanIsbn,
               formattedIsbn: cleanIsbn ? formatIsbn(cleanIsbn) : undefined,
               pages: e.number_of_pages || 350,
-              coverUrl,
+              openLibraryCoverId: coverId,
               language: isGerLang ? 'de' : e.languages?.[0]?.key?.replace('/languages/', ''),
               isGerman: isGerLang,
             });
@@ -132,10 +253,52 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // Sort:
-    // 1. German editions first
-    // 2. Matches with requested publisher first
-    // 3. Editions with valid covers and ISBNs
+    // Prioritize candidates before verification cap (top 24)
+    const prioritized = candidates.sort((a, b) => {
+      if (publisherQuery) {
+        const aMatches = a.publisher.toLowerCase().includes(publisherQuery);
+        const bMatches = b.publisher.toLowerCase().includes(publisherQuery);
+        if (aMatches && !bMatches) return -1;
+        if (!aMatches && bMatches) return 1;
+      }
+      if (a.coverUrl && !b.coverUrl) return -1;
+      if (!a.coverUrl && b.coverUrl) return 1;
+      if (a.isGerman && !b.isGerman) return -1;
+      if (!a.isGerman && b.isGerman) return 1;
+      if (a.isbn && !b.isbn) return -1;
+      if (!a.isbn && b.isbn) return 1;
+      return 0;
+    });
+
+    const toVerify = prioritized.slice(0, 24);
+    const resolved = await Promise.all(
+      toVerify.map(async (candidate): Promise<BookEditionItem | null> => {
+        const verifiedCover = await resolveCandidateCover(candidate);
+        if (!verifiedCover || verifiedCover.startsWith('data:image/svg+xml')) {
+          return null;
+        }
+        return {
+          id: candidate.id,
+          title: candidate.title,
+          subtitle: candidate.subtitle,
+          publisher: candidate.publisher,
+          year: candidate.year,
+          isbn: candidate.isbn,
+          formattedIsbn: candidate.formattedIsbn,
+          pages: candidate.pages,
+          coverUrl: verifiedCover,
+          language: candidate.language,
+          isGerman: candidate.isGerman,
+        };
+      })
+    );
+
+    const editions = resolved.filter((item): item is BookEditionItem => item !== null);
+
+    // Final sort:
+    // 1. Matches with requested publisher first
+    // 2. German editions first
+    // 3. Editions with ISBNs first
     const sorted = editions.sort((a, b) => {
       if (publisherQuery) {
         const aMatches = a.publisher.toLowerCase().includes(publisherQuery);

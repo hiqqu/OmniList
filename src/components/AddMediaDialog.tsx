@@ -74,6 +74,7 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
   // Book edition switcher state
   const [expandedEditionItemId, setExpandedEditionItemId] = useState<string | null>(null);
   const [editionsMap, setEditionsMap] = useState<Record<string, BookEditionItem[]>>({});
+  const [hiddenEditionIds, setHiddenEditionIds] = useState<Set<string>>(new Set());
   const [editionsErrorMap, setEditionsErrorMap] = useState<Record<string, string>>({});
   const [loadingEditionsId, setLoadingEditionsId] = useState<string | null>(null);
   const [editionFilter, setEditionFilter] = useState('');
@@ -220,6 +221,7 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
       editionAbortRef.current = controller;
 
       setLoadingEditionsId(result.id);
+      setHiddenEditionIds(new Set());
       setEditionsErrorMap((prev) => {
         const next = { ...prev };
         delete next[result.id];
@@ -930,7 +932,12 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                         </div>
                       ) : (
                         (() => {
-                          const allEditions = editionsMap[result.id] || [];
+                          const allEditions = (editionsMap[result.id] || []).filter(
+                            (ed) =>
+                              ed.coverUrl &&
+                              !ed.coverUrl.startsWith('data:image/svg+xml') &&
+                              !hiddenEditionIds.has(ed.id)
+                          );
                           const filteredEditions = allEditions.filter((ed) => {
                             if (!editionFilter.trim()) return true;
                             const q = editionFilter.toLowerCase();
@@ -946,7 +953,7 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                             return (
                               <div className="py-4 text-center text-xs text-text-muted">
                                 {allEditions.length === 0
-                                  ? 'Keine alternativen Verlagsausgaben gefunden. Du kannst diese Standard-Ausgabe hinzufügen oder die ISBN manuell anpassen.'
+                                  ? 'Keine Ausgaben mit echtem Cover gefunden.'
                                   : `Keine Ausgabe für "${editionFilter}" gefunden.`}
                               </div>
                             );
@@ -967,16 +974,16 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                                     <div className="flex items-center gap-3 min-w-0 flex-1">
                                       <div className="w-10 h-14 rounded overflow-hidden bg-background border border-border flex-shrink-0">
                                         <img
-                                          src={ed.coverUrl || createBookSvgCover(ed.title, undefined, ed.publisher)}
+                                          src={ed.coverUrl}
                                           alt={ed.title}
                                           className="w-full h-full object-cover"
-                                          onError={(e) => {
-                                            (e.target as HTMLImageElement).src = createBookSvgCover(ed.title, undefined, ed.publisher);
+                                          onError={() => {
+                                            setHiddenEditionIds((prev) => new Set(prev).add(ed.id));
                                           }}
                                           onLoad={(e) => {
                                             const img = e.currentTarget;
                                             if (img.naturalWidth <= 1 || img.naturalHeight <= 1) {
-                                              img.src = createBookSvgCover(ed.title, undefined, ed.publisher);
+                                              setHiddenEditionIds((prev) => new Set(prev).add(ed.id));
                                             }
                                           }}
                                         />

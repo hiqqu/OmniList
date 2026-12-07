@@ -36,6 +36,9 @@ import {
   encryptSyncPayload,
   decryptSyncPayload,
   isEncryptedEnvelope,
+  encryptServiceCredentials,
+  decryptServiceCredentials,
+  CloudServiceIntegrations,
 } from '@/lib/crypto-sync';
 import {
   STORAGE_STEAM_INPUT_KEY,
@@ -46,6 +49,8 @@ import {
 import {
   isCloudAutoSyncEnabled,
   setCloudAutoSyncEnabled,
+  isCloudIncludeTokensEnabled,
+  setCloudIncludeTokensEnabled,
   CLOUD_SYNC_HAS_PASSPHRASE_KEY,
 } from '@/lib/auto-sync';
 
@@ -99,6 +104,7 @@ export const CloudSyncTab: React.FC<CloudSyncTabProps> = ({
 
   useEffect(() => {
     setCloudAutoSync(isCloudAutoSyncEnabled());
+    setIncludeGamingTokens(isCloudIncludeTokensEnabled());
     const savedCode =
       safeGetItem(STORAGE_SYNC_CODE_KEY) ||
       safeGetItem(LEGACY_STORAGE_SYNC_CODE_KEY);
@@ -149,8 +155,11 @@ export const CloudSyncTab: React.FC<CloudSyncTabProps> = ({
         dismissedSequels: getDismissedSequelKeys(),
       };
 
+      const trimmedPass = passphrase.trim();
+      safeSetItem(CLOUD_SYNC_HAS_PASSPHRASE_KEY, trimmedPass ? 'true' : 'false');
+
       if (includeGamingTokens) {
-        rawPayload.integrations = {
+        const integrationsObj: CloudServiceIntegrations = {
           steam: { steamInput: (safeGetItem(STORAGE_STEAM_INPUT_KEY) || '').trim() },
           psn: { npsso: (safeGetItem(STORAGE_PSN_NPSSO_KEY) || '').trim() },
           gog: {
@@ -158,10 +167,9 @@ export const CloudSyncTab: React.FC<CloudSyncTabProps> = ({
             token: (safeGetItem(STORAGE_GOG_TOKEN_KEY) || '').trim(),
           },
         };
+        rawPayload.integrations = await encryptServiceCredentials(integrationsObj, cleanCode, trimmedPass);
       }
 
-      const trimmedPass = passphrase.trim();
-      safeSetItem(CLOUD_SYNC_HAS_PASSPHRASE_KEY, trimmedPass ? 'true' : 'false');
       const uploadPayload = trimmedPass ? await encryptSyncPayload(rawPayload, trimmedPass) : rawPayload;
 
       const res = await fetch('/api/sync', {
@@ -287,8 +295,12 @@ export const CloudSyncTab: React.FC<CloudSyncTabProps> = ({
         saveStoredCustomLists(mergedLists);
       }
 
-      // Gaming Integrations optional übernehmen
-      const pulledIntegrations = payloadData?.integrations;
+      // Gaming Integrations optional übernehmen (immer AES-GCM entschlüsseln)
+      const pulledIntegrations = await decryptServiceCredentials(
+        payloadData?.integrations,
+        cleanCode,
+        passphrase.trim()
+      );
       if (pulledIntegrations?.steam?.steamInput) {
         safeSetItem(STORAGE_STEAM_INPUT_KEY, pulledIntegrations.steam.steamInput);
       }
@@ -466,26 +478,30 @@ export const CloudSyncTab: React.FC<CloudSyncTabProps> = ({
           )}
         </div>
 
-        {/* Privacy option: Gaming Tokens */}
+        {/* Privacy option: Gaming Tokens (always encrypted via AES-256-GCM) */}
         <div className="pt-2 border-t border-border space-y-1.5">
           <label className="flex items-start gap-2 text-xs text-text-primary cursor-pointer">
             <input
               type="checkbox"
               checked={includeGamingTokens}
-              onChange={(e) => setIncludeGamingTokens(e.target.checked)}
+              onChange={(e) => {
+                const next = e.target.checked;
+                setIncludeGamingTokens(next);
+                setCloudIncludeTokensEnabled(next);
+              }}
               className="mt-0.5 w-4 h-4 rounded border-border bg-background text-emerald-600 accent-emerald-600 cursor-pointer"
             />
             <span>
-              <span className="font-medium block">Gaming-Zugangsdaten (Steam/PSN/GOG) mit in Cloud speichern</span>
+              <span className="font-medium block">Gaming-Zugangsdaten (Steam/PSN/GOG) verschlüsselt in Cloud speichern</span>
               <span className="text-[10px] text-text-muted block">
-                Standardmäßig deaktiviert. Empfehlung: Nur mit Sync-Passwort aktivieren.
+                Zugangsdaten und Tokens werden vor dem Hochladen immer lokal mit AES-256-GCM verschlüsselt (abgeleitet aus Sync-Code + optionalem Passwort) und beim Abrufen automatisch entschlüsselt.
               </span>
             </span>
           </label>
-          {includeGamingTokens && !passphrase.trim() && (
-            <div className="flex items-center gap-1.5 text-[10px] text-amber-800 dark:text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg px-2.5 py-1.5">
-              <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-              <span>Ohne Passwort werden PSN/GOG-Tokens unverschlüsselt unter deinem Sync-Code abgelegt.</span>
+          {includeGamingTokens && (
+            <div className="flex items-center gap-1.5 text-[10px] text-emerald-800 dark:text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 rounded-lg px-2.5 py-1.5">
+              <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+              <span>Keine Klartext-Daten in der Cloud: Tokens werden lokal per AES-256-GCM verschlüsselt übertragen.</span>
             </div>
           )}
         </div>
