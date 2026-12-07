@@ -22,6 +22,7 @@ import { getMediaCoverFallback } from '@/lib/book-cover';
 import { getMediaMetacriticScore, getMetacriticBadgeStyle } from '@/lib/metacritic';
 import { getGamePlatformBadgeInfo } from '@/lib/game-import';
 import { isLiveServiceGame } from '@/lib/live-service';
+import { getItemGameConnections } from '@/lib/gaming-sync';
 import { getPosterTransitionName } from '@/lib/view-transitions';
 
 interface MediaDetailHeroProps {
@@ -384,6 +385,47 @@ export const MediaDetailHero: React.FC<MediaDetailHeroProps> = ({
                 </div>
               )}
             </div>
+
+            {/* Multi-Platform Breakdown */}
+            {isGame && getItemGameConnections(item).length > 1 && (
+              <div className="pt-2">
+                <div className="p-3 rounded-2xl bg-surface/90 border border-border max-w-2xl mx-auto md:mx-0 space-y-2">
+                  <span className="text-[10px] uppercase font-bold text-text-muted block">
+                    Plattformen &amp; Spielzeit (Summe: {gamePlaytime} Std.)
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    {getItemGameConnections(item).map((conn, idx) => {
+                      const hrs =
+                        typeof conn.playtimeHours === 'number'
+                          ? conn.playtimeHours
+                          : typeof conn.playtimeMinutes === 'number'
+                          ? Math.round((conn.playtimeMinutes / 60) * 10) / 10
+                          : 0;
+                      const label =
+                        conn.service === 'psn'
+                          ? `${conn.platform || 'PS5'}`
+                          : conn.service === 'steam'
+                          ? 'Steam (PC)'
+                          : 'GOG.com';
+                      return (
+                        <div
+                          key={`${conn.service}-${conn.serviceId || idx}`}
+                          className="px-3 py-1.5 rounded-xl bg-background border border-border text-xs flex items-center gap-2 tabular-nums"
+                        >
+                          <span className="font-bold text-text-primary">{label}</span>
+                          <span className="text-text-muted">{hrs} Std.</span>
+                          {conn.achievements && conn.achievements.total > 0 && (
+                            <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                              · {conn.achievements.current}/{conn.achievements.total}
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* Interactive Controls Bar */}
             <div className="pt-4 flex flex-wrap items-center justify-center md:justify-start gap-3">

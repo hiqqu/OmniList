@@ -55,8 +55,16 @@ export interface GameConnectionInfo {
   service: ConnectedGameService;
   serviceId?: string; // z. B. Steam AppID oder PSN Title ID
   serviceName: string; // 'Steam', 'PlayStation Network', 'GOG Galaxy'
-  platform?: string; // z. B. 'PS5', 'PS4'
+  platform?: string; // z. B. 'PS5', 'PS4', 'PC'
   playtimeMinutes?: number;
+  playtimeHours?: number;
+  achievements?: {
+    current: number;
+    total: number;
+  };
+  storyCompleted?: boolean;
+  completionist100?: boolean;
+  allAchievementsCompleted?: boolean;
   lastPlayed?: string;
   connectedAt?: string;
   accountUsername?: string;
@@ -118,6 +126,7 @@ export interface MediaItem {
   progress: MediaProgress;
   gameTracker?: GameTracker; // Spezieller Tracker für Videospiele (Story, 100%, Achievements, offene Spielzeit)
   connectedService?: ConnectedGameService; // 'steam' | 'psn' | 'gog'
+  gameConnections?: GameConnectionInfo[];
   gameConnection?: GameConnectionInfo; // Details zur Plattform-Verbindung
   external_id: string; // e.g. "tmdb:1234", "anilist:5678", "rawg:456", "googlebooks:abc", "steam:1091500"
   franchise_id?: string; // Grouping related works (e.g. "tmdb:collection:87118" or "dune-saga")

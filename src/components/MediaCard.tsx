@@ -29,7 +29,7 @@ import { getMediaTypeBadge, getMediaStatusBadge, getUnitIncrement, cn } from '@/
 import { getMediaCoverFallback } from '@/lib/book-cover';
 import { getMediaMetacriticScore, getMetacriticBadgeStyle } from '@/lib/metacritic';
 import { isLiveServiceGame } from '@/lib/live-service';
-import { getGamePlatformBadgeInfo } from '@/lib/game-import';
+import { getGamePlatformBadges } from '@/lib/game-import';
 import { getPosterTransitionName, navigateWithViewTransition } from '@/lib/view-transitions';
 
 interface MediaCardProps {
@@ -139,7 +139,7 @@ export const MediaCard: React.FC<MediaCardProps> = React.memo(({
     (item.status === 'completed' ||
       (isGame ? isGame100Done || isGameStoryDone : totalProgress > 0 && currentProgress >= totalProgress));
 
-  const platformBadge = isGame ? getGamePlatformBadgeInfo(item) : null;
+  const platformBadges = isGame ? getGamePlatformBadges(item) : [];
 
   const isStockOrEmptyCover = !item.coverUrl || item.coverUrl.includes('images.unsplash.com');
   const displayCover = isStockOrEmptyCover ? getMediaCoverFallback(item) : item.coverUrl;
@@ -588,20 +588,21 @@ export const MediaCard: React.FC<MediaCardProps> = React.memo(({
                 </span>
               )}
 
-              {platformBadge && (
+              {platformBadges.map((pb) => (
                 <span
+                  key={`${pb.service}-${pb.label}`}
                   className={cn(
                     'text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded-full border inline-flex items-center gap-1 whitespace-nowrap shrink-0',
-                    platformBadge.bgClass,
-                    platformBadge.colorClass,
-                    platformBadge.borderClass
+                    pb.bgClass,
+                    pb.colorClass,
+                    pb.borderClass
                   )}
-                  title={platformBadge.tooltip}
+                  title={pb.tooltip}
                 >
                   <Gamepad2 className="w-2.5 h-2.5 shrink-0" />
-                  <span>{platformBadge.label}</span>
+                  <span>{pb.label}</span>
                 </span>
-              )}
+              ))}
             </div>
 
             {/* Score Pills (User Rating + Metacritic / Community) */}

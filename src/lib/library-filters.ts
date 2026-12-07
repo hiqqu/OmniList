@@ -10,7 +10,8 @@ import { getMediaMetacriticScore } from '@/lib/metacritic';
 import { isLiveServiceGame } from '@/lib/live-service';
 import {
   resolveGamePlatform,
-  resolveGameConsole,
+  resolveGamePlatforms,
+  resolveGameConsoles,
   GalaxyPlatformFilter,
 } from '@/lib/game-import';
 
@@ -114,20 +115,20 @@ export function filterAndSortMedia(
       if (!matchesStatus) return false;
     }
 
-    // Platform filter (only applies to games)
+    // Platform filter (only applies to games — matches if any linked platform matches)
     if (filters.platforms.length > 0) {
       if (item.type !== 'game') return false;
-      const platform = resolveGamePlatform(item);
-      if (!filters.platforms.includes(platform)) {
+      const platforms = resolveGamePlatforms(item);
+      if (!platforms.some((p) => filters.platforms.includes(p))) {
         return false;
       }
     }
 
-    // OS & consoles filter (only applies to games)
+    // OS & consoles filter (only applies to games — matches if any linked console matches)
     if (filters.consoles.length > 0) {
       if (item.type !== 'game') return false;
-      const consoleName = resolveGameConsole(item);
-      if (!filters.consoles.includes(consoleName)) {
+      const consoles = resolveGameConsoles(item);
+      if (!consoles.some((c) => filters.consoles.includes(c))) {
         return false;
       }
     }
@@ -530,8 +531,9 @@ export function computeLibraryStats(media: MediaItem[]): LibraryAnalytics {
 
     if (item.type === 'game') {
       totalGameHours += getPlaytimeHours(item);
-      const p = resolveGamePlatform(item);
-      byPlatform[p]++;
+      for (const p of resolveGamePlatforms(item)) {
+        byPlatform[p]++;
+      }
     } else if (item.type === 'book') {
       totalPagesRead += item.progress?.current || 0;
     } else if (item.type === 'show' || item.type === 'anime') {

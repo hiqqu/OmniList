@@ -144,7 +144,8 @@ html.disable-transitions *::after {
   .animate-slideRight,
   .animate-ping,
   .animate-pulse,
-  .animate-spin {
+  .animate-spin,
+  .radar-ping {
     animation: none !important;
   }
 
@@ -207,4 +208,27 @@ html.disable-transitions *::after {
   .pb-safe {
     padding-bottom: env(safe-area-inset-bottom);
   }
+}
+
+/* Radar Command landing utilities */
+@keyframes radarPing {
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  75%, 100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+.radar-ping {
+  animation: radarPing 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.hero-grid-bg {
+  background-image:
+    linear-gradient(to right, rgb(var(--border-subtle) / 0.35) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(var(--border-subtle) / 0.35) 1px, transparent 1px);
+  background-size: 64px 64px;
 }

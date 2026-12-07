@@ -1,0 +1,453 @@
+'use client';
+
+import React, { useState } from 'react';
+import {
+  Radar,
+  Film,
+  Tv,
+  Sparkles,
+  BookOpen,
+  Gamepad2,
+  Plus,
+  RotateCcw,
+  Search,
+  ChevronDown,
+  ChevronUp,
+  Check,
+} from 'lucide-react';
+
+type MediaCategory = 'all' | 'movie' | 'show' | 'anime' | 'book' | 'game';
+
+interface DemoItem {
+  id: string;
+  title: string;
+  category: Exclude<MediaCategory, 'all'>;
+  categoryLabel: string;
+  current: number;
+  total: number;
+  unit: string;
+  step: number;
+  meta: string;
+  posterTheme: 'severance' | 'frieren' | 'dune' | 'elden' | 'bladerunner';
+}
+
+const INITIAL_ITEMS: DemoItem[] = [
+  {
+    id: 'severance',
+    title: 'Severance',
+    category: 'show',
+    categoryLabel: 'Serie',
+    current: 7,
+    total: 10,
+    unit: 'Ep.',
+    step: 1,
+    meta: 'Staffel 2',
+    posterTheme: 'severance',
+  },
+  {
+    id: 'frieren',
+    title: 'Frieren',
+    category: 'anime',
+    categoryLabel: 'Anime',
+    current: 18,
+    total: 28,
+    unit: 'Ep.',
+    step: 1,
+    meta: 'TV · AniList',
+    posterTheme: 'frieren',
+  },
+  {
+    id: 'dune',
+    title: 'Dune',
+    category: 'book',
+    categoryLabel: 'Buch',
+    current: 412,
+    total: 560,
+    unit: 'S.',
+    step: 25,
+    meta: 'Heyne · ISBN',
+    posterTheme: 'dune',
+  },
+  {
+    id: 'elden',
+    title: 'Elden Ring',
+    category: 'game',
+    categoryLabel: 'Spiel',
+    current: 48,
+    total: 78,
+    unit: 'Std.',
+    step: 2,
+    meta: 'Story · Steam',
+    posterTheme: 'elden',
+  },
+  {
+    id: 'bladerunner',
+    title: 'Blade Runner 2049',
+    category: 'movie',
+    categoryLabel: 'Film',
+    current: 164,
+    total: 164,
+    unit: 'Min.',
+    step: 164,
+    meta: 'Gesehen · 9/10',
+    posterTheme: 'bladerunner',
+  },
+];
+
+const FILTERS: { id: MediaCategory; label: string; icon?: React.ReactNode }[] = [
+  { id: 'all', label: 'Alle' },
+  { id: 'movie', label: 'Filme', icon: <Film className="w-3.5 h-3.5" /> },
+  { id: 'show', label: 'Serien', icon: <Tv className="w-3.5 h-3.5" /> },
+  { id: 'anime', label: 'Anime', icon: <Sparkles className="w-3.5 h-3.5" /> },
+  { id: 'book', label: 'Bücher', icon: <BookOpen className="w-3.5 h-3.5" /> },
+  { id: 'game', label: 'Spiele', icon: <Gamepad2 className="w-3.5 h-3.5" /> },
+];
+
+const RADAR_DETECTIONS = [
+  {
+    id: 'r1',
+    source: 'Severance',
+    sequel: 'Staffel 3 angekündigt',
+    badge: 'Serie',
+  },
+  {
+    id: 'r2',
+    source: 'Dune',
+    sequel: 'Der Herr des Wüstenplaneten (Band 2)',
+    badge: 'Buch',
+  },
+  {
+    id: 'r3',
+    source: 'Frieren',
+    sequel: 'Staffel 2 bestätigt',
+    badge: 'Anime',
+  },
+];
+
+function PosterArtwork({
+  theme,
+  title,
+  categoryLabel,
+}: {
+  theme: DemoItem['posterTheme'];
+  title: string;
+  categoryLabel: string;
+}) {
+  const styles: Record<
+    DemoItem['posterTheme'],
+    { bg: string; accent: string; badge: string }
+  > = {
+    severance: {
+      bg: 'from-[#0d1f26] via-[#132f38] to-[#081014]',
+      accent: 'border-[#7dd3fc]/30',
+      badge: 'bg-amber-500/20 text-amber-200 border-amber-400/30',
+    },
+    frieren: {
+      bg: 'from-[#0f172a] via-[#172554] to-[#090d16]',
+      accent: 'border-sky-300/30',
+      badge: 'bg-sky-500/20 text-sky-200 border-sky-400/30',
+    },
+    dune: {
+      bg: 'from-[#29170b] via-[#5c2d12] to-[#140a04]',
+      accent: 'border-orange-300/30',
+      badge: 'bg-orange-500/20 text-orange-200 border-orange-400/30',
+    },
+    elden: {
+      bg: 'from-[#1a160c] via-[#3a2f15] to-[#0a0905]',
+      accent: 'border-amber-300/35',
+      badge: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/30',
+    },
+    bladerunner: {
+      bg: 'from-[#18181b] via-[#27272a] to-[#09090b]',
+      accent: 'border-rose-300/30',
+      badge: 'bg-rose-500/20 text-rose-200 border-rose-400/30',
+    },
+  };
+
+  const s = styles[theme];
+
+  return (
+    <div
+      className={`relative aspect-[3/4] w-full rounded-lg overflow-hidden bg-gradient-to-br ${s.bg} border border-white/10 p-3 flex flex-col justify-between select-none`}
+    >
+      {/* Geometric editorial motif per title */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        {theme === 'severance' && (
+          <>
+            <div className="absolute inset-x-4 top-8 bottom-12 border border-sky-200/15" />
+            <div className="absolute left-1/2 top-8 bottom-12 w-px bg-sky-200/15" />
+            <div className="absolute inset-x-4 top-1/2 h-px bg-sky-200/15" />
+          </>
+        )}
+        {theme === 'frieren' && (
+          <>
+            <div className="absolute -right-6 -top-6 w-24 h-24 rounded-full border border-sky-200/20" />
+            <div className="absolute right-5 top-6 w-2 h-2 rounded-full bg-sky-200/70" />
+            <div className="absolute left-5 top-12 w-1.5 h-1.5 rounded-full bg-sky-200/50" />
+          </>
+        )}
+        {theme === 'dune' && (
+          <>
+            <div className="absolute left-1/2 -translate-x-1/2 top-7 w-20 h-20 rounded-full border border-orange-200/25 bg-orange-400/10" />
+            <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-black/60 to-transparent" />
+          </>
+        )}
+        {theme === 'elden' && (
+          <>
+            <div className="absolute left-1/2 -translate-x-1/2 top-8 w-16 h-16 rounded-full border-2 border-amber-300/30" />
+            <div className="absolute left-1/2 -translate-x-1/2 top-12 w-12 h-12 rounded-full border border-amber-300/25" />
+          </>
+        )}
+        {theme === 'bladerunner' && (
+          <>
+            <div className="absolute inset-0 bg-[linear-gradient(to_bottom,transparent_50%,rgba(0,0,0,0.65)_100%)]" />
+            <div className="absolute left-3 right-3 top-1/2 h-px bg-rose-400/35" />
+          </>
+        )}
+      </div>
+
+      <div className="relative z-10 flex items-center justify-between gap-2">
+        <span
+          className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono uppercase tracking-wider border ${s.badge}`}
+        >
+          {categoryLabel}
+        </span>
+      </div>
+
+      <div className="relative z-10">
+        <p className="font-display font-bold uppercase tracking-tight text-white text-lg leading-none drop-shadow-sm">
+          {title}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+export function InteractiveHeroPreview() {
+  const [activeFilter, setActiveFilter] = useState<MediaCategory>('all');
+  const [items, setItems] = useState<DemoItem[]>(INITIAL_ITEMS);
+  const [showRadarDrawer, setShowRadarDrawer] = useState(false);
+
+  const visibleItems =
+    activeFilter === 'all'
+      ? items
+      : items.filter((item) => item.category === activeFilter);
+
+  const hasChanges = items.some(
+    (item, idx) => item.current !== INITIAL_ITEMS[idx].current
+  );
+
+  const handleIncrement = (id: string) => {
+    setItems((prev) =>
+      prev.map((item) => {
+        if (item.id !== id) return item;
+        const nextVal = Math.min(item.total, item.current + item.step);
+        return { ...item, current: nextVal };
+      })
+    );
+  };
+
+  const handleReset = () => {
+    setItems(INITIAL_ITEMS);
+  };
+
+  return (
+    <div className="w-full rounded-2xl border border-border bg-surface shadow-2xl overflow-hidden text-left">
+      {/* Window Chrome */}
+      <div className="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-border bg-background/80">
+        <div className="flex items-center gap-2">
+          <span className="w-2.5 h-2.5 rounded-full bg-border" />
+          <span className="w-2.5 h-2.5 rounded-full bg-border" />
+          <span className="w-2.5 h-2.5 rounded-full bg-border" />
+          <span className="ml-2 text-[11px] font-mono text-text-muted truncate">
+            omnilist.app — Lokale Bibliothek
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {hasChanges && (
+            <button
+              type="button"
+              onClick={handleReset}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-mono text-text-muted hover:text-text-primary hover:bg-surfaceHover transition-colors"
+              aria-label="Demo-Fortschritt zurücksetzen"
+            >
+              <RotateCcw className="w-3 h-3" />
+              <span className="hidden sm:inline">Reset</span>
+            </button>
+          )}
+          <div className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-border bg-surface text-[11px] font-mono text-text-muted">
+            <Search className="w-3 h-3" />
+            <span>Suche</span>
+            <kbd className="px-1 py-0.5 rounded bg-background border border-border text-[10px] text-text-primary">
+              Strg+K
+            </kbd>
+          </div>
+        </div>
+      </div>
+
+      {/* Acid-Lime Sequel Radar Strip */}
+      <div className="bg-[#c8e636] text-[#0a0a0a] px-4 py-2.5 border-b border-black/15">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 text-xs font-mono font-semibold tracking-tight">
+            <span className="relative flex h-2.5 w-2.5 shrink-0">
+              <span className="radar-ping absolute inline-flex h-full w-full rounded-full bg-[#0a0a0a] opacity-40" />
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#0a0a0a]" />
+            </span>
+            <Radar className="w-3.5 h-3.5 shrink-0" />
+            <span>SEQUEL RADAR: 3 NEUE FORTSETZUNGEN ERKANNT</span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowRadarDrawer((v) => !v)}
+            aria-expanded={showRadarDrawer}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#0a0a0a] text-[#c8e636] text-[11px] font-semibold hover:bg-black/85 transition-colors active:scale-95"
+          >
+            <span>{showRadarDrawer ? 'Ausblenden' : 'Funde ansehen'}</span>
+            {showRadarDrawer ? (
+              <ChevronUp className="w-3 h-3" />
+            ) : (
+              <ChevronDown className="w-3 h-3" />
+            )}
+          </button>
+        </div>
+
+        {showRadarDrawer && (
+          <div className="mt-2.5 pt-2.5 border-t border-black/15 grid grid-cols-1 sm:grid-cols-3 gap-2">
+            {RADAR_DETECTIONS.map((det) => (
+              <div
+                key={det.id}
+                className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#0a0a0a]/90 text-[#f3f3f3] text-xs"
+              >
+                <div className="min-w-0">
+                  <p className="font-semibold truncate">{det.sequel}</p>
+                  <p className="text-[11px] text-neutral-400 truncate">
+                    Basis: {det.source}
+                  </p>
+                </div>
+                <span className="shrink-0 px-1.5 py-0.5 rounded bg-[#c8e636]/15 text-[#c8e636] font-mono text-[10px]">
+                  {det.badge}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Filter Bar */}
+      <div className="px-4 sm:px-5 pt-4 pb-3 flex flex-wrap items-center justify-between gap-3 border-b border-border/70">
+        <div
+          className="flex flex-wrap items-center gap-1.5"
+          role="group"
+          aria-label="Medienkategorie filtern"
+        >
+          {FILTERS.map((filter) => {
+            const isActive = activeFilter === filter.id;
+            return (
+              <button
+                key={filter.id}
+                type="button"
+                aria-pressed={isActive}
+                onClick={() => setActiveFilter(filter.id)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all active:scale-95 ${
+                  isActive
+                    ? 'bg-primary text-primary-foreground shadow-sm'
+                    : 'bg-background text-text-muted border border-border hover:text-text-primary hover:bg-surfaceHover'
+                }`}
+              >
+                {filter.icon}
+                <span>{filter.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <span className="text-[11px] font-mono text-text-muted tabular-nums">
+          {visibleItems.length} {visibleItems.length === 1 ? 'Eintrag' : 'Einträge'} · klicke +1
+        </span>
+      </div>
+
+      {/* Media Cards Grid */}
+      <div className="p-4 sm:p-5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+          {visibleItems.map((item) => {
+            const pct = Math.round((item.current / item.total) * 100);
+            const isDone = item.current >= item.total;
+
+            return (
+              <div
+                key={item.id}
+                className="group rounded-xl border border-border bg-background/60 p-2.5 flex flex-col justify-between gap-2.5 hover:border-primary/40 transition-colors"
+              >
+                <div className="space-y-2">
+                  <PosterArtwork
+                    theme={item.posterTheme}
+                    title={item.title}
+                    categoryLabel={item.categoryLabel}
+                  />
+                  <div>
+                    <h3 className="text-xs font-bold text-text-primary truncate">
+                      {item.title}
+                    </h3>
+                    <p className="text-[11px] text-text-muted truncate">
+                      {item.meta}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-1 text-[11px] font-mono tabular-nums text-text-muted">
+                    <span>
+                      {item.current}/{item.total} {item.unit}
+                    </span>
+                    <span className={isDone ? 'text-emerald-700 dark:text-[#c8e636] font-semibold' : ''}>
+                      {pct}%
+                    </span>
+                  </div>
+
+                  {/* Progress Bar */}
+                  <div className="h-1.5 w-full rounded-full bg-border/80 overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all duration-300 ${
+                        isDone
+                          ? 'bg-emerald-600 dark:bg-[#c8e636]'
+                          : 'bg-primary dark:bg-[#c8e636]'
+                      }`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={isDone}
+                    onClick={() => handleIncrement(item.id)}
+                    className={`w-full min-h-[34px] rounded-lg text-[11px] font-mono font-semibold inline-flex items-center justify-center gap-1 transition-all active:scale-95 ${
+                      isDone
+                        ? 'bg-surface border border-border text-text-muted cursor-default'
+                        : 'bg-surface hover:bg-surfaceHover border border-border text-text-primary hover:border-primary/50'
+                    }`}
+                  >
+                    {isDone ? (
+                      <>
+                        <Check className="w-3 h-3 text-emerald-700 dark:text-[#c8e636]" />
+                        <span>Abgeschlossen</span>
+                      </>
+                    ) : (
+                      <>
+                        <Plus className="w-3 h-3" />
+                        <span>
+                          {item.step === 1 ? '1' : `${item.step} ${item.unit}`}
+                        </span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}

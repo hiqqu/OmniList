@@ -18,7 +18,7 @@ import { MediaItem, MediaStatus } from '@/types/media';
 import { getMediaTypeBadge, getUnitIncrement, cn } from '@/lib/utils';
 import { getMediaCoverFallback } from '@/lib/book-cover';
 import { getMediaMetacriticScore, getMetacriticBadgeStyle } from '@/lib/metacritic';
-import { getGamePlatformBadgeInfo } from '@/lib/game-import';
+import { getGamePlatformBadges } from '@/lib/game-import';
 import { isLiveServiceGame } from '@/lib/live-service';
 import { getPosterTransitionName, navigateWithViewTransition } from '@/lib/view-transitions';
 
@@ -71,7 +71,7 @@ export const MediaListView: React.FC<MediaListViewProps> = React.memo(({
           const typeBadge = getMediaTypeBadge(item.type);
           const isGame = item.type === 'game';
           const isLiveService = isGame && isLiveServiceGame(item);
-          const platformBadge = isGame ? getGamePlatformBadgeInfo(item) : null;
+          const platformBadges = isGame ? getGamePlatformBadges(item) : [];
           const metacriticScore = getMediaMetacriticScore(item);
           const metacriticStyle = metacriticScore !== null ? getMetacriticBadgeStyle(metacriticScore) : null;
           const incrementInfo = getUnitIncrement(item.type, item.progress.unit);
@@ -179,19 +179,21 @@ export const MediaListView: React.FC<MediaListViewProps> = React.memo(({
                 >
                   {typeBadge.label}
                 </span>
-                {platformBadge && (
+                {platformBadges.map((pb) => (
                   <span
+                    key={`${pb.service}-${pb.label}`}
                     className={cn(
                       'px-1.5 py-0.5 rounded-full text-[10px] font-bold border inline-flex items-center gap-1',
-                      platformBadge.bgClass,
-                      platformBadge.colorClass,
-                      platformBadge.borderClass
+                      pb.bgClass,
+                      pb.colorClass,
+                      pb.borderClass
                     )}
+                    title={pb.tooltip}
                   >
                     <Gamepad2 className="w-2.5 h-2.5" />
-                    {platformBadge.label}
+                    {pb.label}
                   </span>
-                )}
+                ))}
               </div>
 
               {/* Column 3: Inline Status Switcher */}

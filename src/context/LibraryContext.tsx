@@ -5,6 +5,7 @@ import {
   MediaItem,
   MediaStatus,
   SequelNotification,
+  ConnectedGameService,
 } from '@/types/media';
 import { ToastContainer, ToastMessage } from '@/components/Toast';
 import {
@@ -15,6 +16,7 @@ import {
   addMediaItem,
   updateMediaItem,
   deleteMediaItem,
+  removePlatformConnectionFromItem,
   getStoredTrash,
   saveStoredTrash,
   getDeletedGameKeys,
@@ -28,6 +30,10 @@ import {
   getStoredCustomLists,
   saveStoredCustomLists,
   migrateMediaItems,
+  STORAGE_DEDUP_CLEANUP_VERSION_KEY,
+  safeGetItem,
+  safeSetItem,
+  TrashItem,
 } from '@/lib/storage';
 import {
   isSequelInLibrary,
@@ -42,8 +48,16 @@ import { getKnownSeriesInfo } from '@/lib/api-adapters/tmdb';
 import { getMediaMetacriticScore } from '@/lib/metacritic';
 import { isLiveServiceGame } from '@/lib/live-service';
 import { getUnitIncrement } from '@/lib/utils';
-import { runBackgroundAutoSync } from '@/lib/auto-sync';
-import { runQuickGamingSync, hasConnectedGamingAccounts } from '@/lib/gaming-sync';
+import {
+  runBackgroundAutoSync,
+  runBackgroundCloudPull,
+  runBackgroundCloudPush,
+} from '@/lib/auto-sync';
+import {
+  runQuickGamingSync,
+  hasConnectedGamingAccounts,
+  cleanupExistingGamesLibrary,
+} from '@/lib/gaming-sync';
 
 export interface LibraryContextValue {
   media: MediaItem[];
@@ -66,6 +80,12 @@ export interface LibraryContextValue {
   addMedia: (item: Omit<MediaItem, 'id' | 'createdAt' | 'updatedAt'>) => MediaItem;
   saveEdit: (id: string, updates: Partial<MediaItem>, options?: { silent?: boolean }) => MediaItem | null;
   deleteMedia: (id: string, options?: { silent?: boolean }) => void;
+  unlinkGamePlatform: (
+    itemId: string,
+    service: ConnectedGameService,
+    serviceId?: string,
+    platform?: string
+  ) => MediaItem | null;
   quickIncrement: (id: string, customAmount?: number, options?: { silent?: boolean }) => MediaItem | null;
   quickDecrement: (id: string, customAmount?: number) => MediaItem | null;
   updateStatus: (id: string, newStatus: MediaStatus, options?: { silent?: boolean }) => MediaItem | null;
@@ -107,6 +127,8 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [isQuickGamingSyncing, setIsQuickGamingSyncing] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const toastTimersRef = useRef<Map<string, { timer: ReturnType<typeof setTimeout> | null; duration: number }>>(new Map());
+  const skipNextCloudPushRef = useRef(true);
+  const cloudPushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const scheduleToastRemoval = useCallback((id: string, duration: number) => {
     const entry = toastTimersRef.current.get(id);
@@ -253,10 +275,40 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
       return updatedItem;
     });
 
-    const activeMedia = hasBackfill ? backfilledMedia : loadedMedia;
+    let activeMedia = hasBackfill ? backfilledMedia : loadedMedia;
     if (hasBackfill) {
       saveStoredMedia(activeMedia);
     }
+
+    // Einmalige Bestandsbereinigung: Duplikate zusammenführen & Non-Game-Tools (3DMark etc.) in Papierkorb verschieben
+    if (safeGetItem(STORAGE_DEDUP_CLEANUP_VERSION_KEY) !== 'done') {
+      const { cleanedMedia, mergedDuplicatesCount, trashedTools } = cleanupExistingGamesLibrary(activeMedia);
+      if (mergedDuplicatesCount > 0 || trashedTools.length > 0) {
+        activeMedia = cleanedMedia;
+        saveStoredMedia(activeMedia);
+        if (trashedTools.length > 0) {
+          const existingTrash = getStoredTrash();
+          const newTrashEntries: TrashItem[] = trashedTools.map((tool) => ({
+            id: tool.id,
+            itemType: 'media',
+            item: tool,
+            deletedAt: new Date().toISOString(),
+          }));
+          saveStoredTrash([...newTrashEntries, ...existingTrash]);
+          setTrashCount(existingTrash.length + newTrashEntries.length);
+        }
+        const summaryParts: string[] = [];
+        if (mergedDuplicatesCount > 0) {
+          summaryParts.push(`${mergedDuplicatesCount} doppelte Spiele zusammengeführt`);
+        }
+        if (trashedTools.length > 0) {
+          summaryParts.push(`${trashedTools.length} Tools/Software in den Papierkorb verschoben`);
+        }
+        addToast('info', 'Sammlung aufgeräumt', summaryParts.join(', ') + '.');
+      }
+      safeSetItem(STORAGE_DEDUP_CLEANUP_VERSION_KEY, 'done');
+    }
+
     setMedia(activeMedia);
 
     const cleanedSequels = cleanStaleSequels(loadedSequels, activeMedia);
@@ -269,12 +321,44 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
     let cancelled = false;
     const controller = new AbortController();
 
-    // Silent background auto-sync for connected game accounts
-    runBackgroundAutoSync(activeMedia, (syncedMedia, summary) => {
+    // Silent background auto-sync for ALL connected game accounts (Steam + PSN + GOG)
+    runBackgroundAutoSync(
+      activeMedia,
+      cleanedSequels,
+      (syncedMedia, summary) => {
+        if (cancelled) return;
+        setMedia(syncedMedia);
+        addToast('info', 'Hintergrund-Sync', summary);
+      },
+      (notice) => {
+        if (cancelled) return;
+        addToast('warning', 'Sync-Hinweis', notice);
+      }
+    );
+
+    // Opt-in background Cloud-Sync Pull on startup
+    runBackgroundCloudPull(activeMedia, cleanedSequels, (mergedMedia, mergedSequels, summary) => {
       if (cancelled) return;
-      setMedia(syncedMedia);
-      addToast('info', 'Hintergrund-Sync', summary);
+      skipNextCloudPushRef.current = true;
+      setMedia(mergedMedia);
+      setSequels(mergedSequels);
+      addToast('info', 'Cloud-Sync', summary);
     });
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible' && !cancelled) {
+        runBackgroundAutoSync(
+          getStoredMedia(),
+          getStoredSequels(getStoredMedia()),
+          (syncedMedia, summary) => {
+            if (cancelled) return;
+            setMedia(syncedMedia);
+            addToast('info', 'Hintergrund-Sync', summary);
+          }
+        );
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     // Background enrichment for games missing Metacritic score
     const unratedGames = activeMedia.filter(
@@ -319,8 +403,25 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return () => {
       cancelled = true;
       controller.abort();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, [addToast]);
+
+  // Opt-in debounced background Cloud-Sync Push on local media changes
+  useEffect(() => {
+    if (!isLoaded) return;
+    if (skipNextCloudPushRef.current) {
+      skipNextCloudPushRef.current = false;
+      return;
+    }
+    if (cloudPushTimerRef.current) clearTimeout(cloudPushTimerRef.current);
+    cloudPushTimerRef.current = setTimeout(() => {
+      runBackgroundCloudPush(media, sequels);
+    }, 4000);
+    return () => {
+      if (cloudPushTimerRef.current) clearTimeout(cloudPushTimerRef.current);
+    };
+  }, [media, sequels, isLoaded]);
 
   const unownedSequels = useMemo(() => {
     return cleanStaleSequels(sequels, media);
@@ -1189,6 +1290,27 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
     addToast('info', 'Sammlung geleert', 'Deine Mediensammlung wurde vollständig zurückgesetzt.');
   }, [addToast]);
 
+  const unlinkGamePlatform = useCallback(
+    (
+      itemId: string,
+      service: ConnectedGameService,
+      serviceId?: string,
+      platform?: string
+    ): MediaItem | null => {
+      const updated = removePlatformConnectionFromItem(itemId, service, serviceId, platform);
+      if (updated) {
+        setMedia((prev) => prev.map((m) => (m.id === itemId ? updated : m)));
+        addToast(
+          'info',
+          'Plattform getrennt',
+          `${platform || service.toUpperCase()} wurde von „${updated.title}“ entfernt und für künftige Syncs ignoriert.`
+        );
+      }
+      return updated;
+    },
+    [addToast]
+  );
+
   const handleItemRestored = useCallback(() => {
     const loaded = getStoredMedia();
     setMedia(loaded);
@@ -1224,6 +1346,7 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
       addMedia,
       saveEdit,
       deleteMedia,
+      unlinkGamePlatform,
       quickIncrement,
       quickDecrement,
       updateStatus,
@@ -1268,6 +1391,7 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
       addMedia,
       saveEdit,
       deleteMedia,
+      unlinkGamePlatform,
       quickIncrement,
       quickDecrement,
       updateStatus,

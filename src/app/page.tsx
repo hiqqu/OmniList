@@ -26,6 +26,8 @@ import {
   isAnyFilterActive,
 } from '@/lib/library-filters';
 import { resolveGamePlatform } from '@/lib/game-import';
+import { getItemGameConnections } from '@/lib/gaming-sync';
+import { MultiPlatformDeleteModal } from '@/components/MultiPlatformDeleteModal';
 import { runViewTransition } from '@/lib/view-transitions';
 import { useFocusTrap } from '@/lib/use-focus-trap';
 import { safeGetItem, safeSetItem } from '@/lib/storage';
@@ -95,6 +97,7 @@ export default function HomePage() {
     addMedia,
     saveEdit,
     deleteMedia,
+    unlinkGamePlatform,
     quickIncrement,
     quickDecrement,
     updateStatus,
@@ -156,8 +159,21 @@ export default function HomePage() {
   const [isHelpModalOpen, setIsHelpModalOpen] = useState(false);
   const [isResetModalOpen, setIsResetModalOpen] = useState(false);
   const [isBulkDeleteModalOpen, setIsBulkDeleteModalOpen] = useState(false);
+  const [multiDeleteItem, setMultiDeleteItem] = useState<MediaItem | null>(null);
   const resetModalTrapRef = useFocusTrap<HTMLDivElement>(isResetModalOpen);
   const bulkDeleteModalTrapRef = useFocusTrap<HTMLDivElement>(isBulkDeleteModalOpen);
+
+  const handleRequestDelete = useCallback(
+    (id: string) => {
+      const target = media.find((m) => m.id === id);
+      if (target && target.type === 'game' && getItemGameConnections(target).length >= 2) {
+        setMultiDeleteItem(target);
+        return;
+      }
+      deleteMedia(id);
+    },
+    [media, deleteMedia]
+  );
 
   // Persist ViewMode & Dashboard Filter State across navigation
   const [hasRestoredSession, setHasRestoredSession] = useState(false);
@@ -789,7 +805,7 @@ export default function HomePage() {
                           onUpdateStatus={updateStatus}
                           onSetRating={setRating}
                           onEdit={setEditingItem}
-                          onDelete={deleteMedia}
+                          onDelete={handleRequestDelete}
                           selectionMode={selectionMode}
                           selectedIds={selectedIds}
                           onToggleSelect={handleToggleSelectId}
@@ -806,7 +822,7 @@ export default function HomePage() {
                               onSetRating={setRating}
                               onToggleOwned={toggleOwned}
                               onEdit={setEditingItem}
-                              onDelete={deleteMedia}
+                              onDelete={handleRequestDelete}
                               selectionMode={selectionMode}
                               isSelected={selectedIds.has(item.id)}
                               onToggleSelect={handleToggleSelectId}
@@ -899,7 +915,7 @@ export default function HomePage() {
           isOpen={Boolean(editingItem)}
           onClose={() => setEditingItem(null)}
           onSave={saveEdit}
-          onDelete={(id) => deleteMedia(id)}
+          onDelete={(id) => handleRequestDelete(id)}
           availableCustomLists={customLists}
           onCreateCustomList={createCustomList}
         />
@@ -936,6 +952,15 @@ export default function HomePage() {
         <HelpModal
           isOpen={isHelpModalOpen}
           onClose={() => setIsHelpModalOpen(false)}
+        />
+      )}
+
+      {multiDeleteItem && (
+        <MultiPlatformDeleteModal
+          item={multiDeleteItem}
+          onClose={() => setMultiDeleteItem(null)}
+          onDeleteAll={(id) => deleteMedia(id)}
+          onUnlinkPlatform={unlinkGamePlatform}
         />
       )}
 

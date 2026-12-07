@@ -1,8 +1,9 @@
-import { MediaItem, SequelNotification } from '@/types/media';
+import { MediaItem, SequelNotification, GameConnectionInfo, ConnectedGameService } from '@/types/media';
 import { isGameDeleted, saveStoredMedia, saveStoredSequels, safeGetItem } from './storage';
 import { getMediaMetacriticScore } from './metacritic';
 import { getKnownGamePresets } from './game-presets';
 import { isSequelInLibrary, isSequelDismissed } from './sequels';
+import { isNonGameEntry, areSameGameEntry } from './non-game-filter';
 
 export const STORAGE_STEAM_INPUT_KEY = 'omnilist_steam_input_v1';
 export const STORAGE_STEAM_ONLY_PLAYED_KEY = 'omnilist_steam_only_played_v1';
@@ -44,21 +45,181 @@ export interface SteamAchievementSummary {
   completionist100: boolean;
 }
 
-const normalizeTitle = (str: string) => (str || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+export function getItemGameConnections(item: MediaItem): GameConnectionInfo[] {
+  if (item.gameConnections && item.gameConnections.length > 0) {
+    return item.gameConnections;
+  }
+  if (item.gameConnection) {
+    return [item.gameConnection];
+  }
+  return [];
+}
 
-function isUnconnectedGame(item: MediaItem, excludedPrefixes: string[]): boolean {
-  if (item.connectedService || item.gameConnection?.service) return false;
-  return !excludedPrefixes.some((prefix) => item.external_id?.startsWith(prefix));
+function resolveConnectionHours(conn: GameConnectionInfo): number {
+  if (typeof conn.playtimeHours === 'number' && conn.playtimeHours >= 0) {
+    return conn.playtimeHours;
+  }
+  if (typeof conn.playtimeMinutes === 'number' && conn.playtimeMinutes > 0) {
+    return Math.round((conn.playtimeMinutes / 60) * 10) / 10;
+  }
+  return 0;
+}
+
+function isSameConnection(a: GameConnectionInfo, b: GameConnectionInfo): boolean {
+  if (a.service !== b.service) return false;
+  if (a.serviceId && b.serviceId) return a.serviceId === b.serviceId;
+  if (a.platform && b.platform) return a.platform === b.platform;
+  return !a.serviceId && !b.serviceId;
+}
+
+function pickPrimaryConnection(connections: GameConnectionInfo[]): GameConnectionInfo | undefined {
+  if (connections.length === 0) return undefined;
+  return [...connections].sort((a, b) => {
+    const hDiff = resolveConnectionHours(b) - resolveConnectionHours(a);
+    if (hDiff !== 0) return hDiff;
+    const tA = a.lastPlayed ? new Date(a.lastPlayed).getTime() : 0;
+    const tB = b.lastPlayed ? new Date(b.lastPlayed).getTime() : 0;
+    return tB - tA;
+  })[0];
+}
+
+export function mergeConnectionIntoItem(
+  item: MediaItem,
+  incoming: GameConnectionInfo,
+  incomingMeta?: {
+    coverUrl?: string;
+    bannerUrl?: string;
+    metacritic?: number;
+    releaseDate?: string;
+  }
+): { item: MediaItem; changed: boolean } {
+  const existingList = getItemGameConnections(item);
+  // Seed legacy playtimeHours on existing single connection if missing
+  const normalizedExisting = existingList.map((c) => ({
+    ...c,
+    playtimeHours:
+      typeof c.playtimeHours === 'number'
+        ? c.playtimeHours
+        : existingList.length === 1
+        ? item.gameTracker?.playtimeHours ?? item.progress?.current ?? resolveConnectionHours(c)
+        : resolveConnectionHours(c),
+    achievements:
+      c.achievements ?? (existingList.length === 1 ? item.gameTracker?.achievements : undefined),
+    storyCompleted:
+      c.storyCompleted ?? (existingList.length === 1 ? item.gameTracker?.storyCompleted : undefined),
+    completionist100:
+      c.completionist100 ?? (existingList.length === 1 ? item.gameTracker?.completionist100 : undefined),
+    allAchievementsCompleted:
+      c.allAchievementsCompleted ??
+      (existingList.length === 1 ? item.gameTracker?.allAchievementsCompleted : undefined),
+  }));
+
+  const idx = normalizedExisting.findIndex((c) => isSameConnection(c, incoming));
+  const prevConn = idx >= 0 ? normalizedExisting[idx] : undefined;
+
+  const mergedConn: GameConnectionInfo = {
+    ...prevConn,
+    ...incoming,
+    playtimeHours:
+      typeof incoming.playtimeHours === 'number'
+        ? incoming.playtimeHours
+        : prevConn?.playtimeHours ?? 0,
+    achievements: incoming.achievements ?? prevConn?.achievements,
+    storyCompleted: Boolean(incoming.storyCompleted || prevConn?.storyCompleted),
+    completionist100: Boolean(incoming.completionist100 || prevConn?.completionist100),
+    allAchievementsCompleted: Boolean(
+      incoming.allAchievementsCompleted || prevConn?.allAchievementsCompleted
+    ),
+    lastPlayed: incoming.lastPlayed || prevConn?.lastPlayed,
+  };
+
+  const nextConnections =
+    idx >= 0
+      ? normalizedExisting.map((c, i) => (i === idx ? mergedConn : c))
+      : [...normalizedExisting, mergedConn];
+
+  const totalHours =
+    Math.round(nextConnections.reduce((sum, c) => sum + resolveConnectionHours(c), 0) * 10) / 10;
+
+  const anyStory = Boolean(
+    item.gameTracker?.storyCompleted || nextConnections.some((c) => c.storyCompleted)
+  );
+  const any100 = Boolean(
+    item.gameTracker?.completionist100 || nextConnections.some((c) => c.completionist100)
+  );
+  const anyAllAch = Boolean(
+    item.gameTracker?.allAchievementsCompleted ||
+      nextConnections.some((c) => c.allAchievementsCompleted)
+  );
+
+  // Pick best achievement ratio across connections
+  const bestAchConn = nextConnections
+    .filter((c) => c.achievements && c.achievements.total > 0)
+    .sort((a, b) => {
+      const rA = a.achievements!.current / a.achievements!.total;
+      const rB = b.achievements!.current / b.achievements!.total;
+      return rB - rA;
+    })[0];
+
+  const primaryConn = pickPrimaryConnection(nextConnections) || mergedConn;
+  const resolvedMeta = item.metacritic || incomingMeta?.metacritic || getMediaMetacriticScore(item) || undefined;
+  const prevTotalHours = item.gameTracker?.playtimeHours ?? item.progress?.current ?? 0;
+  const prevAchCurrent = item.gameTracker?.achievements?.current ?? 0;
+  const nextAchCurrent = bestAchConn?.achievements?.current ?? prevAchCurrent;
+
+  const changed =
+    idx < 0 ||
+    totalHours !== prevTotalHours ||
+    nextAchCurrent !== prevAchCurrent ||
+    any100 !== Boolean(item.gameTracker?.completionist100) ||
+    resolvedMeta !== item.metacritic;
+
+  const nextStatus =
+    any100 && item.status !== 'completed' && !item.isLiveService && !item.gameTracker?.isLiveService
+      ? 'completed'
+      : totalHours > 0 && item.status === 'planned'
+      ? 'in_progress'
+      : item.status;
+
+  return {
+    changed,
+    item: {
+      ...item,
+      status: nextStatus,
+      isOwned: true,
+      coverUrl: item.coverUrl || incomingMeta?.coverUrl || '',
+      bannerUrl: item.bannerUrl || incomingMeta?.bannerUrl,
+      releaseDate: item.releaseDate || incomingMeta?.releaseDate,
+      connectedService: primaryConn.service,
+      gameConnection: primaryConn,
+      gameConnections: nextConnections,
+      progress: {
+        ...item.progress,
+        current: totalHours,
+        unit: 'hours',
+      },
+      gameTracker: {
+        ...(item.gameTracker || {}),
+        playtimeHours: totalHours,
+        achievements: bestAchConn?.achievements ?? item.gameTracker?.achievements,
+        storyCompleted: anyStory,
+        completionist100: any100,
+        allAchievementsCompleted: anyAllAch,
+      },
+      metacritic: resolvedMeta,
+      updatedAt: changed ? new Date().toISOString() : item.updatedAt,
+    },
+  };
 }
 
 interface ReconcileConfig<T> {
   currentMedia: MediaItem[];
   fetchedGames: T[];
-  service: 'steam' | 'psn' | 'gog';
-  excludedPrefixes: string[];
+  service: ConnectedGameService;
   getExternalId: (g: T) => string;
   getServiceId: (g: T) => string;
   getTitle: (g: T) => string;
+  getReleaseDate?: (g: T) => string | undefined;
   shouldIncludeNew?: (g: T) => boolean;
   skipDeleted?: boolean;
   applyUpdate: (item: MediaItem, g: T) => { item: MediaItem; changed: boolean };
@@ -76,34 +237,40 @@ function reconcilePlatformGames<T>(config: ReconcileConfig<T>): {
     currentMedia,
     fetchedGames,
     service,
-    excludedPrefixes,
     getExternalId,
     getServiceId,
     getTitle,
+    getReleaseDate,
     shouldIncludeNew,
     skipDeleted = true,
     applyUpdate,
     createNew,
   } = config;
 
-  const prefix = `${service}:`;
+  // Non-Game Filter (3DMark, Wallpaper Engine, Server, Demos, Soundtracks etc.)
+  const validGames = fetchedGames.filter(
+    (g) => !isNonGameEntry({ title: getTitle(g), externalId: getExternalId(g), appId: getServiceId(g) })
+  );
+
   const matchedServiceKeys = new Set<string>();
   let updatedCount = 0;
 
+  // Match across ALL games (including other platforms) for cross-platform deduplication
   const matchesById = new Map<string, T>();
   for (const item of currentMedia) {
     if (item.type !== 'game') continue;
-    const isThisService = item.connectedService === service || item.external_id?.startsWith(prefix);
-    const isUnconnected = isUnconnectedGame(item, excludedPrefixes);
-    if (!isThisService && !isUnconnected) continue;
+    const conns = getItemGameConnections(item);
 
-    const itemNorm = normalizeTitle(item.title);
-    const match = fetchedGames.find((g) => {
+    const match = validGames.find((g) => {
       const extId = getExternalId(g);
       const svcId = getServiceId(g);
+      if (matchedServiceKeys.has(svcId)) return false;
       if (item.external_id === extId) return true;
-      if (isThisService && item.gameConnection?.serviceId === svcId) return true;
-      return normalizeTitle(getTitle(g)) === itemNorm;
+      if (conns.some((c) => c.service === service && c.serviceId === svcId)) return true;
+      return areSameGameEntry(
+        { title: item.title, releaseDate: item.releaseDate },
+        { title: getTitle(g), releaseDate: getReleaseDate?.(g) }
+      );
     });
 
     if (match) {
@@ -120,27 +287,36 @@ function reconcilePlatformGames<T>(config: ReconcileConfig<T>): {
     return nextItem;
   });
 
-  const existingServiceTitles = new Set(
-    updatedMedia
-      .filter((m) => m.type === 'game' && (m.connectedService === service || m.external_id?.startsWith(prefix)))
-      .map((m) => normalizeTitle(m.title))
-  );
-
   let skippedDeletedCount = 0;
   const newItems: MediaItem[] = [];
 
-  for (const g of fetchedGames) {
-    if (matchedServiceKeys.has(getServiceId(g))) continue;
+  for (const g of validGames) {
+    const svcId = getServiceId(g);
+    if (matchedServiceKeys.has(svcId)) continue;
     if (shouldIncludeNew && !shouldIncludeNew(g)) continue;
-    const normTitle = normalizeTitle(getTitle(g));
-    if (existingServiceTitles.has(normTitle)) continue;
 
-    if (skipDeleted && isGameDeleted(getExternalId(g), getTitle(g))) {
+    const extId = getExternalId(g);
+    const title = getTitle(g);
+    if (skipDeleted && isGameDeleted(extId, title)) {
       skippedDeletedCount++;
       continue;
     }
 
-    existingServiceTitles.add(normTitle);
+    // Also check if another newly created item in this batch already represents the same game
+    const existingBatchIdx = newItems.findIndex((ni) =>
+      areSameGameEntry(
+        { title: ni.title, releaseDate: ni.releaseDate },
+        { title, releaseDate: getReleaseDate?.(g) }
+      )
+    );
+    if (existingBatchIdx >= 0) {
+      const { item: mergedBatchItem } = applyUpdate(newItems[existingBatchIdx], g);
+      newItems[existingBatchIdx] = mergedBatchItem;
+      matchedServiceKeys.add(svcId);
+      continue;
+    }
+
+    matchedServiceKeys.add(svcId);
     newItems.push(createNew(g));
   }
 
@@ -207,7 +383,6 @@ export function mergeSteamGamesIntoMedia(
     currentMedia,
     fetchedGames,
     service: 'steam',
-    excludedPrefixes: ['psn:', 'gog:'],
     getExternalId: (sg) => `steam:${sg.appid}`,
     getServiceId: (sg) => String(sg.appid),
     getTitle: (sg) => sg.name,
@@ -215,51 +390,43 @@ export function mergeSteamGamesIntoMedia(
     skipDeleted,
     applyUpdate: (item, sg) => {
       const ach = achMap[sg.appid];
-      const currentPlaytime = item.gameTracker?.playtimeHours ?? item.progress.current;
-      const currentAchCount = item.gameTracker?.achievements?.current ?? 0;
-      const newPlaytime = sg.playtimeHours;
-      const newAchCount = ach ? ach.current : currentAchCount;
-      const resolvedMeta = item.metacritic || getMediaMetacriticScore(item) || undefined;
-      const changed =
-        newPlaytime !== currentPlaytime ||
-        (Boolean(ach) && newAchCount !== currentAchCount) ||
-        resolvedMeta !== item.metacritic;
-
-      return {
-        changed,
-        item: {
-          ...item,
-          external_id: item.external_id?.startsWith('steam:') ? item.external_id : `steam:${sg.appid}`,
-          connectedService: 'steam',
-          gameConnection: {
-            service: 'steam',
-            serviceId: String(sg.appid),
-            serviceName: 'Steam',
-            lastPlayed: sg.lastPlayed || item.gameConnection?.lastPlayed,
-          },
-          progress: {
-            ...item.progress,
-            current: sg.playtimeHours,
-            unit: 'hours',
-          },
-          gameTracker: {
-            ...(item.gameTracker || {}),
-            playtimeHours: sg.playtimeHours,
-            achievements: ach ? { current: ach.current, total: ach.total } : item.gameTracker?.achievements,
-            completionist100: ach ? ach.completionist100 : item.gameTracker?.completionist100,
-            allAchievementsCompleted: ach
-              ? ach.completionist100 || (ach.total > 0 && ach.current >= ach.total)
-              : item.gameTracker?.allAchievementsCompleted,
-          },
-          metacritic: resolvedMeta,
-          updatedAt: now,
-        },
+      const conn: GameConnectionInfo = {
+        service: 'steam',
+        serviceId: String(sg.appid),
+        serviceName: 'Steam',
+        platform: 'PC',
+        playtimeHours: sg.playtimeHours,
+        achievements: ach && ach.total > 0 ? { current: ach.current, total: ach.total } : undefined,
+        storyCompleted: ach?.completionist100 || false,
+        completionist100: ach?.completionist100 || false,
+        allAchievementsCompleted: ach
+          ? ach.completionist100 || (ach.total > 0 && ach.current >= ach.total)
+          : false,
+        lastPlayed: sg.lastPlayed,
       };
+      return mergeConnectionIntoItem(item, conn, {
+        coverUrl: sg.coverUrl,
+        bannerUrl: sg.headerUrl,
+      });
     },
     createNew: (sg) => {
       const externalId = `steam:${sg.appid}`;
       const ach = achMap[sg.appid];
       const { preset, score } = buildPresetMeta(sg.name, 'steam', externalId, String(sg.appid));
+      const conn: GameConnectionInfo = {
+        service: 'steam',
+        serviceId: String(sg.appid),
+        serviceName: 'Steam',
+        platform: 'PC',
+        playtimeHours: sg.playtimeHours,
+        achievements: ach && ach.total > 0 ? { current: ach.current, total: ach.total } : undefined,
+        storyCompleted: ach?.completionist100 || false,
+        completionist100: ach?.completionist100 || false,
+        allAchievementsCompleted: ach
+          ? ach.completionist100 || (ach.total > 0 && ach.current >= ach.total)
+          : false,
+        lastPlayed: sg.lastPlayed,
+      };
       return {
         id: `media-steam-${sg.appid}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         title: sg.name,
@@ -270,12 +437,8 @@ export function mergeSteamGamesIntoMedia(
         bannerUrl: sg.headerUrl,
         external_id: externalId,
         connectedService: 'steam',
-        gameConnection: {
-          service: 'steam',
-          serviceId: String(sg.appid),
-          serviceName: 'Steam',
-          lastPlayed: sg.lastPlayed,
-        },
+        gameConnection: conn,
+        gameConnections: [conn],
         summary: preset.summary || undefined,
         genres: preset.genres || ['Videospiel', 'PC'],
         creator: preset.creator || 'PC / Konsole',
@@ -317,7 +480,6 @@ export function mergePsnGamesIntoMedia(
     currentMedia,
     fetchedGames,
     service: 'psn',
-    excludedPrefixes: ['steam:', 'gog:'],
     getExternalId: (pg) => pg.id,
     getServiceId: (pg) => pg.id,
     getTitle: (pg) => pg.name,
@@ -325,64 +487,48 @@ export function mergePsnGamesIntoMedia(
     skipDeleted,
     applyUpdate: (item, pg) => {
       const t = pg.trophies || {};
-      const currentPlaytime = item.gameTracker?.playtimeHours ?? item.progress.current;
-      const currentTrophies = item.gameTracker?.achievements?.current ?? 0;
-      const newPlaytime = pg.playtimeHours;
-      const newTrophies = t.current ?? 0;
-      const resolvedMeta = item.metacritic || getMediaMetacriticScore(item) || undefined;
-      const changed =
-        (newPlaytime > 0 && newPlaytime !== currentPlaytime) ||
-        newTrophies !== currentTrophies ||
-        resolvedMeta !== item.metacritic;
-
-      return {
-        changed,
-        item: {
-          ...item,
-          external_id: item.external_id?.startsWith('psn:') ? item.external_id : pg.id,
-          connectedService: 'psn',
-          gameConnection: {
-            service: 'psn',
-            serviceId: pg.id,
-            serviceName: 'PlayStation Network',
-            platform: pg.platform || item.gameConnection?.platform || 'PS5',
-            lastPlayed: pg.lastPlayed || item.gameConnection?.lastPlayed,
-          },
-          progress: {
-            ...item.progress,
-            current: pg.playtimeHours > 0 ? pg.playtimeHours : item.progress.current,
-            unit: 'hours',
-          },
-          gameTracker: {
-            ...(item.gameTracker || {}),
-            playtimeHours: pg.playtimeHours > 0 ? pg.playtimeHours : item.gameTracker?.playtimeHours,
-            achievements: t.total > 0 ? { current: t.current, total: t.total } : item.gameTracker?.achievements,
-            completionist100: t.completionist100,
-            allAchievementsCompleted: t.completionist100 || (t.total > 0 && t.current >= t.total),
-          },
-          metacritic: resolvedMeta,
-          updatedAt: now,
-        },
+      const conn: GameConnectionInfo = {
+        service: 'psn',
+        serviceId: pg.id,
+        serviceName: 'PlayStation Network',
+        platform: pg.platform || 'PS5',
+        playtimeHours: pg.playtimeHours || 0,
+        achievements: t.total > 0 ? { current: t.current, total: t.total } : undefined,
+        storyCompleted: Boolean(t.completionist100),
+        completionist100: Boolean(t.completionist100),
+        allAchievementsCompleted: Boolean(t.completionist100 || (t.total > 0 && t.current >= t.total)),
+        lastPlayed: pg.lastPlayed,
       };
+      return mergeConnectionIntoItem(item, conn, {
+        coverUrl: pg.coverUrl,
+      });
     },
     createNew: (pg) => {
       const { preset, score } = buildPresetMeta(pg.name, 'psn', pg.id, pg.id);
+      const t = pg.trophies || {};
+      const conn: GameConnectionInfo = {
+        service: 'psn',
+        serviceId: pg.id,
+        serviceName: 'PlayStation Network',
+        platform: pg.platform || 'PS5',
+        playtimeHours: pg.playtimeHours || 0,
+        achievements: t.total > 0 ? { current: t.current, total: t.total } : undefined,
+        storyCompleted: Boolean(t.completionist100),
+        completionist100: Boolean(t.completionist100),
+        allAchievementsCompleted: Boolean(t.completionist100 || (t.total > 0 && t.current >= t.total)),
+        lastPlayed: pg.lastPlayed,
+      };
       return {
         id: `media-psn-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         title: pg.name,
         type: 'game',
-        status: pg.trophies?.completionist100 ? 'completed' : pg.playtimeHours > 0 ? 'in_progress' : 'planned',
+        status: t.completionist100 ? 'completed' : pg.playtimeHours > 0 ? 'in_progress' : 'planned',
         isOwned: true,
         coverUrl: pg.coverUrl || '',
         external_id: pg.id,
         connectedService: 'psn',
-        gameConnection: {
-          service: 'psn',
-          serviceId: pg.id,
-          serviceName: 'PlayStation Network',
-          platform: pg.platform || 'PS5',
-          lastPlayed: pg.lastPlayed,
-        },
+        gameConnection: conn,
+        gameConnections: [conn],
         summary: preset.summary || undefined,
         genres: preset.genres || ['Videospiel', pg.platform || 'PlayStation'],
         creator: preset.creator || 'PlayStation Studios',
@@ -390,12 +536,10 @@ export function mergePsnGamesIntoMedia(
         progress: { current: pg.playtimeHours, unit: 'hours' },
         gameTracker: {
           playtimeHours: pg.playtimeHours,
-          storyCompleted: pg.trophies?.completionist100,
-          completionist100: pg.trophies?.completionist100,
-          allAchievementsCompleted:
-            pg.trophies?.completionist100 || (pg.trophies?.total > 0 && pg.trophies?.current >= pg.trophies?.total),
-          achievements:
-            pg.trophies?.total > 0 ? { current: pg.trophies.current, total: pg.trophies.total } : undefined,
+          storyCompleted: Boolean(t.completionist100),
+          completionist100: Boolean(t.completionist100),
+          allAchievementsCompleted: Boolean(t.completionist100 || (t.total > 0 && t.current >= t.total)),
+          achievements: t.total > 0 ? { current: t.current, total: t.total } : undefined,
         },
         metacritic: score,
         createdAt: now,
@@ -424,76 +568,63 @@ export function mergeGogGamesIntoMedia(
     currentMedia,
     fetchedGames,
     service: 'gog',
-    excludedPrefixes: ['steam:', 'psn:'],
     getExternalId: (gg) => gg.id,
-    getServiceId: (gg) => String(gg.id),
+    getServiceId: (gg) => String(gg.gameId || gg.id),
     getTitle: (gg) => gg.title,
     shouldIncludeNew: (gg) => !onlyPlayed || gg.playtimeHours > 0,
     skipDeleted,
     applyUpdate: (item, gg) => {
       const ach = gg.achievements;
-      const currentPlaytime = item.gameTracker?.playtimeHours ?? item.progress.current;
-      const currentAchCount = item.gameTracker?.achievements?.current ?? 0;
-      const newPlaytime = gg.playtimeHours;
-      const newAchCount = ach ? ach.current : currentAchCount;
-      const resolvedMeta = item.metacritic || getMediaMetacriticScore(item) || undefined;
-      const changed =
-        (newPlaytime > 0 && newPlaytime !== currentPlaytime) ||
-        (Boolean(ach) && newAchCount !== currentAchCount) ||
-        resolvedMeta !== item.metacritic;
-
-      return {
-        changed,
-        item: {
-          ...item,
-          external_id: item.external_id?.startsWith('gog:') ? item.external_id : gg.id,
-          connectedService: 'gog',
-          gameConnection: {
-            service: 'gog',
-            serviceId: String(gg.gameId),
-            serviceName: 'GOG Galaxy',
-            accountUsername: username,
-            playtimeMinutes: gg.playtimeMinutes,
-            lastPlayed: gg.lastPlayed || item.gameConnection?.lastPlayed,
-          },
-          progress: {
-            ...item.progress,
-            current: gg.playtimeHours > 0 ? gg.playtimeHours : item.progress.current,
-            unit: 'hours',
-          },
-          gameTracker: {
-            ...(item.gameTracker || {}),
-            playtimeHours: gg.playtimeHours > 0 ? gg.playtimeHours : item.gameTracker?.playtimeHours,
-            achievements: ach ? { current: ach.current, total: ach.total } : item.gameTracker?.achievements,
-            completionist100: ach ? ach.completionist100 : item.gameTracker?.completionist100,
-            allAchievementsCompleted: ach
-              ? ach.completionist100 || (ach.total > 0 && ach.current >= ach.total)
-              : item.gameTracker?.allAchievementsCompleted,
-          },
-          metacritic: resolvedMeta,
-          updatedAt: now,
-        },
+      const conn: GameConnectionInfo = {
+        service: 'gog',
+        serviceId: String(gg.gameId || gg.id),
+        serviceName: 'GOG.com',
+        platform: 'PC',
+        accountUsername: username,
+        playtimeMinutes: gg.playtimeMinutes,
+        playtimeHours: gg.playtimeHours || 0,
+        achievements: ach && ach.total > 0 ? { current: ach.current, total: ach.total } : undefined,
+        storyCompleted: Boolean(ach?.completionist100),
+        completionist100: Boolean(ach?.completionist100),
+        allAchievementsCompleted: Boolean(
+          ach?.completionist100 || (ach?.total > 0 && ach?.current >= ach?.total)
+        ),
+        lastPlayed: gg.lastPlayed,
       };
+      return mergeConnectionIntoItem(item, conn, {
+        coverUrl: gg.coverUrl,
+      });
     },
     createNew: (gg) => {
       const { preset, score } = buildPresetMeta(gg.title, 'gog', gg.id, String(gg.gameId));
+      const ach = gg.achievements;
+      const conn: GameConnectionInfo = {
+        service: 'gog',
+        serviceId: String(gg.gameId || gg.id),
+        serviceName: 'GOG.com',
+        platform: 'PC',
+        accountUsername: username,
+        playtimeMinutes: gg.playtimeMinutes,
+        playtimeHours: gg.playtimeHours || 0,
+        achievements: ach && ach.total > 0 ? { current: ach.current, total: ach.total } : undefined,
+        storyCompleted: Boolean(ach?.completionist100),
+        completionist100: Boolean(ach?.completionist100),
+        allAchievementsCompleted: Boolean(
+          ach?.completionist100 || (ach?.total > 0 && ach?.current >= ach?.total)
+        ),
+        lastPlayed: gg.lastPlayed,
+      };
       return {
         id: `media-gog-${gg.gameId}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         title: gg.title,
         type: 'game',
-        status: gg.achievements?.completionist100 ? 'completed' : gg.playtimeHours > 0 ? 'in_progress' : 'planned',
+        status: ach?.completionist100 ? 'completed' : gg.playtimeHours > 0 ? 'in_progress' : 'planned',
         isOwned: true,
         coverUrl: gg.coverUrl || '',
         external_id: gg.id,
         connectedService: 'gog',
-        gameConnection: {
-          service: 'gog',
-          serviceId: String(gg.gameId),
-          serviceName: 'GOG Galaxy',
-          accountUsername: username,
-          playtimeMinutes: gg.playtimeMinutes,
-          lastPlayed: gg.lastPlayed,
-        },
+        gameConnection: conn,
+        gameConnections: [conn],
         summary: preset.summary || undefined,
         genres: preset.genres || ['Videospiel', 'PC'],
         creator: preset.creator || 'PC / DRM-frei',
@@ -501,13 +632,12 @@ export function mergeGogGamesIntoMedia(
         progress: { current: gg.playtimeHours, unit: 'hours' },
         gameTracker: {
           playtimeHours: gg.playtimeHours,
-          storyCompleted: gg.achievements?.completionist100,
-          completionist100: gg.achievements?.completionist100,
-          allAchievementsCompleted:
-            gg.achievements?.completionist100 ||
-            (gg.achievements?.total > 0 && gg.achievements?.current >= gg.achievements?.total),
-          achievements:
-            gg.achievements?.total > 0 ? { current: gg.achievements.current, total: gg.achievements.total } : undefined,
+          storyCompleted: Boolean(ach?.completionist100),
+          completionist100: Boolean(ach?.completionist100),
+          allAchievementsCompleted: Boolean(
+            ach?.completionist100 || (ach?.total > 0 && ach?.current >= ach?.total)
+          ),
+          achievements: ach?.total > 0 ? { current: ach.current, total: ach.total } : undefined,
         },
         metacritic: score,
         createdAt: now,
@@ -708,4 +838,109 @@ export async function runQuickGamingSync(
     message,
     errors: errors.length > 0 ? errors : undefined,
   };
+}
+
+/**
+ * Einmalige Bestandsbereinigung:
+ * 1. Erkennt Non-Game-Tools (3DMark, Wallpaper Engine etc.) und sondert sie für den Papierkorb aus.
+ * 2. Führt doppelte Spieleinträge (z. B. Steam + PS5) auf eine einzige Karte zusammen.
+ */
+export function cleanupExistingGamesLibrary(media: MediaItem[]): {
+  cleanedMedia: MediaItem[];
+  mergedDuplicatesCount: number;
+  trashedTools: MediaItem[];
+} {
+  const trashedTools: MediaItem[] = [];
+  const cleanedMedia: MediaItem[] = [];
+  const gameItems: MediaItem[] = [];
+  let mergedDuplicatesCount = 0;
+
+  for (const item of media) {
+    if (item.type === 'game' && isNonGameEntry({ title: item.title, externalId: item.external_id, appId: item.gameConnection?.serviceId })) {
+      trashedTools.push(item);
+      continue;
+    }
+    if (item.type === 'game') {
+      const matchIdx = gameItems.findIndex((existing) => {
+        if (existing.external_id && item.external_id && existing.external_id === item.external_id) {
+          return true;
+        }
+        return areSameGameEntry(
+          { title: existing.title, releaseDate: existing.releaseDate },
+          { title: item.title, releaseDate: item.releaseDate }
+        );
+      });
+
+      if (matchIdx >= 0) {
+        mergedDuplicatesCount++;
+        const base = gameItems[matchIdx];
+        const incomingConns = getItemGameConnections(item);
+        let merged = base;
+        if (incomingConns.length > 0) {
+          for (const conn of incomingConns) {
+            const connWithHours: GameConnectionInfo = {
+              ...conn,
+              playtimeHours:
+                typeof conn.playtimeHours === 'number'
+                  ? conn.playtimeHours
+                  : incomingConns.length === 1
+                  ? item.gameTracker?.playtimeHours ?? item.progress?.current ?? 0
+                  : 0,
+              achievements:
+                conn.achievements ?? (incomingConns.length === 1 ? item.gameTracker?.achievements : undefined),
+              storyCompleted:
+                conn.storyCompleted ?? (incomingConns.length === 1 ? item.gameTracker?.storyCompleted : undefined),
+              completionist100:
+                conn.completionist100 ?? (incomingConns.length === 1 ? item.gameTracker?.completionist100 : undefined),
+              allAchievementsCompleted:
+                conn.allAchievementsCompleted ??
+                (incomingConns.length === 1 ? item.gameTracker?.allAchievementsCompleted : undefined),
+            };
+            merged = mergeConnectionIntoItem(merged, connWithHours, {
+              coverUrl: item.coverUrl,
+              bannerUrl: item.bannerUrl,
+              metacritic: item.metacritic,
+              releaseDate: item.releaseDate,
+            }).item;
+          }
+        }
+        // Preserve user ratings, notes, and customLists from both cards
+        const mergedLists = Array.from(
+          new Set([...(base.customLists || []), ...(item.customLists || [])])
+        );
+        const mergedNotes = [base.notes, item.notes]
+          .filter((n): n is string => Boolean(n && n.trim()))
+          .join('\n\n') || undefined;
+        gameItems[matchIdx] = {
+          ...merged,
+          rating: base.rating ?? item.rating,
+          notes: base.notes === item.notes ? base.notes : mergedNotes,
+          customLists: mergedLists.length > 0 ? mergedLists : undefined,
+        };
+      } else {
+        gameItems.push(item);
+      }
+    } else {
+      cleanedMedia.push(item);
+    }
+  }
+
+  // Reconstruct media preserving relative order (games first or in-place)
+  const gameById = new Map(gameItems.map((g) => [g.id, g]));
+  const emittedGameIds = new Set<string>();
+  const finalMedia: MediaItem[] = [];
+
+  for (const item of media) {
+    if (item.type !== 'game') {
+      finalMedia.push(item);
+      continue;
+    }
+    const kept = gameById.get(item.id);
+    if (kept && !emittedGameIds.has(kept.id)) {
+      emittedGameIds.add(kept.id);
+      finalMedia.push(kept);
+    }
+  }
+
+  return { cleanedMedia: finalMedia, mergedDuplicatesCount, trashedTools };
 }

@@ -9,11 +9,19 @@ import {
   AlertTriangle,
   Eye,
   EyeOff,
+  CheckCircle2,
+  Edit2,
+  Unlink,
 } from 'lucide-react';
 import { MediaItem, SequelNotification } from '@/types/media';
 import { cn } from '@/lib/utils';
 import { getDeletedGameKeys, clearDeletedGameKeys, safeGetItem, safeSetItem } from '@/lib/storage';
-import { isAutoSyncEnabled, setAutoSyncEnabled } from '@/lib/auto-sync';
+import {
+  isAutoSyncEnabled,
+  setAutoSyncEnabled,
+  getLastGamingSyncMap,
+  recordGamingSyncTimestamps,
+} from '@/lib/auto-sync';
 import { isSequelInLibrary, isSequelDismissed } from '@/lib/sequels';
 import {
   STORAGE_STEAM_INPUT_KEY,
@@ -24,6 +32,7 @@ import {
   syncSteamAccount,
   syncPsnAccount,
   mergeGogGamesIntoMedia,
+  runQuickGamingSync,
 } from '@/lib/gaming-sync';
 
 interface GamingSyncTabProps {
@@ -46,6 +55,9 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
   const [gamingSubTab, setGamingSubTab] = useState<'steam' | 'psn' | 'gog'>(initialSubTab || 'steam');
   const [deletedGamesCount, setDeletedGamesCount] = useState(0);
   const [autoSyncEnabledState, setAutoSyncEnabledState] = useState(true);
+  const [isSyncingAll, setIsSyncingAll] = useState(false);
+  const [syncTimestamps, setSyncTimestamps] = useState<Record<string, number>>({});
+  const [editingPlatform, setEditingPlatform] = useState<'steam' | 'psn' | 'gog' | null>(null);
 
   // Steam
   const [steamInput, setSteamInput] = useState('');
@@ -73,6 +85,7 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
   useEffect(() => {
     setDeletedGamesCount(getDeletedGameKeys().length);
     setAutoSyncEnabledState(isAutoSyncEnabled());
+    setSyncTimestamps(getLastGamingSyncMap());
     setSteamInput(safeGetItem(STORAGE_STEAM_INPUT_KEY) || '');
 
     const storedOnlyPlayed = safeGetItem(STORAGE_STEAM_ONLY_PLAYED_KEY);
@@ -281,8 +294,159 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
     }
   };
 
+  const formatRelativeSync = (ts?: number) => {
+    if (!ts) return 'Bereit';
+    const mins = Math.max(0, Math.floor((Date.now() - ts) / 60000));
+    if (mins < 1) return 'Gerade eben';
+    if (mins < 60) return `Vor ${mins} Min.`;
+    const hrs = Math.floor(mins / 60);
+    return `Vor ${hrs} Std.`;
+  };
+
+  const handleSyncAll = async () => {
+    setIsSyncingAll(true);
+    setFeedback(null);
+    try {
+      const res = await runQuickGamingSync(media, sequels);
+      if (res.syncedServices.length > 0) {
+        recordGamingSyncTimestamps(res.syncedServices);
+        setSyncTimestamps(getLastGamingSyncMap());
+        onApplySync(res.updatedMedia, res.validSequels);
+      }
+      if (res.errors && res.errors.length > 0 && res.syncedServices.length === 0) {
+        setFeedback({ type: 'error', message: res.errors.join(' · ') });
+      } else {
+        setFeedback({ type: res.success ? 'success' : 'info', message: res.message });
+        if (res.success) {
+          addToast('success', 'Alle Plattformen synchronisiert', res.message);
+        }
+      }
+    } catch (err: any) {
+      setFeedback({ type: 'error', message: err?.message || 'Gesamt-Sync fehlgeschlagen.' });
+    } finally {
+      setIsSyncingAll(false);
+    }
+  };
+
+  const handleDisconnectPlatform = (platform: 'steam' | 'psn' | 'gog') => {
+    if (platform === 'steam') {
+      safeSetItem(STORAGE_STEAM_INPUT_KEY, '');
+      setSteamInput('');
+      setSteamProfile(null);
+    } else if (platform === 'psn') {
+      safeSetItem(STORAGE_PSN_NPSSO_KEY, '');
+      setPsnNpsso('');
+      setIsPsnExpired(false);
+    } else {
+      safeSetItem(STORAGE_GOG_USER_KEY, '');
+      safeSetItem(STORAGE_GOG_TOKEN_KEY, '');
+      setGogUsername('');
+      setGogCode('');
+      setIsGogExpired(false);
+    }
+    setEditingPlatform(platform);
+    setGamingSubTab(platform);
+    addToast('info', 'Konto getrennt', `Zugangsdaten für ${platform.toUpperCase()} wurden lokal entfernt.`);
+  };
+
+  const connectedPlatforms = [
+    { id: 'steam' as const, label: 'Steam', connected: Boolean(steamInput.trim()), expired: false, ts: syncTimestamps.steam },
+    { id: 'psn' as const, label: 'PlayStation (PSN)', connected: Boolean(psnNpsso.trim()), expired: isPsnExpired, ts: syncTimestamps.psn },
+    { id: 'gog' as const, label: 'GOG.com', connected: Boolean(gogUsername.trim() && gogCode.trim()), expired: isGogExpired, ts: syncTimestamps.gog },
+  ];
+  const hasAnyConnected = connectedPlatforms.some((p) => p.connected);
+  const activePlatformConnected = connectedPlatforms.find((p) => p.id === gamingSubTab)?.connected ?? false;
+  const showActiveForm = !activePlatformConnected || editingPlatform === gamingSubTab;
+
   return (
     <div className="space-y-4">
+      {/* Kompakte Übersicht verbundener Plattformen + 1 gemeinsamer Sync-Button */}
+      <div className="p-4 rounded-2xl bg-background border border-border space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div>
+            <h3 className="text-xs font-bold text-text-primary">Verbundene Gaming-Accounts</h3>
+            <p className="text-[11px] text-text-muted">
+              Doppelte Spiele werden automatisch zusammengeführt; Tools (z. B. 3DMark) werden ignoriert.
+            </p>
+          </div>
+          {hasAnyConnected && (
+            <button
+              type="button"
+              onClick={handleSyncAll}
+              disabled={isSyncingAll}
+              className="inline-flex items-center justify-center gap-2 px-4 py-2 min-h-[40px] rounded-full bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-bold transition-all active:scale-95 disabled:opacity-50 shrink-0"
+            >
+              <RefreshCw className={cn('w-3.5 h-3.5', isSyncingAll && 'animate-spin')} />
+              <span>{isSyncingAll ? 'Synchronisiere…' : 'Alle Plattformen jetzt synchronisieren'}</span>
+            </button>
+          )}
+        </div>
+
+        {hasAnyConnected && (
+          <div className="space-y-1.5">
+            {connectedPlatforms
+              .filter((p) => p.connected)
+              .map((p) => (
+                <div
+                  key={p.id}
+                  className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-surface border border-border text-xs"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    {p.expired ? (
+                      <AlertTriangle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+                    ) : (
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    )}
+                    <span className="font-bold text-text-primary">{p.label}</span>
+                    <span className="text-[11px] text-text-muted truncate">
+                      {p.expired ? 'Token abgelaufen' : `Verbunden · ${formatRelativeSync(p.ts)}`}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setGamingSubTab(p.id);
+                        setEditingPlatform((prev) => (prev === p.id ? null : p.id));
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-surfaceHover hover:bg-border text-[11px] font-semibold text-text-primary inline-flex items-center gap-1 transition-colors"
+                    >
+                      <Edit2 className="w-3 h-3" />
+                      <span>{editingPlatform === p.id ? 'Einklappen' : 'Bearbeiten'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDisconnectPlatform(p.id)}
+                      aria-label={`${p.label} trennen`}
+                      title={`${p.label} trennen`}
+                      className="p-1.5 rounded-lg text-text-muted hover:text-rose-700 dark:hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
+                    >
+                      <Unlink className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+          </div>
+        )}
+
+        <label className="flex items-center gap-2.5 text-xs text-text-primary cursor-pointer pt-1 border-t border-border">
+          <input
+            type="checkbox"
+            checked={autoSyncEnabledState}
+            onChange={(e) => {
+              const next = e.target.checked;
+              setAutoSyncEnabledState(next);
+              setAutoSyncEnabled(next);
+            }}
+            className="w-4 h-4 rounded border-border bg-surface text-primary accent-primary cursor-pointer"
+          />
+          <span>
+            <span className="font-semibold">Automatischer Hintergrund-Sync</span>
+            <span className="text-[11px] text-text-muted ml-1">(beim App-Start &amp; alle 15 Min. für alle verbundenen Plattformen)</span>
+          </span>
+        </label>
+      </div>
+
       {/* Gaming Sub-Navigation */}
       <div
         role="tablist"
@@ -314,7 +478,7 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
           onClick={() => { setGamingSubTab('steam'); setFeedback(null); }}
           className={cn(
             'flex-1 py-1.5 text-xs font-bold rounded-lg transition-all text-center',
-            gamingSubTab === 'steam' ? 'bg-blue-600 text-white shadow' : 'text-text-muted hover:text-text-primary'
+            gamingSubTab === 'steam' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-text-muted hover:text-text-primary'
           )}
         >
           Steam
@@ -329,7 +493,7 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
           onClick={() => { setGamingSubTab('psn'); setFeedback(null); }}
           className={cn(
             'flex-1 py-1.5 text-xs font-bold rounded-lg transition-all text-center flex items-center justify-center gap-1.5',
-            gamingSubTab === 'psn' ? 'bg-blue-700 text-white shadow' : 'text-text-muted hover:text-text-primary'
+            gamingSubTab === 'psn' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-text-muted hover:text-text-primary'
           )}
         >
           <span>PlayStation (PSN)</span>
@@ -347,13 +511,14 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
           onClick={() => { setGamingSubTab('gog'); setFeedback(null); }}
           className={cn(
             'flex-1 py-1.5 text-xs font-bold rounded-lg transition-all text-center',
-            gamingSubTab === 'gog' ? 'bg-purple-600 text-white shadow' : 'text-text-muted hover:text-text-primary'
+            gamingSubTab === 'gog' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-text-muted hover:text-text-primary'
           )}
         >
-          GOG Galaxy
+          GOG.com
         </button>
       </div>
 
+      {showActiveForm && (
       <div id="gaming-sync-tabpanel" role="tabpanel" aria-labelledby={`gaming-tab-${gamingSubTab}`}>
       {/* Steam Subtab */}
       {gamingSubTab === 'steam' && (
@@ -609,47 +774,27 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
         </div>
       )}
       </div>
+      )}
 
-      {/* Auto-Sync & Ignore List */}
-      <div className="p-3.5 rounded-2xl bg-background border border-border space-y-3">
-        <label htmlFor="gaming-auto-sync" className="flex items-center justify-between cursor-pointer">
-          <div className="space-y-0.5">
-            <span className="text-xs font-bold text-text-primary block">Automatischer Sync beim App-Start</span>
-            <span className="text-[11px] text-text-muted block">
-              Prüft beim Öffnen von OmniList im Hintergrund, ob neue Spielzeiten oder Spiele bei verbundenen Gaming-Konten (Steam, PlayStation, GOG) dazugekommen sind.
-            </span>
-          </div>
-          <input
-            id="gaming-auto-sync"
-            type="checkbox"
-            checked={autoSyncEnabledState}
-            onChange={(e) => {
-              setAutoSyncEnabledState(e.target.checked);
-              setAutoSyncEnabled(e.target.checked);
+      {/* Ignore List */}
+      {deletedGamesCount > 0 && (
+        <div className="p-3.5 rounded-2xl bg-background border border-border flex items-center justify-between gap-2 text-xs">
+          <span className="text-text-muted text-[11px]">
+            {deletedGamesCount} gelöschte Spiele werden beim Synchronisieren übersprungen.
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              clearDeletedGameKeys();
+              setDeletedGamesCount(0);
+              addToast('info', 'Ignorierliste geleert', 'Gelöschte Spiele können jetzt wieder synchronisiert werden.');
             }}
-            className="w-4 h-4 rounded border-border bg-background text-emerald-600 focus:ring-emerald-600 cursor-pointer accent-emerald-600 ml-3 shrink-0"
-          />
-        </label>
-
-        {deletedGamesCount > 0 && (
-          <div className="flex items-center justify-between pt-2.5 border-t border-border text-xs">
-            <span className="text-text-muted text-[11px]">
-              {deletedGamesCount} gelöschte Spiele werden beim Synchronisieren übersprungen.
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                clearDeletedGameKeys();
-                setDeletedGamesCount(0);
-                addToast('info', 'Ignorierliste geleert', 'Gelöschte Spiele können jetzt wieder synchronisiert werden.');
-              }}
-              className="text-purple-700 dark:text-purple-400 hover:text-purple-800 dark:hover:text-purple-300 font-semibold underline text-[11px] shrink-0"
-            >
-              Ignorierliste zurücksetzen
-            </button>
-          </div>
-        )}
-      </div>
+            className="text-primary hover:underline font-semibold text-[11px] shrink-0"
+          >
+            Ignorierliste zurücksetzen
+          </button>
+        </div>
+      )}
     </div>
   );
 };

@@ -195,6 +195,102 @@ export interface GamePlatformBadgeInfo {
 }
 
 /**
+ * Returns ALL platform/console badges for a game (supports multi-platform gameConnections[]).
+ */
+export function getGamePlatformBadges(item: MediaItem): GamePlatformBadgeInfo[] {
+  const connections =
+    item.gameConnections && item.gameConnections.length > 0
+      ? item.gameConnections
+      : item.gameConnection
+      ? [item.gameConnection]
+      : [];
+
+  if (connections.length === 0) {
+    const single = getGamePlatformBadgeInfo(item);
+    return single ? [single] : [];
+  }
+
+  const badges: GamePlatformBadgeInfo[] = [];
+  const seen = new Set<string>();
+
+  for (const conn of connections) {
+    let badge: GamePlatformBadgeInfo;
+    if (conn.service === 'psn') {
+      const consoleName = conn.platform || 'PS5';
+      badge = {
+        label: consoleName,
+        service: 'psn',
+        bgClass: 'bg-blue-500/15',
+        colorClass: 'text-blue-700 dark:text-blue-300',
+        borderClass: 'border-blue-500/30',
+        tooltip: `Plattform: ${consoleName} (PlayStation)`,
+      };
+    } else if (conn.service === 'steam') {
+      badge = {
+        label: 'Steam',
+        service: 'steam',
+        bgClass: 'bg-sky-500/15',
+        colorClass: 'text-sky-700 dark:text-sky-300',
+        borderClass: 'border-sky-500/30',
+        tooltip: 'Verknüpft mit Steam',
+      };
+    } else {
+      badge = {
+        label: 'GOG',
+        service: 'gog',
+        bgClass: 'bg-purple-500/15',
+        colorClass: 'text-purple-700 dark:text-purple-300',
+        borderClass: 'border-purple-500/30',
+        tooltip: 'Verknüpft mit GOG.com',
+      };
+    }
+    const key = `${badge.service}:${badge.label}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      badges.push(badge);
+    }
+  }
+
+  return badges;
+}
+
+export function resolveGamePlatforms(item: MediaItem): GalaxyPlatformFilter[] {
+  const connections =
+    item.gameConnections && item.gameConnections.length > 0
+      ? item.gameConnections
+      : item.gameConnection
+      ? [item.gameConnection]
+      : [];
+
+  if (connections.length > 0) {
+    return Array.from(new Set(connections.map((c) => c.service)));
+  }
+  return [resolveGamePlatform(item)];
+}
+
+export function resolveGameConsoles(item: MediaItem): ('PS5' | 'PS4' | 'PS3' | 'PC' | 'other')[] {
+  const connections =
+    item.gameConnections && item.gameConnections.length > 0
+      ? item.gameConnections
+      : item.gameConnection
+      ? [item.gameConnection]
+      : [];
+
+  if (connections.length > 0) {
+    const consoles = connections.map((c) => {
+      if (c.service === 'steam' || c.service === 'gog') return 'PC' as const;
+      const p = (c.platform || 'PS5').toUpperCase();
+      if (p.includes('PS5')) return 'PS5' as const;
+      if (p.includes('PS4')) return 'PS4' as const;
+      if (p.includes('PS3')) return 'PS3' as const;
+      return 'PS5' as const;
+    });
+    return Array.from(new Set(consoles));
+  }
+  return [resolveGameConsole(item)];
+}
+
+/**
  * Returns badge info for a game's platform/console.
  * For PlayStation, extracts and displays the actual console (e.g. 'PS5', 'PS4', 'PS3', 'PS Vita') instead of generic 'PSN'.
  */

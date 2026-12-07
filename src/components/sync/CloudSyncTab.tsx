@@ -43,6 +43,11 @@ import {
   STORAGE_GOG_USER_KEY,
   STORAGE_GOG_TOKEN_KEY,
 } from '@/lib/gaming-sync';
+import {
+  isCloudAutoSyncEnabled,
+  setCloudAutoSyncEnabled,
+  CLOUD_SYNC_HAS_PASSPHRASE_KEY,
+} from '@/lib/auto-sync';
 
 const STORAGE_SYNC_CODE_KEY = 'omnilist_last_sync_code_v1';
 const LEGACY_STORAGE_SYNC_CODE_KEY = 'omnitrack_last_sync_code_v1';
@@ -86,12 +91,14 @@ export const CloudSyncTab: React.FC<CloudSyncTabProps> = ({
   const [passphrase, setPassphrase] = useState('');
   const [showPassphrase, setShowPassphrase] = useState(false);
   const [includeGamingTokens, setIncludeGamingTokens] = useState(false);
+  const [cloudAutoSync, setCloudAutoSync] = useState(false);
   const [pullMode, setPullMode] = useState<'merge' | 'replace'>('merge');
   const [confirmReplaceOpen, setConfirmReplaceOpen] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
+    setCloudAutoSync(isCloudAutoSyncEnabled());
     const savedCode =
       safeGetItem(STORAGE_SYNC_CODE_KEY) ||
       safeGetItem(LEGACY_STORAGE_SYNC_CODE_KEY);
@@ -154,6 +161,7 @@ export const CloudSyncTab: React.FC<CloudSyncTabProps> = ({
       }
 
       const trimmedPass = passphrase.trim();
+      safeSetItem(CLOUD_SYNC_HAS_PASSPHRASE_KEY, trimmedPass ? 'true' : 'false');
       const uploadPayload = trimmedPass ? await encryptSyncPayload(rawPayload, trimmedPass) : rawPayload;
 
       const res = await fetch('/api/sync', {
@@ -430,6 +438,34 @@ export const CloudSyncTab: React.FC<CloudSyncTabProps> = ({
           )}
         </div>
 
+        {/* Opt-in: Automatischer Cloud-Sync per Code */}
+        <div className="pt-2 border-t border-border space-y-1.5">
+          <label className="flex items-start gap-2 text-xs text-text-primary cursor-pointer">
+            <input
+              type="checkbox"
+              checked={cloudAutoSync}
+              onChange={(e) => {
+                const next = e.target.checked;
+                setCloudAutoSync(next);
+                setCloudAutoSyncEnabled(next);
+              }}
+              className="mt-0.5 w-4 h-4 rounded border-border bg-background text-emerald-600 accent-emerald-600 cursor-pointer"
+            />
+            <span>
+              <span className="font-medium block">Automatischer Cloud-Sync per Code</span>
+              <span className="text-[10px] text-text-muted block">
+                Gleicht deine Sammlung unter dem gespeicherten Sync-Code automatisch beim Start und nach Änderungen im Hintergrund ab.
+              </span>
+            </span>
+          </label>
+          {cloudAutoSync && passphrase.trim() && (
+            <div className="flex items-center gap-1.5 text-[10px] text-sky-800 dark:text-sky-300 bg-sky-500/10 border border-sky-500/30 rounded-lg px-2.5 py-1.5">
+              <Lock className="w-3.5 h-3.5 shrink-0" />
+              <span>Hinweis: Bei E2E-Verschlüsselung mit Passwort bleibt der Sync aus Sicherheitsgründen manuell.</span>
+            </div>
+          )}
+        </div>
+
         {/* Privacy option: Gaming Tokens */}
         <div className="pt-2 border-t border-border space-y-1.5">
           <label className="flex items-start gap-2 text-xs text-text-primary cursor-pointer">
@@ -529,7 +565,7 @@ export const CloudSyncTab: React.FC<CloudSyncTabProps> = ({
         >
           <Upload className="w-4 h-4" />
           <span>In Cloud sichern (Hochladen)</span>
-          <span className="text-[10px] font-normal text-emerald-100">
+          <span className="text-[10px] font-normal text-primary-foreground/80">
             {passphrase.trim() ? 'Verschlüsselt hochladen' : 'Sammlung speichern'}
           </span>
         </button>

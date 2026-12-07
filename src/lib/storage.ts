@@ -1,4 +1,4 @@
-import { MediaItem, SequelNotification, MediaStatus, ProgressUnit } from '@/types/media';
+import { MediaItem, SequelNotification, MediaStatus, ProgressUnit, ConnectedGameService } from '@/types/media';
 import { INITIAL_MEDIA_ITEMS, INITIAL_SEQUEL_NOTIFICATIONS, LEGACY_DEMO_MEDIA_IDS, LEGACY_DEMO_SEQUEL_IDS } from './seed-data';
 import { getMediaCoverFallback } from './book-cover';
 import { getKnownGamePresets } from './game-presets';
@@ -604,6 +604,7 @@ export function updateMediaItem(
 }
 
 export const DELETED_GAMES_STORAGE_KEY = 'omnilist_deleted_game_external_ids_v1';
+export const STORAGE_DEDUP_CLEANUP_VERSION_KEY = 'omnilist_game_dedup_v1';
 
 export function getDeletedGameKeys(): string[] {
   if (typeof window === 'undefined') return [];
@@ -757,6 +758,66 @@ export function restoreTrashSequel(id: string): SequelNotification | null {
   return sequel;
 }
 
+export function removePlatformConnectionFromItem(
+  itemId: string,
+  service: ConnectedGameService,
+  serviceId?: string,
+  platform?: string
+): MediaItem | null {
+  const current = getStoredMedia();
+  const idx = current.findIndex((m) => m.id === itemId);
+  if (idx === -1) return null;
+
+  const target = current[idx];
+  const existingConns =
+    target.gameConnections && target.gameConnections.length > 0
+      ? target.gameConnections
+      : target.gameConnection
+      ? [target.gameConnection]
+      : [];
+
+  const remaining = existingConns.filter((c) => {
+    if (c.service !== service) return true;
+    if (serviceId && c.serviceId) return c.serviceId !== serviceId;
+    if (platform && c.platform) return c.platform !== platform;
+    return false;
+  });
+
+  if (serviceId) {
+    addDeletedGameKey(`${service}:${serviceId}`);
+  }
+
+  const totalHours =
+    Math.round(
+      remaining.reduce((sum, c) => {
+        if (typeof c.playtimeHours === 'number') return sum + c.playtimeHours;
+        if (typeof c.playtimeMinutes === 'number') return sum + c.playtimeMinutes / 60;
+        return sum;
+      }, 0) * 10
+    ) / 10;
+
+  const primary = remaining[0];
+  const updated: MediaItem = {
+    ...target,
+    connectedService: primary?.service,
+    gameConnection: primary,
+    gameConnections: remaining,
+    progress: {
+      ...target.progress,
+      current: totalHours,
+    },
+    gameTracker: {
+      ...(target.gameTracker || {}),
+      playtimeHours: totalHours,
+    },
+    updatedAt: new Date().toISOString(),
+  };
+
+  current[idx] = updated;
+  saveStoredMedia(current);
+  return updated;
+}
+
 export function deleteMediaItem(id: string): MediaItem | null {
   const current = getStoredMedia();
   const target = current.find((m) => m.id === id);
@@ -789,6 +850,13 @@ export function deleteMediaItem(id: string): MediaItem | null {
       }
       if (target.gameConnection?.service && target.gameConnection?.serviceId) {
         addDeletedGameKey(`${target.gameConnection.service}:${target.gameConnection.serviceId}`);
+      }
+      if (target.gameConnections && target.gameConnections.length > 0) {
+        for (const conn of target.gameConnections) {
+          if (conn.service && conn.serviceId) {
+            addDeletedGameKey(`${conn.service}:${conn.serviceId}`);
+          }
+        }
       }
     }
   }

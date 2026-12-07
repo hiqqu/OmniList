@@ -27,6 +27,8 @@ import { useTheme } from '@/context/ThemeContext';
 import { getEnrichedMediaDetails } from '@/lib/media-details';
 import { getMediaMetacriticScore } from '@/lib/metacritic';
 import { getSeasonStartEpisode, cn } from '@/lib/utils';
+import { getItemGameConnections } from '@/lib/gaming-sync';
+import { MultiPlatformDeleteModal } from '@/components/MultiPlatformDeleteModal';
 import { navigateWithViewTransition } from '@/lib/view-transitions';
 import { EditMediaModal } from '@/components/EditMediaModal';
 import { MediaDetailHero } from '@/components/media-detail/MediaDetailHero';
@@ -62,6 +64,7 @@ export default function MediaDetailPage() {
     saveEdit,
     saveNotes,
     deleteMedia,
+    unlinkGamePlatform,
   } = useLibrary();
 
   const rawId = typeof params.id === 'string' ? params.id : '';
@@ -88,6 +91,7 @@ export default function MediaDetailPage() {
   const [enrichError, setEnrichError] = useState(false);
   const [isEnriching, setIsEnriching] = useState(false);
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+  const [isMultiDeleteOpen, setIsMultiDeleteOpen] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
 
   const enrichedCheckedRef = useRef<Set<string>>(new Set());
@@ -424,7 +428,13 @@ export default function MediaDetailPage() {
             ) : (
               <button
                 type="button"
-                onClick={() => setIsConfirmingDelete(true)}
+                onClick={() => {
+                  if (item.type === 'game' && getItemGameConnections(item).length >= 2) {
+                    setIsMultiDeleteOpen(true);
+                  } else {
+                    setIsConfirmingDelete(true);
+                  }
+                }}
                 aria-label={`${item.title} in den Papierkorb verschieben`}
                 title="In den Papierkorb verschieben"
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface hover:bg-rose-500/10 border border-border text-xs font-bold text-rose-700 dark:text-rose-400 transition-all shadow-sm"
@@ -673,6 +683,16 @@ export default function MediaDetailPage() {
       />
 
       <HelpModal isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)} />
+
+      <MultiPlatformDeleteModal
+        item={isMultiDeleteOpen ? item : null}
+        onClose={() => setIsMultiDeleteOpen(false)}
+        onDeleteAll={(id) => {
+          deleteMedia(id);
+          router.push('/');
+        }}
+        onUnlinkPlatform={unlinkGamePlatform}
+      />
     </div>
   );
 }
