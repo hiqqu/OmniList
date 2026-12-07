@@ -136,6 +136,15 @@ async function resolveFromGoogleBooks(title: string, author?: string, isbn?: str
   return null;
 }
 
+export async function resolveFromDnb(isbn?: string): Promise<string | null> {
+  if (!isbn) return null;
+  const clean = isbn.replace(/[-\s]/g, '').trim();
+  if (!clean) return null;
+  const dnbUrl = `https://portal.dnb.de/opac/mvb/cover?isbn=${encodeURIComponent(clean)}`;
+  if (await verifyImageUrl(dnbUrl, 2000)) return dnbUrl;
+  return null;
+}
+
 async function resolveFromOpenLibrary(
   isbn?: string,
   openLibraryCoverId?: number | string
@@ -196,13 +205,14 @@ export async function resolveBookCoverUrl(opts: {
     return COVER_CACHE.get(cacheKey) ?? null;
   }
 
-  const [appleCover, gbCover, olCover] = await Promise.all([
+  const [dnbCover, appleCover, gbCover, olCover] = await Promise.all([
+    resolveFromDnb(cleanIsbn),
     resolveFromAppleBooks(opts.title, opts.author),
     resolveFromGoogleBooks(opts.title, opts.author, cleanIsbn),
     resolveFromOpenLibrary(cleanIsbn, opts.openLibraryCoverId),
   ]);
 
-  const resolved = appleCover || gbCover || olCover || (await resolveFromWikipedia(opts.title));
+  const resolved = dnbCover || appleCover || gbCover || olCover || (await resolveFromWikipedia(opts.title));
   setCached(cacheKey, resolved || null);
   return resolved || null;
 }
