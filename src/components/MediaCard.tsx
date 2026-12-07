@@ -39,10 +39,6 @@ interface MediaCardProps {
   onUpdateStatus: (id: string, newStatus: MediaStatus) => void;
   onSetRating?: (id: string, rating: number) => void;
   onToggleOwned?: (id: string) => void;
-  onToggleLiveService?: (id: string) => void;
-  onToggleGameStory?: (id: string) => void;
-  onToggleGame100?: (id: string) => void;
-  onToggleGameAchievements?: (id: string) => void;
   onEdit: (item: MediaItem) => void;
   onDelete: (id: string) => void;
   selectionMode?: boolean;
@@ -57,10 +53,6 @@ export const MediaCard: React.FC<MediaCardProps> = React.memo(({
   onUpdateStatus,
   onSetRating,
   onToggleOwned,
-  onToggleLiveService,
-  onToggleGameStory,
-  onToggleGame100,
-  onToggleGameAchievements,
   onEdit,
   onDelete,
   selectionMode = false,
@@ -256,20 +248,32 @@ export const MediaCard: React.FC<MediaCardProps> = React.memo(({
         {/* Top Bar: Type Pill / Selection Checkbox + Owned Icon + Menu */}
         <div className="absolute top-2 left-2 right-2 sm:top-2.5 sm:left-2.5 sm:right-2.5 flex items-center justify-between gap-1 z-20">
           {selectionMode && onToggleSelect ? (
-            <button
-              type="button"
-              onClick={() => onToggleSelect(item.id)}
-              aria-pressed={isSelected}
-              aria-label={`${item.title} auswählen`}
-              className={cn(
-                'w-9 h-9 sm:w-7 sm:h-7 rounded-lg border-2 flex items-center justify-center shadow-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50',
-                isSelected
-                  ? 'bg-accent border-primary text-accent-foreground'
-                  : 'bg-background/90 border-zinc-400 text-transparent hover:border-primary'
-              )}
-            >
-              <Check className="w-4 h-4 sm:w-3.5 sm:h-3.5 stroke-[3]" />
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => onToggleSelect(item.id)}
+                aria-pressed={isSelected}
+                aria-label={`${item.title} auswählen`}
+                className={cn(
+                  'w-11 h-11 sm:w-7 sm:h-7 rounded-lg border-2 flex items-center justify-center shadow-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50',
+                  isSelected
+                    ? 'bg-accent border-primary text-accent-foreground'
+                    : 'bg-background/90 border-zinc-400 text-transparent hover:border-primary'
+                )}
+              >
+                <Check className="w-4 h-4 sm:w-3.5 sm:h-3.5 stroke-[3]" />
+              </button>
+              <span
+                className={cn(
+                  'px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold tracking-wider uppercase shadow-md backdrop-blur border',
+                  typeBadge.bgClass,
+                  typeBadge.colorClass,
+                  typeBadge.borderClass
+                )}
+              >
+                {typeBadge.label}
+              </span>
+            </div>
           ) : (
             <span
               className={cn(
@@ -300,15 +304,15 @@ export const MediaCard: React.FC<MediaCardProps> = React.memo(({
               aria-expanded={showMenu}
               aria-haspopup="menu"
               aria-label={`Aktionen für ${item.title}`}
-              className="w-10 h-10 sm:w-8 sm:h-8 rounded-full bg-black/75 hover:bg-black/90 text-white border border-white/25 shadow-md flex items-center justify-center backdrop-blur-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="w-11 h-11 sm:w-8 sm:h-8 rounded-full bg-black/75 hover:bg-black/90 text-white border border-white/25 shadow-md flex items-center justify-center backdrop-blur-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <MoreVertical className="w-4 h-4" />
             </button>
           </div>
         </div>
 
-        {/* Bottom-Right Quick Increment Pill (non-games, hidden when completed) */}
-        {!isGame && !selectionMode && !isCompleted && (
+        {/* Bottom-Right Quick Increment Pill (hidden in selection mode or when completed) */}
+        {!selectionMode && !isCompleted && (
           <div
             className={cn(
               'absolute bottom-2 right-2 sm:bottom-2.5 sm:right-2.5 z-10 transition-opacity duration-200',
@@ -321,32 +325,36 @@ export const MediaCard: React.FC<MediaCardProps> = React.memo(({
                 e.stopPropagation();
                 onQuickIncrement(item.id);
               }}
-              aria-label={`Fortschritt ${incrementInfo.label} für ${item.title}`}
-              title={`Schnell-Fortschritt (${incrementInfo.label})`}
+              aria-label={
+                isGame
+                  ? `+1 Std. Spielzeit für ${item.title}`
+                  : `Fortschritt ${incrementInfo.label} für ${item.title}`
+              }
+              title={isGame ? '+1 Std. Spielzeit' : `Schnell-Fortschritt (${incrementInfo.label})`}
               className={cn(
-                'flex items-center gap-1 min-h-[34px] sm:min-h-0 px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-full font-bold text-[11px] sm:text-xs shadow-lg backdrop-blur transition-all active:scale-95 hover:scale-105',
+                'flex items-center gap-1 min-h-[44px] sm:min-h-0 px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-full font-bold text-[11px] sm:text-xs shadow-lg backdrop-blur transition-all active:scale-95 hover:scale-105',
                 typeButtonStyles[item.type]
               )}
             >
               <Plus className="w-3 h-3 sm:w-3.5 sm:h-3.5 stroke-[2.5]" />
-              <span>{incrementInfo.label.replace(/^\+/, '')}</span>
+              <span>{isGame ? '1 Std.' : incrementInfo.label.replace(/^\+/, '')}</span>
             </button>
           </div>
         )}
       </div>
 
-      {/* Context Dropdown Menu */}
+      {/* Context Dropdown Menu (Bottom Sheet on Mobile, Popover on Desktop) */}
       {showMenu && (
         <>
           <div
-            className="fixed inset-0 z-40"
+            className="fixed inset-0 z-40 bg-black/40 sm:bg-transparent"
             onClick={closeMenuAndRestoreFocus}
           />
           <div
             ref={menuRef}
             role="menu"
             aria-label={`Aktionen für ${item.title}`}
-            className="absolute right-2 top-11 w-52 max-w-[calc(100%-16px)] max-h-80 overflow-y-auto rounded-xl bg-surface border border-border shadow-2xl py-1.5 z-50 text-xs"
+            className="fixed inset-x-3 bottom-20 sm:inset-auto sm:absolute sm:right-2 sm:top-11 w-auto sm:w-52 max-h-80 overflow-y-auto rounded-2xl sm:rounded-xl bg-surface border border-border shadow-2xl py-2 sm:py-1.5 z-50 text-xs"
           >
             {onSetRating && (
               <div className="px-3 py-1.5 border-b border-border">
@@ -372,19 +380,21 @@ export const MediaCard: React.FC<MediaCardProps> = React.memo(({
                   }}
                   className="flex items-center gap-1"
                 >
-                  {[1, 2, 3, 4, 5].map((star) => (
+                  {[1, 2, 3, 4, 5].map((star) => {
+                    const activeStar = item.rating ? Math.min(5, Math.max(1, Math.round(item.rating))) : 1;
+                    return (
                     <button
                       key={star}
                       type="button"
                       role="radio"
-                      tabIndex={(item.rating ? item.rating === star : star === 1) ? 0 : -1}
-                      data-menu-focus={(item.rating ? item.rating === star : star === 1) ? 'true' : undefined}
-                      aria-checked={item.rating === star}
+                      tabIndex={star === activeStar ? 0 : -1}
+                      data-menu-focus={star === activeStar ? 'true' : undefined}
+                      aria-checked={Math.round(item.rating || 0) === star}
                       onClick={() => {
                         onSetRating(item.id, item.rating === star ? 0 : star);
                         closeMenuAndRestoreFocus();
                       }}
-                      className="p-1 rounded hover:scale-110 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                      className="p-1.5 rounded hover:scale-110 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                       title={`${star} von 5 Sternen`}
                       aria-label={`${star} von 5 Sternen`}
                     >
@@ -397,7 +407,8 @@ export const MediaCard: React.FC<MediaCardProps> = React.memo(({
                         )}
                       />
                     </button>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -499,7 +510,11 @@ export const MediaCard: React.FC<MediaCardProps> = React.memo(({
             <button
               type="button"
               role="menuitem"
-              onClick={() => { onEdit(item); setShowMenu(false); }}
+              onClick={() => {
+                menuTriggerRef.current?.focus();
+                setShowMenu(false);
+                onEdit(item);
+              }}
               className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-surfaceHover text-left text-text-primary"
             >
               <Edit2 className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
@@ -607,8 +622,7 @@ export const MediaCard: React.FC<MediaCardProps> = React.memo(({
                 {metacriticScore !== null && metacriticStyle ? (
                   <span
                     className={cn(
-                      'text-[10px] font-bold px-1.5 py-0.5 rounded-full border items-center gap-1 shrink-0 tabular-nums',
-                      item.rating && item.rating > 0 ? 'hidden sm:inline-flex' : 'inline-flex',
+                      'text-[10px] font-bold px-1.5 py-0.5 rounded-full border inline-flex items-center gap-1 shrink-0 tabular-nums',
                       metacriticStyle.bgClass,
                       metacriticStyle.colorClass,
                       metacriticStyle.borderClass
@@ -782,6 +796,8 @@ export const MediaCard: React.FC<MediaCardProps> = React.memo(({
                   ? 'S.'
                   : item.progress.unit === 'hours'
                   ? 'Std.'
+                  : item.progress.unit === 'minutes'
+                  ? 'Min.'
                   : ''}
               </span>
             </div>

@@ -1006,7 +1006,11 @@ export function dismissSequel(
   const filtered = current.filter((s) => !isSequelDismissed(s, dismissedSet));
 
   saveStoredSequels(filtered, currentMedia);
-  localStorage.removeItem(LEGACY_SEQUELS_STORAGE_KEY);
+  try {
+    localStorage.removeItem(LEGACY_SEQUELS_STORAGE_KEY);
+  } catch {
+    // ignore storage access error
+  }
 }
 
 export function acceptSequel(
@@ -1059,7 +1063,13 @@ export function resetLibraryToDefault(): { media: MediaItem[]; sequels: SequelNo
   if (typeof window !== 'undefined') {
     safeSetItem(DEMO_CLEARED_FLAG_KEY, 'true');
     clearDismissedSequels();
-    localStorage.removeItem(LEGACY_SEQUELS_STORAGE_KEY);
+    clearDeletedGameKeys();
+    saveStoredTrash([]);
+    try {
+      localStorage.removeItem(LEGACY_SEQUELS_STORAGE_KEY);
+    } catch {
+      // ignore storage access error
+    }
   }
   saveStoredMedia([]);
   saveStoredSequels([], []);

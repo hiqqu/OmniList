@@ -10,9 +10,6 @@ import { cn } from '@/lib/utils';
 interface MediaReviewsTabProps {
   item: MediaItem;
   details: EnrichedMediaDetails;
-  hoverRating: number | null;
-  onHoverRating: (val: number | null) => void;
-  onSetRating: (val: number) => void;
   onGoToNotes: () => void;
 }
 
@@ -68,9 +65,6 @@ function getExternalReviewLinks(item: MediaItem): ReviewPortalLink[] {
 export const MediaReviewsTab: React.FC<MediaReviewsTabProps> = ({
   item,
   details,
-  hoverRating,
-  onHoverRating,
-  onSetRating,
   onGoToNotes,
 }) => {
   const metacriticScore = getMediaMetacriticScore(item);
@@ -147,52 +141,23 @@ export const MediaReviewsTab: React.FC<MediaReviewsTabProps> = ({
           )}
         </div>
 
-        {/* Personal Rating Card */}
-        <div className="p-4 rounded-2xl bg-surface border border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        {/* Personal Rating Summary Card */}
+        <div className="p-4 rounded-2xl bg-surface border border-border flex items-center justify-between gap-3">
           <div>
             <span className="text-[11px] font-bold text-text-muted uppercase tracking-wider block">
               Persönliche Wertung
             </span>
-            <span className="text-xs text-text-muted mt-0.5 block">Dein Eindruck in OmniList (1 bis 5 Sterne)</span>
+            <span className="text-xs text-text-muted mt-0.5 block">Direkt im Kopfbereich anpassbar</span>
           </div>
-          <div
-            role="radiogroup"
-            aria-label="Persönliche Wertung"
-            onKeyDown={(e) => {
-              if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-              const stars = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]'));
-              const idx = stars.indexOf(document.activeElement as HTMLButtonElement);
-              if (idx < 0 || stars.length === 0) return;
-              e.preventDefault();
-              stars[(idx + (e.key === 'ArrowRight' ? 1 : stars.length - 1)) % stars.length]?.focus();
-            }}
-            className="flex items-center gap-1"
-          >
-            {[1, 2, 3, 4, 5].map((starVal) => {
-              const filled = hoverRating !== null ? hoverRating >= starVal : (item.rating || 0) >= starVal;
-              return (
-                <button
-                  key={starVal}
-                  type="button"
-                  role="radio"
-                  aria-checked={item.rating === starVal}
-                  aria-label={`${starVal} von 5 Sternen`}
-                  onClick={() => onSetRating(item.rating === starVal ? 0 : starVal)}
-                  onMouseEnter={() => onHoverRating(starVal)}
-                  onMouseLeave={() => onHoverRating(null)}
-                  className="p-1 rounded hover:scale-110 transition-transform"
-                  title={`${starVal} Sterne`}
-                >
-                  <Star
-                    className={cn(
-                      'w-5 h-5 transition-colors',
-                      filled ? 'fill-amber-500 text-amber-600 dark:fill-amber-400 dark:text-amber-400' : 'text-text-muted/50 hover:text-text-muted'
-                    )}
-                  />
-                </button>
-              );
-            })}
-          </div>
+          {item.rating && item.rating > 0 ? (
+            <div className="flex items-center gap-1.5">
+              <Star className="w-4 h-4 fill-amber-500 text-amber-600 dark:fill-amber-400 dark:text-amber-400" />
+              <span className="text-base font-black text-text-primary tabular-nums">{item.rating.toFixed(1)}</span>
+              <span className="text-xs text-text-muted">/ 5.0</span>
+            </div>
+          ) : (
+            <span className="text-xs text-text-muted italic">Offen</span>
+          )}
         </div>
       </div>
 
@@ -237,7 +202,7 @@ export const MediaReviewsTab: React.FC<MediaReviewsTabProps> = ({
           <button
             type="button"
             onClick={onGoToNotes}
-            className="px-3.5 py-2 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-500 text-white transition-all shadow-md flex items-center gap-1.5 shrink-0 self-start sm:self-auto"
+            className="px-4 py-2 rounded-full text-xs font-bold bg-primary hover:bg-primary-hover text-primary-foreground transition-all shadow-sm flex items-center gap-1.5 shrink-0 self-start sm:self-auto"
           >
             <MessageSquare className="w-3.5 h-3.5" />
             <span>Eigene Rezension &amp; Notizen erfassen</span>

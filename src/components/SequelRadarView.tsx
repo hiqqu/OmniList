@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Radar, Sparkles, RefreshCw, X, Library } from 'lucide-react';
 import { MediaStatus, SequelNotification } from '@/types/media';
 import { SequelCard } from '@/components/SequelCard';
@@ -25,6 +25,8 @@ export const SequelRadarView: React.FC<SequelRadarViewProps> = ({
   onDismissAll,
   onBackToDashboard,
 }) => {
+  const [confirmDismissAll, setConfirmDismissAll] = useState(false);
+
   return (
     <div className="space-y-6 animate-fadeIn">
       {/* Radar Banner */}
@@ -36,7 +38,7 @@ export const SequelRadarView: React.FC<SequelRadarViewProps> = ({
               <span>Automatische Benachrichtigungs-Zentrale</span>
             </div>
             <h1 className="font-display text-3xl md:text-4xl font-extrabold uppercase text-text-primary tracking-tight leading-none">
-              Sequel Radar ({sequels.length} {sequels.length === 1 ? 'Treffer' : 'Treffer'})
+              Sequel Radar ({sequels.length} Treffer)
             </h1>
             <p className="text-sm text-text-muted leading-relaxed">
               OmniList analysiert deine Sammlung auf fehlende Fortsetzungen, Nachfolger, angekündigte Staffeln und
@@ -56,14 +58,36 @@ export const SequelRadarView: React.FC<SequelRadarViewProps> = ({
             </button>
 
             {sequels.length > 0 && (
-              <button
-                type="button"
-                onClick={onDismissAll}
-                className="flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-background hover:bg-surfaceHover text-text-primary font-semibold text-xs border border-border transition-all"
-              >
-                <X className="w-3.5 h-3.5" />
-                <span>Alle ignorieren</span>
-              </button>
+              confirmDismissAll ? (
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setConfirmDismissAll(false);
+                      onDismissAll();
+                    }}
+                    className="flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs transition-all"
+                  >
+                    <span>Alle {sequels.length} ignorieren?</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDismissAll(false)}
+                    className="px-3.5 py-2.5 rounded-full bg-background hover:bg-surfaceHover text-text-primary font-semibold text-xs border border-border transition-all"
+                  >
+                    Abbrechen
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmDismissAll(true)}
+                  className="flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-background hover:bg-surfaceHover text-text-primary font-semibold text-xs border border-border transition-all"
+                >
+                  <X className="w-3.5 h-3.5" />
+                  <span>Alle ignorieren</span>
+                </button>
+              )
             )}
           </div>
         </div>

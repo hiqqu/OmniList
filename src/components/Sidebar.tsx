@@ -32,6 +32,7 @@ import {
 import { MediaType, MediaStatus } from '@/types/media';
 import { cn } from '@/lib/utils';
 import { useFocusTrap } from '@/lib/use-focus-trap';
+import { useTheme } from '@/context/ThemeContext';
 
 interface SidebarProps {
   currentView: 'dashboard' | 'sequel_radar';
@@ -92,6 +93,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const [newListName, setNewListName] = useState('');
   const [showNewListInput, setShowNewListInput] = useState(false);
+  const [confirmDeleteList, setConfirmDeleteList] = useState<string | null>(null);
   const [isStatusExpanded, setIsStatusExpanded] = useState(
     Boolean(activeStatuses && activeStatuses.length > 0)
   );
@@ -154,7 +156,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       label: 'Alle Medien',
       icon: <Library className="w-4 h-4" />,
       color: 'text-text-muted',
-      activeStyle: 'bg-primary text-primary-foreground border-primary font-semibold',
+      activeStyle: 'bg-surfaceHover text-text-primary border-primary/40 font-semibold',
       hoverStyle: 'text-text-muted hover:bg-surfaceHover hover:text-text-primary',
     },
     {
@@ -278,7 +280,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         </div>
 
-        {onCloseMobile ? (
+        {isMobile && onCloseMobile ? (
           <button
             type="button"
             onClick={onCloseMobile}
@@ -377,7 +379,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
 
         {/* Medientypen Filter */}
-        {currentView === 'dashboard' && (
+        {currentView === 'dashboard' && totalMediaCount > 0 && (
           <div>
             <div className="px-3 mb-2 text-[11px] font-bold uppercase tracking-wider text-text-muted">
               Medientypen
@@ -396,7 +398,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       isActive ? tf.activeStyle : `border-transparent ${tf.hoverStyle}`
                     )}
                   >
-                    <span className={isActive && tf.id === 'all' ? 'text-primary-foreground' : tf.color}>{tf.icon}</span>
+                    <span className={tf.color}>{tf.icon}</span>
                     <span>{tf.label}</span>
                   </button>
                 );
@@ -406,7 +408,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         )}
 
         {/* Custom Lists */}
-        {currentView === 'dashboard' && onToggleCustomList && (
+        {currentView === 'dashboard' && totalMediaCount > 0 && onToggleCustomList && (
           <div>
             <div className="px-3 mb-2 text-[11px] font-bold uppercase tracking-wider text-text-muted flex items-center justify-between">
               <span>Eigene Listen</span>
@@ -489,15 +491,39 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         {isActive && <Check className="w-3 h-3 text-text-primary shrink-0" />}
                       </button>
                       {onDeleteCustomList && (
-                        <button
-                          type="button"
-                          onClick={() => onDeleteCustomList(listName)}
-                          aria-label={`Liste ${listName} löschen`}
-                          title={`Liste "${listName}" löschen`}
-                          className="p-2 sm:p-1.5 rounded-lg text-text-muted hover:text-rose-700 dark:hover:text-rose-400 hover:bg-rose-500/10 opacity-75 hover:opacity-100 focus-visible:opacity-100 transition-all shrink-0"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        confirmDeleteList === listName ? (
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onDeleteCustomList(listName);
+                                setConfirmDeleteList(null);
+                              }}
+                              aria-label={`Liste ${listName} endgültig löschen`}
+                              className="px-2 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[10px] font-bold transition-colors"
+                            >
+                              Löschen?
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteList(null)}
+                              aria-label="Löschen abbrechen"
+                              className="p-1 rounded-lg text-text-muted hover:text-text-primary hover:bg-surfaceHover"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteList(listName)}
+                            aria-label={`Liste ${listName} löschen`}
+                            title={`Liste "${listName}" löschen`}
+                            className="p-2 sm:p-1.5 rounded-lg text-text-muted hover:text-rose-700 dark:hover:text-rose-400 hover:bg-rose-500/10 opacity-75 hover:opacity-100 focus-visible:opacity-100 transition-all shrink-0"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )
                       )}
                     </div>
                   );
@@ -507,105 +533,64 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         )}
 
-        {/* Status Filter (collapsible to reduce sidebar density) */}
-        {currentView === 'dashboard' && (
-          <div>
+        {/* Nur im Besitz (Status-Filter leben zentral in StatsBar & Filter-Popover) */}
+        {currentView === 'dashboard' && totalMediaCount > 0 && onToggleOnlyOwned && (
+          <div className="pt-1 border-t border-border">
             <button
               type="button"
-              onClick={() => setIsStatusExpanded((prev) => !prev)}
-              aria-expanded={isStatusExpanded}
-              className="w-full px-3 mb-2 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-text-muted hover:text-text-primary transition-colors"
+              aria-pressed={onlyOwned}
+              onClick={() => handleItemClick(() => onToggleOnlyOwned())}
+              className={cn(
+                'w-full flex items-center justify-between px-3 py-2.5 min-h-[44px] rounded-xl text-xs font-medium border transition-all',
+                onlyOwned
+                  ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border-emerald-500/40 font-semibold'
+                  : 'border-border text-text-muted hover:bg-surfaceHover hover:text-text-primary'
+              )}
             >
-              <span>
-                Status
-                {activeStatuses && activeStatuses.length > 0 ? ` (${activeStatuses.length})` : ''}
-              </span>
-              <ChevronDown
+              <div className="flex items-center gap-2.5">
+                <PackageCheck className={cn('w-4 h-4', onlyOwned ? 'text-emerald-700 dark:text-emerald-300' : 'text-text-muted')} />
+                <span>Nur im Besitz</span>
+              </div>
+              <div
                 className={cn(
-                  'w-3.5 h-3.5 transition-transform',
-                  isStatusExpanded && 'rotate-180'
+                  'w-4 h-4 rounded border flex items-center justify-center transition-colors',
+                  onlyOwned ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-border bg-background'
                 )}
-              />
+              >
+                {onlyOwned && <Check className="w-3 h-3 stroke-[3]" />}
+              </div>
             </button>
-            {isStatusExpanded && (
-              <div className="space-y-1">
-                {statusFilters.map((sf) => {
-                  const isActive = isStatusActive(sf.id);
-                  return (
-                    <button
-                      key={sf.id}
-                      type="button"
-                      aria-pressed={isActive}
-                      onClick={() => handleItemClick(() => onSelectStatus(sf.id))}
-                      className={cn(
-                        'w-full flex items-center gap-3 px-3 py-1.5 rounded-xl text-xs font-medium border transition-all',
-                        isActive ? sf.activeStyle : `border-transparent ${sf.hoverStyle}`
-                      )}
-                    >
-                      {sf.icon}
-                      <span>{sf.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
-            {onToggleOnlyOwned && (
-              <div className="mt-4 pt-3 border-t border-border">
-                <button
-                  type="button"
-                  aria-pressed={onlyOwned}
-                  onClick={() => handleItemClick(() => onToggleOnlyOwned())}
-                  className={cn(
-                    'w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium border transition-all',
-                    onlyOwned
-                      ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border-emerald-500/40 font-semibold'
-                      : 'border-border text-text-muted hover:bg-surfaceHover hover:text-text-primary'
-                  )}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <PackageCheck className={cn('w-4 h-4', onlyOwned ? 'text-emerald-700 dark:text-emerald-300' : 'text-text-muted')} />
-                    <span>Nur im Besitz</span>
-                  </div>
-                  <div
-                    className={cn(
-                      'w-4 h-4 rounded border flex items-center justify-center transition-colors',
-                      onlyOwned ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-border bg-background'
-                    )}
-                  >
-                    {onlyOwned && <Check className="w-3 h-3 stroke-[3]" />}
-                  </div>
-                </button>
-              </div>
-            )}
           </div>
         )}
       </div>
 
       {/* Footer Actions */}
       <div className="p-3 border-t border-border space-y-2 bg-background/60">
-        {onQuickGamingSync && (
-          <button
-            type="button"
-            onClick={() => handleItemClick(() => onQuickGamingSync())}
-            disabled={isQuickSyncing}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-full text-xs font-semibold bg-surface hover:bg-surfaceHover text-text-primary border border-border transition-all active:scale-95 disabled:opacity-50"
-            title="Gleicht Spielzeiten, Erfolge und neue Titel von Steam, PSN & GOG ab"
-          >
-            <RefreshCw className={cn('w-3.5 h-3.5 text-purple-600 dark:text-purple-400', isQuickSyncing && 'animate-spin')} />
-            <span>{isQuickSyncing ? 'Gleicht ab...' : 'Gaming-Sync'}</span>
-          </button>
-        )}
-
-        {(onOpenSyncModal || onOpenTrashModal) && (
+        {(onQuickGamingSync || onOpenSyncModal || onOpenTrashModal) && (
           <div className="grid grid-cols-2 gap-1.5">
+            {onQuickGamingSync && (
+              <button
+                type="button"
+                onClick={() => handleItemClick(() => onQuickGamingSync())}
+                disabled={isQuickSyncing}
+                className={cn(
+                  'flex items-center justify-center gap-1.5 px-2.5 py-2 min-h-[40px] rounded-full text-xs font-semibold bg-surface hover:bg-surfaceHover text-text-primary border border-border transition-all active:scale-95 disabled:opacity-50',
+                  !onOpenSyncModal && !onOpenTrashModal && 'col-span-2'
+                )}
+                title="Gleicht Spielzeiten, Erfolge und neue Titel von Steam, PSN & GOG ab"
+              >
+                <RefreshCw className={cn('w-3.5 h-3.5 text-purple-600 dark:text-purple-400 shrink-0', isQuickSyncing && 'animate-spin')} />
+                <span className="truncate">{isQuickSyncing ? 'Abgleich…' : 'Gaming-Sync'}</span>
+              </button>
+            )}
+
             {onOpenSyncModal && (
               <button
                 type="button"
                 onClick={() => handleItemClick(() => onOpenSyncModal())}
                 className={cn(
-                  'flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-full text-xs font-semibold bg-surface hover:bg-surfaceHover text-text-primary border border-border transition-all active:scale-95',
-                  !onOpenTrashModal && 'col-span-2'
+                  'flex items-center justify-center gap-1.5 px-2.5 py-2 min-h-[40px] rounded-full text-xs font-semibold bg-surface hover:bg-surfaceHover text-text-primary border border-border transition-all active:scale-95',
+                  !onQuickGamingSync && !onOpenTrashModal && 'col-span-2'
                 )}
               >
                 <Cloud className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" />
@@ -618,13 +603,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 type="button"
                 onClick={() => handleItemClick(() => onOpenTrashModal())}
                 className={cn(
-                  'flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-full text-xs font-semibold bg-surface hover:bg-surfaceHover text-text-primary border border-border transition-all active:scale-95',
-                  !onOpenSyncModal && 'col-span-2'
+                  'col-span-2 flex items-center justify-center gap-1.5 px-2.5 py-2 min-h-[40px] rounded-full text-xs font-semibold bg-surface hover:bg-surfaceHover text-text-primary border border-border transition-all active:scale-95'
                 )}
                 title="Gelöschte Medien & Fortsetzungen anzeigen"
               >
                 <Trash2 className="w-3.5 h-3.5 text-text-muted shrink-0" />
-                <span className="truncate">Papierkorb</span>
+                <span>Papierkorb</span>
                 {trashCount > 0 && (
                   <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-primary text-primary-foreground tabular-nums shrink-0">
                     {trashCount}
@@ -635,20 +619,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         )}
 
-        <button
-          type="button"
-          onClick={onCheckSequels}
-          disabled={isCheckingSequels || totalMediaCount === 0}
-          title={
-            totalMediaCount === 0
-              ? 'Füge zuerst mindestens ein Medium hinzu, um Fortsetzungen zu prüfen'
-              : 'Kataloge nach neuen Staffeln und Fortsetzungen durchsuchen'
-          }
-          className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-full text-xs font-semibold bg-primary hover:bg-primary-hover text-primary-foreground transition-all disabled:opacity-45 disabled:cursor-not-allowed"
-        >
-          <RefreshCw className={cn('w-3.5 h-3.5', isCheckingSequels && 'animate-spin')} />
-          <span>{isCheckingSequels ? 'Prüfe Fortsetzungen...' : 'Sequel Radar prüfen'}</span>
-        </button>
+        {/* 3-Wege Theme Switcher (Hell / Dunkel / System) */}
+        <SidebarThemeSwitch />
+
+        {totalMediaCount > 0 && (
+          <button
+            type="button"
+            onClick={() => handleItemClick(onCheckSequels)}
+            disabled={isCheckingSequels}
+            title="Kataloge nach neuen Staffeln und Fortsetzungen durchsuchen"
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-full text-xs font-semibold bg-background hover:bg-surfaceHover text-text-primary border border-border transition-all disabled:opacity-45 disabled:cursor-not-allowed"
+          >
+            <RefreshCw className={cn('w-3.5 h-3.5', isCheckingSequels && 'animate-spin')} />
+            <span>{isCheckingSequels ? 'Prüfe Fortsetzungen...' : 'Sequel Radar prüfen'}</span>
+          </button>
+        )}
 
         <div className="pt-1.5 flex items-center justify-center gap-2 text-[11px] text-text-muted">
           {onOpenHelpModal ? (
@@ -694,6 +679,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <div className="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity" onClick={onCloseMobile} />
           <aside
             ref={mobileDrawerRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-label="Navigation und Filter"
@@ -715,3 +701,39 @@ export const Sidebar: React.FC<SidebarProps> = ({
     </>
   );
 };
+
+function SidebarThemeSwitch() {
+  const { mode, setMode } = useTheme();
+  const options: { id: 'light' | 'dark' | 'system'; label: string }[] = [
+    { id: 'light', label: 'Hell' },
+    { id: 'dark', label: 'Dunkel' },
+    { id: 'system', label: 'System' },
+  ];
+  return (
+    <div
+      role="group"
+      aria-label="Design-Modus wählen"
+      className="grid grid-cols-3 gap-1 p-1 rounded-full bg-background border border-border"
+    >
+      {options.map((opt) => {
+        const active = mode === opt.id;
+        return (
+          <button
+            key={opt.id}
+            type="button"
+            aria-pressed={active}
+            onClick={() => setMode(opt.id)}
+            className={cn(
+              'py-1.5 rounded-full text-[11px] font-semibold transition-colors',
+              active
+                ? 'bg-primary text-primary-foreground shadow-sm'
+                : 'text-text-muted hover:text-text-primary'
+            )}
+          >
+            {opt.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}

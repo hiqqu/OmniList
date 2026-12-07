@@ -217,7 +217,7 @@ export const TrashModal: React.FC<TrashModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="trash-modal-title"
-        className="relative w-full max-w-2xl max-h-[90vh] bg-surface border border-border rounded-3xl shadow-2xl flex flex-col overflow-hidden focus:outline-none"
+        className="dialog-morph-surface relative w-full max-w-2xl max-h-[90vh] bg-surface border border-border rounded-3xl shadow-2xl flex flex-col overflow-hidden focus:outline-none"
       >
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-border shrink-0 bg-surface/80">
@@ -227,7 +227,7 @@ export const TrashModal: React.FC<TrashModalProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 id="trash-modal-title" className="text-base font-bold text-text-primary">Papierkorb</h2>
+                <h2 id="trash-modal-title" className="font-display text-lg font-extrabold uppercase tracking-tight text-text-primary">Papierkorb</h2>
                 <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-surfaceHover text-text-primary border border-border tabular-nums">
                   {trashList.length}
                 </span>
@@ -261,7 +261,7 @@ export const TrashModal: React.FC<TrashModalProps> = ({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Im Papierkorb nach Titel, Genre oder Fortsetzung suchen..."
-                className="w-full bg-surface border border-border focus:border-primary rounded-full pl-9 pr-9 py-2 text-xs text-text-primary placeholder:text-text-muted focus-visible:outline-none transition-all shadow-inner"
+                className="w-full bg-surface border border-border focus:border-primary rounded-full pl-9 pr-9 py-2 text-xs text-text-primary placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 transition-all shadow-inner"
               />
               {searchQuery && (
                 <button
@@ -387,7 +387,7 @@ export const TrashModal: React.FC<TrashModalProps> = ({
               return (
                 <div
                   key={entry.id}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-2xl bg-background border border-border hover:border-border transition-all shadow-sm"
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-2xl bg-background border border-border hover:border-primary/40 transition-all shadow-sm"
                 >
                   {/* Left: Cover & Info */}
                   <div className="flex items-center gap-3.5 min-w-0 flex-1">
@@ -440,11 +440,13 @@ export const TrashModal: React.FC<TrashModalProps> = ({
                             <Clock className="w-3 h-3 text-text-muted" />
                             {item.progress.current} / {item.progress.total}{' '}
                             {item.progress.unit === 'episodes'
-                              ? 'Folgen'
+                              ? 'Ep.'
                               : item.progress.unit === 'hours'
                               ? 'Std.'
                               : item.progress.unit === 'pages'
                               ? 'Seiten'
+                              : item.progress.unit === 'minutes'
+                              ? 'Min.'
                               : item.progress.unit}
                           </span>
                         )}

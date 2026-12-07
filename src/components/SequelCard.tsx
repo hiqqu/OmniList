@@ -32,7 +32,7 @@ export const SequelCard: React.FC<SequelCardProps> = ({ sequel, onAccept, onDism
 
   return (
     <div className="relative group bg-surface rounded-2xl overflow-hidden border border-border hover:border-rose-500/40 shadow-xl hover:shadow-2xl hover:shadow-rose-950/20 transition-all duration-300 flex flex-col sm:flex-row">
-      <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-rose-500 via-amber-500 to-indigo-500" />
+      <div className="absolute top-0 left-0 right-0 h-1 bg-accent" />
 
       {/* Poster */}
       <div className="relative w-full sm:w-40 md:w-48 h-44 sm:h-auto aspect-[16/9] sm:aspect-poster sm:min-h-[200px] flex-shrink-0 overflow-hidden bg-background">

@@ -167,12 +167,15 @@ export const KNOWN_LIVE_SERVICE_APPIDS: Set<number> = new Set([
 export function isLiveServiceGame(item: MediaItem): boolean {
   if (item.type !== 'game') return false;
 
-  // 1. Explicitly tagged on item
+  // 1. Explicitly tagged on item or status
   if (item.isLiveService !== undefined) {
     return Boolean(item.isLiveService);
   }
   if (item.gameTracker?.isLiveService !== undefined) {
     return Boolean(item.gameTracker.isLiveService);
+  }
+  if (item.status === 'live_service') {
+    return true;
   }
 
   // 2. Steam AppID check
@@ -202,12 +205,11 @@ export function isLiveServiceGame(item: MediaItem): boolean {
   }
 
   // 4. Fuzzy title match (e.g. "Counter-Strike 2 (Test)" or "Dead by Daylight Gold")
+  // Nur Prefix-Match auf normTitle, niemals known.includes(normTitle), damit z. B. "Fallout" nicht "Fallout 76" matcht
   for (let i = 0; i < KNOWN_LIVE_SERVICE_TITLES.length; i++) {
     const known = KNOWN_LIVE_SERVICE_TITLES[i];
-    if (normTitle.includes(known) || known.includes(normTitle)) {
-      if (normTitle.length >= 6 && known.length >= 6) {
-        return true;
-      }
+    if (known.length >= 6 && normTitle.length >= known.length && normTitle.startsWith(known + ' ')) {
+      return true;
     }
   }
 

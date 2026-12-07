@@ -80,11 +80,17 @@ export const SyncModal: React.FC<SyncModalProps> = ({
         {/* Header */}
         <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-border flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-full bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-700 dark:text-emerald-400 shrink-0">
-              <Cloud className="w-4 h-4" />
+            <div className="w-8 h-8 rounded-full bg-surfaceHover border border-border flex items-center justify-center text-text-primary shrink-0">
+              {activeTab === 'gaming' ? (
+                <Gamepad2 className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+              ) : activeTab === 'file' ? (
+                <HardDrive className="w-4 h-4 text-sky-600 dark:text-sky-400" />
+              ) : (
+                <Cloud className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              )}
             </div>
             <div>
-              <h2 id="sync-modal-title" className="font-bold text-text-primary text-sm sm:text-base">
+              <h2 id="sync-modal-title" className="font-display font-extrabold uppercase tracking-tight text-text-primary text-base sm:text-lg leading-none">
                 Geräte-Sync &amp; Import
               </h2>
               <p className="text-[10px] sm:text-[11px] text-text-muted">
@@ -109,13 +115,17 @@ export const SyncModal: React.FC<SyncModalProps> = ({
           onKeyDown={(e) => {
             const tabs: ('cloud' | 'gaming' | 'file')[] = ['cloud', 'gaming', 'file'];
             const idx = tabs.indexOf(activeTab);
-            if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-              e.preventDefault();
-              const nextTab = tabs[(idx + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
-              setActiveTab(nextTab);
-              setFeedback(null);
-              requestAnimationFrame(() => document.getElementById(`sync-tab-${nextTab}`)?.focus());
-            }
+            if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft' && e.key !== 'Home' && e.key !== 'End') return;
+            e.preventDefault();
+            const nextTab =
+              e.key === 'Home'
+                ? tabs[0]
+                : e.key === 'End'
+                ? tabs[tabs.length - 1]
+                : tabs[(idx + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+            setActiveTab(nextTab);
+            setFeedback(null);
+            requestAnimationFrame(() => document.getElementById(`sync-tab-${nextTab}`)?.focus());
           }}
           className="flex border-b border-border bg-background/40 px-3 sm:px-4 py-2 gap-2 overflow-x-auto scrollbar-none shrink-0"
         >
@@ -128,14 +138,15 @@ export const SyncModal: React.FC<SyncModalProps> = ({
             aria-controls="sync-panel-content"
             onClick={() => { setActiveTab('cloud'); setFeedback(null); }}
             className={cn(
-              'flex items-center gap-2 px-3.5 py-1.5 text-xs font-bold rounded-full border transition-all whitespace-nowrap',
+              'min-h-[44px] sm:min-h-0 flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 text-xs font-bold rounded-full border transition-all whitespace-nowrap shrink-0',
               activeTab === 'cloud'
                 ? 'border-emerald-600 bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 shadow-sm'
                 : 'border-border bg-surface text-text-muted hover:text-text-primary'
             )}
           >
-            <Cloud className="w-3.5 h-3.5" />
-            <span>Cloud-Sync</span>
+            <Cloud className="w-3.5 h-3.5 shrink-0" />
+            <span className="sm:hidden">Cloud</span>
+            <span className="hidden sm:inline">Cloud-Sync</span>
           </button>
 
           <button
@@ -147,14 +158,15 @@ export const SyncModal: React.FC<SyncModalProps> = ({
             aria-controls="sync-panel-content"
             onClick={() => { setActiveTab('gaming'); setFeedback(null); }}
             className={cn(
-              'flex items-center gap-2 px-3.5 py-1.5 text-xs font-bold rounded-full border transition-all whitespace-nowrap',
+              'min-h-[44px] sm:min-h-0 flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 text-xs font-bold rounded-full border transition-all whitespace-nowrap shrink-0',
               activeTab === 'gaming'
                 ? 'border-blue-600 bg-blue-500/15 text-blue-800 dark:text-blue-300 shadow-sm'
                 : 'border-border bg-surface text-text-muted hover:text-text-primary'
             )}
           >
-            <Gamepad2 className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400" />
-            <span>Gaming-Accounts</span>
+            <Gamepad2 className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400 shrink-0" />
+            <span className="sm:hidden">Gaming</span>
+            <span className="hidden sm:inline">Gaming-Accounts</span>
           </button>
 
           <button
@@ -166,14 +178,15 @@ export const SyncModal: React.FC<SyncModalProps> = ({
             aria-controls="sync-panel-content"
             onClick={() => { setActiveTab('file'); setFeedback(null); }}
             className={cn(
-              'flex items-center gap-2 px-3.5 py-1.5 text-xs font-bold rounded-full border transition-all whitespace-nowrap',
+              'min-h-[44px] sm:min-h-0 flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 text-xs font-bold rounded-full border transition-all whitespace-nowrap shrink-0',
               activeTab === 'file'
                 ? 'border-sky-600 bg-sky-500/15 text-sky-800 dark:text-sky-300 shadow-sm'
                 : 'border-border bg-surface text-text-muted hover:text-text-primary'
             )}
           >
-            <HardDrive className="w-3.5 h-3.5 text-sky-700 dark:text-sky-400" />
-            <span>Backup &amp; Import</span>
+            <HardDrive className="w-3.5 h-3.5 text-sky-700 dark:text-sky-400 shrink-0" />
+            <span className="sm:hidden">Import</span>
+            <span className="hidden sm:inline">Backup &amp; Import</span>
           </button>
         </div>
 

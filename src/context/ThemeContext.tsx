@@ -25,10 +25,28 @@ function getSystemTheme(): ResolvedTheme {
 function applyThemeToDom(resolved: ResolvedTheme) {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
+  const isAlreadyApplied = root.classList.contains('dark') === (resolved === 'dark');
+
+  // Transitionen während des Theme-Wechsels kurz deaktivieren, damit Farben
+  // nicht einzeln (mit kurzem Kontrast-Flash) überblenden.
+  if (!isAlreadyApplied) {
+    root.classList.add('disable-transitions');
+  }
+
   if (resolved === 'dark') {
     root.classList.add('dark');
   } else {
     root.classList.remove('dark');
+  }
+
+  if (!isAlreadyApplied) {
+    // Reflow erzwingen, damit die neuen Farben ohne Transition übernommen werden
+    void root.offsetHeight;
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        root.classList.remove('disable-transitions');
+      });
+    });
   }
 
   const metaTheme = document.querySelector('meta[name="theme-color"]');

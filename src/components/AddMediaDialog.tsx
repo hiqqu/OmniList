@@ -59,7 +59,7 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
   const [isLoading, setIsLoading] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
   const [addedIds, setAddedIds] = useState<Set<string>>(new Set());
-  const [selectedStatus, setSelectedStatus] = useState<MediaStatus | '100_percent' | 'all_achievements'>('in_progress');
+  const [selectedStatus, setSelectedStatus] = useState<MediaStatus | '100_percent' | 'all_achievements'>('planned');
   const [isOwned, setIsOwned] = useState<boolean>(false);
   const [customMovieOrShow, setCustomMovieOrShow] = useState<'movie' | 'show'>(
     initialTab === 'show' ? 'show' : 'movie'
@@ -104,14 +104,14 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
       label: 'Anime',
       icon: <Sparkles className="w-4 h-4" />,
       color: 'text-sky-700 dark:text-sky-400',
-      activeClass: 'bg-sky-600 text-white shadow-sm',
+      activeClass: 'bg-sky-700 text-white shadow-sm',
     },
     {
       id: 'book',
       label: 'Buch',
       icon: <BookOpen className="w-4 h-4" />,
       color: 'text-orange-700 dark:text-orange-400',
-      activeClass: 'bg-orange-600 text-white shadow-sm',
+      activeClass: 'bg-orange-700 text-white shadow-sm',
     },
     {
       id: 'game',
@@ -346,7 +346,7 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
     const isAchievementsOption = isGame && selectedStatus === 'all_achievements';
     const effectiveStatus: MediaStatus =
       isLive
-        ? (selectedStatus === 'planned' ? 'planned' : 'in_progress')
+        ? (selectedStatus === 'planned' || selectedStatus === 'not_interested' ? selectedStatus : 'in_progress')
         : (is100Option || isAchievementsOption
           ? 'completed'
           : (selectedStatus as MediaStatus));
@@ -373,7 +373,7 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
       publisher: result.publisher,
       isbn: result.isbn,
       progress: {
-        current: isCompleted ? (totalUnits || 0) : effectiveStatus === 'in_progress' ? 1 : 0,
+        current: isCompleted ? (totalUnits || 0) : effectiveStatus === 'in_progress' && !isGame ? 1 : 0,
         total: totalUnits,
         unit: isMovie ? 'minutes' : result.unit,
         currentSeason: result.totalSeasons ? 1 : undefined,
@@ -386,6 +386,7 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
             completionist100: is100Option || isAchievementsOption,
             allAchievementsCompleted: isAchievementsOption,
             playtimeHours: 0,
+            isLiveService: isLive ? true : undefined,
           }
         : undefined,
       external_id: result.external_id,
@@ -401,7 +402,7 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
 
   const handleAddCustom = () => {
     if (!searchQuery.trim()) return;
-    const title = searchQuery.trim().replace(/\b\w/g, (c) => c.toUpperCase());
+    const title = searchQuery.trim();
     const customType: MediaType = activeTab === 'movie' ? customMovieOrShow : activeTab;
     const isGame = customType === 'game';
     const isLive = isGame && isLiveServiceGame({ title, type: 'game' } as any);
@@ -410,13 +411,21 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
     const isAchievementsOption = isGame && selectedStatus === 'all_achievements';
     const effectiveStatus: MediaStatus =
       isLive
-        ? (selectedStatus === 'planned' ? 'planned' : 'in_progress')
+        ? (selectedStatus === 'planned' || selectedStatus === 'not_interested' ? selectedStatus : 'in_progress')
         : (is100Option || isAchievementsOption
           ? 'completed'
           : (selectedStatus as MediaStatus));
     const isCompleted = !isLive && (effectiveStatus === 'completed' || is100Option || isAchievementsOption);
     const unit = customType === 'book' ? 'pages' : isGame ? 'hours' : isMovie ? 'minutes' : 'episodes';
     const total = isGame ? undefined : (customType === 'book' ? 350 : isMovie ? 120 : 12);
+
+    const customGenreLabel: Record<MediaType, string> = {
+      movie: 'Film',
+      show: 'Serie',
+      anime: 'Anime',
+      book: 'Buch',
+      game: 'Videospiel',
+    };
 
     onAddMedia({
       title,
@@ -426,9 +435,9 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
       rating: undefined,
       releaseDate: new Date().toISOString().split('T')[0],
       summary: undefined,
-      genres: [customType.toUpperCase()],
+      genres: [customGenreLabel[customType]],
       progress: {
-        current: isCompleted ? (total || 0) : effectiveStatus === 'in_progress' ? 1 : 0,
+        current: isCompleted ? (total || 0) : effectiveStatus === 'in_progress' && !isGame ? 1 : 0,
         total,
         unit,
       },
@@ -438,9 +447,11 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
             completionist100: is100Option || isAchievementsOption,
             allAchievementsCompleted: isAchievementsOption,
             playtimeHours: 0,
+            isLiveService: isLive ? true : undefined,
           }
         : undefined,
       isOwned: isOwned || effectiveStatus === 'owned',
+      isLiveService: isLive ? true : undefined,
       external_id: `custom:${customType}:${Date.now()}`,
     });
 
@@ -475,7 +486,7 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
               <span>Medium zur Sammlung hinzufügen</span>
             </h2>
             <p className="text-[11px] sm:text-xs text-text-muted mt-0.5">
-              Live-Suche über TMDB, AniList, Open Library &amp; alle Konsolen / PC-Spieledatenbanken
+              Live-Suche für Filme, Serien, Anime, Bücher &amp; Videospiele
             </p>
           </div>
           <button
@@ -628,8 +639,9 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                 onChange={(e) => setSelectedStatus(e.target.value as MediaStatus | '100_percent' | 'all_achievements')}
                 className="bg-background border border-border focus:border-primary rounded-full px-3 py-1.5 text-xs font-semibold text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
               >
-                <option value="in_progress">Gerade dabei</option>
                 <option value="planned">Geplant</option>
+                <option value="in_progress">Gerade dabei</option>
+                <option value="paused">Pausiert</option>
                 <option value="completed">Beendet</option>
                 {activeTab === 'game' && (
                   <>
@@ -683,7 +695,7 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
               </button>
             </div>
           ) : isLoading && results.length === 0 ? (
-            <div className="space-y-3">
+            <div role="status" aria-label="Suche läuft..." className="space-y-3">
               {[1, 2, 3, 4].map((n) => (
                 <div
                   key={n}
@@ -719,14 +731,20 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                         <img
                           src={result.coverUrl || getMediaCoverFallback(result)}
                           alt={result.title}
+                          referrerPolicy="no-referrer"
                           className="w-full h-full object-cover"
                           onError={(e) => {
-                            (e.target as HTMLImageElement).src = getMediaCoverFallback(result);
+                            const img = e.currentTarget;
+                            const fallback = getMediaCoverFallback(result);
+                            if (img.src !== fallback) {
+                              img.src = fallback;
+                            }
                           }}
                           onLoad={(e) => {
                             const img = e.currentTarget;
-                            if (img.naturalWidth <= 1 || img.naturalHeight <= 1) {
-                              img.src = getMediaCoverFallback(result);
+                            const fallback = getMediaCoverFallback(result);
+                            if ((img.naturalWidth <= 1 || img.naturalHeight <= 1) && img.src !== fallback) {
+                              img.src = fallback;
                             }
                           }}
                         />
@@ -745,7 +763,7 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                             {typeBadge.label}
                           </span>
                           {result.external_id.startsWith('isbn:') && (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-orange-500/15 text-orange-700 dark:text-orange-400 border border-orange-500/30">
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-orange-500/15 text-orange-800 dark:text-orange-300 border border-orange-500/30">
                               Exakte ISBN-Edition
                             </span>
                           )}
@@ -889,12 +907,12 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                           placeholder="Verlag filtern (z. B. Carlsen, Heyne, dtv)..."
                           value={editionFilter}
                           onChange={(e) => setEditionFilter(e.target.value)}
-                          className="bg-background border border-border focus:border-orange-600 rounded-lg px-2.5 py-1 text-xs text-text-primary placeholder:text-text-muted focus-visible:outline-none w-full sm:w-60"
+                          className="bg-background border border-border focus:border-orange-600 rounded-lg px-2.5 py-1 text-xs text-text-primary placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 w-full sm:w-60"
                         />
                       </div>
 
                       {loadingEditionsId === result.id ? (
-                        <div className="py-6 flex flex-col items-center justify-center gap-2 text-text-muted">
+                        <div role="status" aria-label="Ausgaben und Verlage werden geladen" className="py-6 flex flex-col items-center justify-center gap-2 text-text-muted">
                           <Loader2 className="w-5 h-5 animate-spin text-orange-700 dark:text-orange-400" />
                           <span className="text-xs">Ausgaben und Verlage werden geladen...</span>
                         </div>
@@ -1004,7 +1022,7 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                                         <button
                                           type="button"
                                           onClick={() => handleAddEdition(result, ed)}
-                                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-orange-600 hover:bg-orange-500 text-white active:scale-95 transition-all shadow-sm"
+                                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-orange-700 hover:bg-orange-600 text-white active:scale-95 transition-all shadow-sm"
                                         >
                                           <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
                                           <span>Diese Ausgabe wählen</span>
@@ -1047,58 +1065,68 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
               )}
 
               <Search className="w-8 h-8 mx-auto text-text-muted" />
-              <div>
-                <p className="text-sm font-bold text-text-primary">Keine externen Treffer für &quot;{searchQuery}&quot; unter {tabs.find((t) => t.id === activeTab)?.label}</p>
-                <p className="text-xs text-text-muted mt-1 max-w-sm mx-auto">
-                  Du kannst diesen Titel trotzdem sofort als individuelles Medium mit Titel und Typ zu deiner Sammlung hinzufügen.
+              {searchQuery.trim().length > 0 ? (
+                <>
+                  <div>
+                    <p className="text-sm font-bold text-text-primary">Keine externen Treffer für &quot;{searchQuery}&quot; unter {tabs.find((t) => t.id === activeTab)?.label}</p>
+                    <p className="text-xs text-text-muted mt-1 max-w-sm mx-auto">
+                      Du kannst diesen Titel trotzdem sofort als individuelles Medium mit Titel und Typ zu deiner Sammlung hinzufügen.
+                    </p>
+                  </div>
+                  {activeTab === 'movie' && (
+                    <div className="inline-flex items-center gap-1 p-1 rounded-full bg-background border border-border">
+                      <button
+                        type="button"
+                        aria-pressed={customMovieOrShow === 'movie'}
+                        onClick={() => setCustomMovieOrShow('movie')}
+                        className={cn(
+                          'px-3 py-1 rounded-full text-xs font-semibold transition-colors',
+                          customMovieOrShow === 'movie' ? 'bg-primary text-primary-foreground' : 'text-text-muted hover:text-text-primary'
+                        )}
+                      >
+                        Film
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={customMovieOrShow === 'show'}
+                        onClick={() => setCustomMovieOrShow('show')}
+                        className={cn(
+                          'px-3 py-1 rounded-full text-xs font-semibold transition-colors',
+                          customMovieOrShow === 'show' ? 'bg-primary text-primary-foreground' : 'text-text-muted hover:text-text-primary'
+                        )}
+                      >
+                        Serie
+                      </button>
+                    </div>
+                  )}
+                  <div>
+                    <button
+                      type="button"
+                      onClick={handleAddCustom}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-bold shadow-sm active:scale-95 transition-all"
+                    >
+                      <Plus className="w-4 h-4 stroke-[2.5]" />
+                      <span>
+                        &quot;{searchQuery}&quot; als{' '}
+                        {activeTab === 'movie'
+                          ? customMovieOrShow === 'show'
+                            ? 'Serie'
+                            : 'Film'
+                          : activeTab === 'anime'
+                          ? 'Anime'
+                          : activeTab === 'book'
+                          ? 'Buch'
+                          : 'Spiel'}{' '}
+                        hinzufügen
+                      </span>
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <p className="text-xs text-text-muted max-w-sm mx-auto">
+                  Gib oben einen Titel ein, um Kataloge zu durchsuchen oder einen eigenen Eintrag anzulegen.
                 </p>
-              </div>
-              {activeTab === 'movie' && (
-                <div className="inline-flex items-center gap-1 p-1 rounded-full bg-background border border-border">
-                  <button
-                    type="button"
-                    onClick={() => setCustomMovieOrShow('movie')}
-                    className={cn(
-                      'px-3 py-1 rounded-full text-xs font-semibold transition-colors',
-                      customMovieOrShow === 'movie' ? 'bg-primary text-primary-foreground' : 'text-text-muted hover:text-text-primary'
-                    )}
-                  >
-                    Film
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setCustomMovieOrShow('show')}
-                    className={cn(
-                      'px-3 py-1 rounded-full text-xs font-semibold transition-colors',
-                      customMovieOrShow === 'show' ? 'bg-primary text-primary-foreground' : 'text-text-muted hover:text-text-primary'
-                    )}
-                  >
-                    Serie
-                  </button>
-                </div>
               )}
-              <div>
-                <button
-                  type="button"
-                  onClick={handleAddCustom}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-bold shadow-sm active:scale-95 transition-all"
-                >
-                  <Plus className="w-4 h-4 stroke-[2.5]" />
-                  <span>
-                    &quot;{searchQuery}&quot; als{' '}
-                    {activeTab === 'movie'
-                      ? customMovieOrShow === 'show'
-                        ? 'Serie'
-                        : 'Film'
-                      : activeTab === 'anime'
-                      ? 'Anime'
-                      : activeTab === 'book'
-                      ? 'Buch'
-                      : 'Spiel'}{' '}
-                    hinzufügen
-                  </span>
-                </button>
-              </div>
             </div>
           )}
         </div>

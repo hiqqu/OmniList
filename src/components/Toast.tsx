@@ -18,11 +18,11 @@ export interface ToastMessage {
 interface ToastProps {
   toasts: ToastMessage[];
   onDismiss: (id: string) => void;
+  onPause?: (id: string) => void;
+  onResume?: (id: string) => void;
 }
 
-export const ToastContainer: React.FC<ToastProps> = ({ toasts, onDismiss }) => {
-  if (toasts.length === 0) return null;
-
+export const ToastContainer: React.FC<ToastProps> = ({ toasts, onDismiss, onPause, onResume }) => {
   return (
     <div
       role="region"
@@ -30,9 +30,14 @@ export const ToastContainer: React.FC<ToastProps> = ({ toasts, onDismiss }) => {
       aria-label="Benachrichtigungen"
       className="fixed bottom-20 lg:bottom-5 right-3 sm:right-5 left-3 sm:left-auto z-50 flex flex-col gap-2 max-w-sm pointer-events-none"
     >
-      {toasts.map((t) => (
+      {toasts.slice(-3).map((t) => (
         <div
           key={t.id}
+          role={t.type === 'error' ? 'alert' : undefined}
+          onMouseEnter={() => onPause?.(t.id)}
+          onMouseLeave={() => onResume?.(t.id)}
+          onFocusCapture={() => onPause?.(t.id)}
+          onBlurCapture={() => onResume?.(t.id)}
           className={cn(
             'pointer-events-auto flex items-start gap-3 p-3.5 rounded-2xl shadow-2xl border text-xs animate-slideUp transition-all bg-surface',
             t.type === 'success'
@@ -55,25 +60,27 @@ export const ToastContainer: React.FC<ToastProps> = ({ toasts, onDismiss }) => {
           )}
 
           <div className="flex-1 min-w-0">
-            <p className="font-bold text-text-primary text-xs truncate">{t.title}</p>
+            <p className="font-bold text-text-primary text-xs break-words">{t.title}</p>
             {t.description && <p className="text-text-muted mt-0.5 line-clamp-2">{t.description}</p>}
           </div>
 
           {t.action && (
             <button
+              type="button"
               onClick={() => {
                 t.action?.onClick();
                 onDismiss(t.id);
               }}
-              className="px-2.5 py-1 rounded-lg bg-primary hover:bg-primary-hover text-primary-foreground font-semibold text-[11px] transition-colors shrink-0 shadow-sm"
+              className="min-h-[44px] sm:min-h-0 px-2.5 py-1 rounded-lg bg-primary hover:bg-primary-hover text-primary-foreground font-semibold text-[11px] transition-colors shrink-0 shadow-sm"
             >
               {t.action.label}
             </button>
           )}
 
           <button
+            type="button"
             onClick={() => onDismiss(t.id)}
-            className="text-text-muted hover:text-text-primary transition-colors p-0.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+            className="text-text-muted hover:text-text-primary transition-colors min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] flex items-center justify-center p-2 -mr-1.5 -my-1.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 shrink-0"
             aria-label="Benachrichtigung schließen"
           >
             <X className="w-3.5 h-3.5" />

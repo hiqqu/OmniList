@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import {
   ArrowLeft,
   BarChart3,
@@ -17,15 +18,23 @@ import {
   PackageCheck,
   Sun,
   Moon,
+  HelpCircle,
 } from 'lucide-react';
 import { useLibrary } from '@/context/LibraryContext';
 import { useTheme } from '@/context/ThemeContext';
 import { computeLibraryStats } from '@/lib/library-filters';
 import { getMediaTypeBadge, cn } from '@/lib/utils';
+import { LegalFooter } from '@/components/LegalFooter';
+
+const HelpModal = dynamic(
+  () => import('@/components/HelpModal').then((m) => m.HelpModal),
+  { ssr: false }
+);
 
 export default function StatsPage() {
   const { media, isLoaded } = useLibrary();
   const { resolvedTheme, toggleTheme } = useTheme();
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
 
   const stats = useMemo(() => computeLibraryStats(media), [media]);
 
@@ -52,20 +61,29 @@ export default function StatsPage() {
         <div className="max-w-6xl mx-auto w-full flex items-center justify-between gap-3">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface hover:bg-surfaceHover border border-border text-xs font-bold text-text-primary hover:text-text-primary transition-all"
+            className="inline-flex items-center gap-2 min-h-[44px] sm:min-h-0 px-3.5 py-1.5 rounded-full bg-surface hover:bg-surfaceHover border border-border text-xs font-bold text-text-primary hover:text-text-primary transition-all"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Zurück zur Sammlung</span>
           </Link>
 
-          <div className="flex items-center gap-2.5 text-sm font-bold text-text-primary">
+          <div className="flex items-center gap-2 text-sm font-bold text-text-primary">
             <BarChart3 className="w-4 h-4 text-sky-700 dark:text-sky-400" />
             <span className="hidden sm:inline">Statistiken &amp; Auswertung</span>
             <button
               type="button"
+              onClick={() => setIsHelpOpen(true)}
+              aria-label="Hilfe und Überblick öffnen"
+              title="Hilfe & Überblick"
+              className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-2 rounded-full bg-surface hover:bg-surfaceHover text-text-muted hover:text-text-primary border border-border transition-colors"
+            >
+              <HelpCircle className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
               onClick={toggleTheme}
-              aria-label={resolvedTheme === 'dark' ? 'Zum Light Mode wechseln' : 'Zum Dark Mode wechseln'}
-              className="p-2 rounded-full bg-surface hover:bg-surfaceHover text-text-muted hover:text-text-primary border border-border transition-colors"
+              aria-label={resolvedTheme === 'dark' ? 'Zum hellen Design wechseln' : 'Zum dunklen Design wechseln'}
+              className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-2 rounded-full bg-surface hover:bg-surfaceHover text-text-muted hover:text-text-primary border border-border transition-colors"
             >
               {resolvedTheme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
@@ -74,10 +92,32 @@ export default function StatsPage() {
       </header>
 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8 pb-20">
+        {media.length === 0 ? (
+          <div className="p-8 sm:p-12 rounded-3xl bg-surface border border-border text-center space-y-5">
+            <div className="w-12 h-12 rounded-2xl bg-[#0a0a0a] text-[#c8e636] border border-border flex items-center justify-center mx-auto">
+              <BarChart3 className="w-6 h-6" />
+            </div>
+            <div className="space-y-2 max-w-md mx-auto">
+              <h1 className="font-display text-3xl sm:text-4xl font-extrabold uppercase tracking-tight text-text-primary">
+                Noch keine Statistiken
+              </h1>
+              <p className="text-xs sm:text-sm text-text-muted leading-relaxed">
+                Sobald du Titel zu deiner Sammlung hinzufügst oder Listen importierst, erscheinen hier Abschlussquote, Spielzeit, gelesene Seiten und Top-Genres.
+              </p>
+            </div>
+            <Link
+              href="/"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-bold transition-all active:scale-95"
+            >
+              <span>Sammlung öffnen &amp; erstes Medium hinzufügen</span>
+            </Link>
+          </div>
+        ) : (
+        <>
         {/* Hero Overview */}
         <div className="p-6 sm:p-8 rounded-3xl bg-surface border border-border space-y-6">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-text-primary">
+            <h1 className="font-display text-3xl sm:text-4xl font-extrabold uppercase tracking-tight text-text-primary">
               Deine OmniList Bilanz
             </h1>
             <p className="text-sm text-text-muted mt-1">
@@ -108,7 +148,7 @@ export default function StatsPage() {
                 {stats.averageUserRating > 0 ? stats.averageUserRating.toFixed(1) : '—'}
               </div>
               <div className="text-[11px] text-text-muted tabular-nums">
-                {stats.ratedCount} bewertete Einträge
+                {stats.ratedCount} {stats.ratedCount === 1 ? 'bewerteter Eintrag' : 'bewertete Einträge'}
               </div>
             </div>
 
@@ -135,7 +175,7 @@ export default function StatsPage() {
                 {stats.ownedCount}
               </div>
               <div className="text-[11px] text-text-muted tabular-nums">
-                {stats.totalPagesRead.toLocaleString('de-DE')} Seiten · {stats.totalEpisodesWatched.toLocaleString('de-DE')} Ep.
+                {stats.totalItems > 0 ? Math.round((stats.ownedCount / stats.totalItems) * 100) : 0}% deiner Sammlung
               </div>
             </div>
           </div>
@@ -143,7 +183,7 @@ export default function StatsPage() {
 
         {/* Category Breakdown */}
         <section className="space-y-4">
-          <h2 className="text-base font-bold text-text-primary">Verteilung nach Medientyp</h2>
+          <h2 className="font-display text-xl font-extrabold uppercase tracking-tight text-text-primary">Verteilung nach Medientyp</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
             {(['movie', 'show', 'anime', 'book', 'game'] as const).map((type) => {
               const bucket = stats.byType[type];
@@ -180,7 +220,14 @@ export default function StatsPage() {
                     </div>
                   </div>
 
-                  <div className="w-full h-1.5 bg-background rounded-full overflow-hidden">
+                  <div
+                    role="progressbar"
+                    aria-label={`${badge.label} Abschlussquote`}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={pct}
+                    className="w-full h-1.5 bg-background rounded-full overflow-hidden"
+                  >
                     <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${pct}%` }} />
                   </div>
                 </div>
@@ -192,7 +239,7 @@ export default function StatsPage() {
         {/* Two Column Deep Dive */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="p-6 rounded-2xl bg-surface border border-border space-y-4">
-            <h3 className="text-base font-bold text-text-primary">Top Genres &amp; Themen</h3>
+            <h2 className="text-base font-bold text-text-primary">Top Genres &amp; Themen</h2>
             {stats.topGenres.length === 0 ? (
               <p className="text-xs text-text-muted">Noch keine Genres erfasst.</p>
             ) : (
@@ -203,9 +250,16 @@ export default function StatsPage() {
                       <span className="font-medium text-text-primary">{g.genre}</span>
                       <span className="font-mono font-bold text-text-muted tabular-nums">{g.count}</span>
                     </div>
-                    <div className="w-full h-2 bg-background rounded-full overflow-hidden">
+                    <div
+                      role="progressbar"
+                      aria-label={`Genre ${g.genre}`}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={Math.round((g.count / maxGenreCount) * 100)}
+                      className="w-full h-2 bg-background rounded-full overflow-hidden"
+                    >
                       <div
-                        className="h-full bg-gradient-to-r from-sky-500 to-purple-500 rounded-full"
+                        className="h-full bg-primary rounded-full"
                         style={{ width: `${Math.round((g.count / maxGenreCount) * 100)}%` }}
                       />
                     </div>
@@ -217,10 +271,10 @@ export default function StatsPage() {
 
           <div className="space-y-6">
             <div className="p-6 rounded-2xl bg-surface border border-border space-y-4">
-              <h3 className="text-base font-bold text-text-primary flex items-center gap-2">
+              <h2 className="font-display text-xl font-extrabold uppercase tracking-tight text-text-primary flex items-center gap-2">
                 <Trophy className="w-4 h-4 text-purple-700 dark:text-purple-400" />
                 <span>Spiele-Plattformen</span>
-              </h3>
+              </h2>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 {[
                   { label: 'Steam', count: stats.byPlatform.steam, tone: 'text-sky-800 dark:text-sky-300 border-sky-500/35 bg-sky-500/10' },
@@ -237,7 +291,7 @@ export default function StatsPage() {
             </div>
 
             <div className="p-6 rounded-2xl bg-surface border border-border space-y-4">
-              <h3 className="text-base font-bold text-text-primary">Abschlüsse nach Jahr</h3>
+              <h2 className="text-base font-bold text-text-primary">Abschlüsse nach Jahr</h2>
               {stats.completedByYear.length === 0 ? (
                 <p className="text-xs text-text-muted">
                   Beende Medien oder trage ein Abschlussdatum ein, um deinen Jahresverlauf zu sehen.
@@ -247,7 +301,14 @@ export default function StatsPage() {
                   {stats.completedByYear.map((y) => (
                     <div key={y.year} className="flex items-center gap-3 text-xs">
                       <span className="w-12 font-mono font-bold text-text-muted">{y.year}</span>
-                      <div className="flex-1 h-2.5 bg-background rounded-full overflow-hidden">
+                      <div
+                        role="progressbar"
+                        aria-label={`Abschlüsse ${y.year}`}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={Math.round((y.count / maxYearCount) * 100)}
+                        className="flex-1 h-2.5 bg-background rounded-full overflow-hidden"
+                      >
                         <div
                           className="h-full bg-emerald-500 rounded-full"
                           style={{ width: `${Math.round((y.count / maxYearCount) * 100)}%` }}
@@ -261,7 +322,11 @@ export default function StatsPage() {
             </div>
           </div>
         </div>
+        </>
+        )}
       </main>
+      <LegalFooter />
+      <HelpModal isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)} />
     </div>
   );
 }

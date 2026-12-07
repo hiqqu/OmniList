@@ -17,6 +17,7 @@ interface GogFilterDropdownProps {
   filters: GalaxyFilterState;
   onFilterChange: (filters: GalaxyFilterState) => void;
   onResetFilters: () => void;
+  onClearDropdownFilters?: () => void;
   availableTags?: string[];
   availableCustomLists?: string[];
   activeType?: MediaType | 'all';
@@ -117,6 +118,7 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
   filters,
   onFilterChange,
   onResetFilters,
+  onClearDropdownFilters,
   availableTags = [],
   availableCustomLists = [],
   activeType = 'all',
@@ -126,7 +128,16 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
   const [tagSearch, setTagSearch] = useState('');
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const dialogTrapRef = useFocusTrap<HTMLDivElement>(isOpen, { trapTab: true });
+  const [isMobileViewport, setIsMobileViewport] = useState(false);
+
+  useEffect(() => {
+    const checkViewport = () => setIsMobileViewport(window.innerWidth < 640);
+    checkViewport();
+    window.addEventListener('resize', checkViewport);
+    return () => window.removeEventListener('resize', checkViewport);
+  }, []);
+
+  const dialogTrapRef = useFocusTrap<HTMLDivElement>(isOpen, { trapTab: isMobileViewport });
 
   useEffect(() => {
     if (!isOpen) return;
@@ -228,7 +239,6 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
       case 'all':
       default:
         return [
-          { id: 'types', label: 'Medientyp', count: (filters.types || []).length },
           { id: 'status', label: 'Status', count: filters.statuses.length },
           { id: 'rating', label: 'Bewertung', count: filters.ratings.length },
           { id: 'ownership', label: 'Besitz', count: (filters.ownership || []).length },
@@ -507,7 +517,7 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
                   onChange={(e) => setTagSearch(e.target.value)}
                   placeholder="Tags filtern…"
                   aria-label="Genres und Tags filtern"
-                  className="w-full bg-background border border-border focus:border-primary rounded-lg pl-7 pr-6 py-1 text-xs text-text-primary placeholder:text-text-muted focus-visible:outline-none"
+                  className="w-full bg-background border border-border focus:border-primary rounded-lg pl-7 pr-6 py-1 text-xs text-text-primary placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                 />
                 {tagSearch && (
                   <button
@@ -559,7 +569,7 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
         aria-expanded={isOpen}
         aria-haspopup="dialog"
         className={cn(
-          'flex items-center gap-1.5 px-3 min-h-[38px] sm:min-h-0 py-1.5 rounded-full text-xs font-semibold border transition-all shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
+          'flex items-center gap-1.5 px-3 min-h-[44px] sm:min-h-0 py-1.5 rounded-full text-xs font-semibold border transition-all shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
           totalActiveFilters > 0
             ? 'bg-accent/25 hover:bg-accent/40 text-text-primary border-primary/40'
             : 'bg-surface hover:bg-surfaceHover text-text-primary hover:text-text-primary border-border'
@@ -586,9 +596,9 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
             ref={dialogTrapRef}
             tabIndex={-1}
             role="dialog"
-            aria-modal="true"
+            aria-modal={isMobileViewport ? true : undefined}
             aria-label="Filteroptionen"
-            className="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 bottom-20 sm:bottom-auto sm:top-full sm:mt-1.5 z-50 flex flex-col bg-surface border border-border rounded-2xl shadow-2xl overflow-hidden animate-fadeIn sm:w-[440px] max-w-[calc(100vw-1.5rem)]"
+            className="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 bottom-20 sm:bottom-auto sm:top-full sm:mt-1.5 z-50 flex flex-col bg-surface border border-border rounded-2xl shadow-xl ring-1 ring-black/10 dark:ring-white/10 overflow-hidden animate-fadeIn sm:w-[440px] max-w-[calc(100vw-1.5rem)]"
           >
             {/* Header */}
             <div className="px-4 py-2.5 border-b border-border flex items-center justify-between bg-background">
@@ -609,7 +619,7 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
                 {totalActiveFilters > 0 && (
                   <button
                     type="button"
-                    onClick={onResetFilters}
+                    onClick={onClearDropdownFilters ?? onResetFilters}
                     className="text-[11px] text-text-primary hover:underline flex items-center gap-1 font-semibold transition-colors"
                   >
                     <RotateCcw className="w-3 h-3" />
@@ -633,13 +643,14 @@ export const GogFilterDropdown: React.FC<GogFilterDropdownProps> = ({
           {/* Responsive Two-Column Layout */}
           <div className="flex flex-col sm:flex-row sm:divide-x divide-y sm:divide-y-0 divide-border min-h-[240px] max-h-[70vh] sm:max-h-[380px]">
             {/* Categories */}
-            <div className="w-full sm:w-[175px] py-1.5 bg-background shrink-0 overflow-x-auto sm:overflow-y-auto flex sm:flex-col gap-1 sm:gap-0 px-1.5 sm:px-0 scrollbar-none">
+            <div className="w-full sm:w-[175px] py-2 sm:py-1.5 bg-background shrink-0 flex flex-wrap sm:flex-nowrap sm:flex-col sm:overflow-y-auto gap-1 sm:gap-0 px-2 sm:px-0">
               {categories.map((cat) => {
                 const isActive = activeCategory === cat.id;
                 return (
                   <button
                     key={cat.id}
                     type="button"
+                    aria-pressed={isActive}
                     onClick={() => setActiveCategory(cat.id)}
                     className={cn(
                       'flex items-center justify-between px-3 sm:px-3.5 py-2 text-xs cursor-pointer transition-colors rounded-lg sm:rounded-none whitespace-nowrap text-left shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40',

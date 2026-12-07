@@ -20,7 +20,7 @@ export default function NotFound() {
           className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-semibold shadow-md hover:bg-primary-hover transition-colors"
         >
           <Home className="w-3.5 h-3.5" />
-          Zurück zum Dashboard
+          Zurück zur Sammlung
         </Link>
       </div>
     </div>

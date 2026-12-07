@@ -97,11 +97,11 @@ export const MediaDetailHero: React.FC<MediaDetailHeroProps> = ({
   };
 
   const typeAccentBg: Record<MediaType, string> = {
-    movie: 'bg-rose-500 hover:bg-rose-400 text-white',
+    movie: 'bg-rose-600 hover:bg-rose-500 text-white',
     show: 'bg-amber-500 hover:bg-amber-400 text-zinc-950',
     anime: 'bg-sky-500 hover:bg-sky-400 text-zinc-950',
-    book: 'bg-orange-500 hover:bg-orange-400 text-white',
-    game: 'bg-purple-500 hover:bg-purple-400 text-white',
+    book: 'bg-orange-700 hover:bg-orange-600 text-white',
+    game: 'bg-purple-600 hover:bg-purple-500 text-white',
   };
 
   return (
@@ -164,7 +164,7 @@ export const MediaDetailHero: React.FC<MediaDetailHeroProps> = ({
           {/* Main Info Column */}
           <div className="flex-1 space-y-4 text-center md:text-left min-w-0">
             <div>
-              <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-text-primary">
+              <h1 className="font-display text-3xl sm:text-4xl md:text-5xl font-extrabold uppercase tracking-tight text-text-primary leading-none">
                 {item.title}
               </h1>
               {item.originalTitle && item.originalTitle !== item.title && (
@@ -179,7 +179,7 @@ export const MediaDetailHero: React.FC<MediaDetailHeroProps> = ({
 
             {/* Category & Status Badges */}
             <div className="flex flex-wrap items-center justify-center md:justify-start gap-2">
-              {(!isLiveService || item.status === 'planned') && (
+              {(!isLiveService || item.status === 'planned' || item.status === 'not_interested') && (
                 <span
                   className={cn(
                     'text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider whitespace-nowrap shrink-0 flex items-center gap-1.5',
@@ -299,15 +299,15 @@ export const MediaDetailHero: React.FC<MediaDetailHeroProps> = ({
             </div>
 
             {/* Ratings Grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2 max-w-lg mx-auto md:mx-0">
-              <div className="p-3 rounded-xl bg-surface/90 border border-border text-center md:text-left group/rating">
-                <div className="flex items-center justify-between">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 max-w-2xl mx-auto md:mx-0">
+              <div className="sm:col-span-2 p-3 rounded-xl bg-surface/90 border border-border text-center md:text-left group/rating">
+                <div className="flex items-center justify-between gap-2">
                   <span className="text-[10px] uppercase font-bold text-text-muted block">Eigene Wertung</span>
                   {item.rating !== undefined && item.rating !== null && (
                     <button
                       type="button"
                       onClick={() => onSetRating(0)}
-                      className="text-[10px] text-text-muted hover:text-rose-700 dark:hover:text-rose-400 transition-colors opacity-80 hover:opacity-100"
+                      className="text-[10px] text-text-muted hover:text-rose-700 dark:hover:text-rose-400 transition-colors opacity-80 hover:opacity-100 shrink-0"
                     >
                       Löschen
                     </button>
@@ -328,17 +328,19 @@ export const MediaDetailHero: React.FC<MediaDetailHeroProps> = ({
                 >
                   {[1, 2, 3, 4, 5].map((starVal) => {
                     const filled = hoverRating !== null ? hoverRating >= starVal : (item.rating || 0) >= starVal;
+                    const activeStar = item.rating ? Math.min(5, Math.max(1, Math.round(item.rating))) : 1;
                     return (
                       <button
                         key={starVal}
                         type="button"
                         role="radio"
-                        aria-checked={item.rating === starVal}
+                        tabIndex={starVal === activeStar ? 0 : -1}
+                        aria-checked={Math.round(item.rating || 0) === starVal}
                         aria-label={`${starVal} von 5 Sternen`}
                         onClick={() => onSetRating(item.rating === starVal ? 0 : starVal)}
                         onMouseEnter={() => onHoverRating(starVal)}
                         onMouseLeave={() => onHoverRating(null)}
-                        className="p-0.5 rounded hover:scale-110 transition-transform"
+                        className="min-w-[44px] min-h-[44px] sm:min-w-[32px] sm:min-h-[32px] flex items-center justify-center rounded-lg hover:scale-110 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                         title={`${starVal} Sterne`}
                       >
                         <Star
@@ -398,7 +400,8 @@ export const MediaDetailHero: React.FC<MediaDetailHeroProps> = ({
                       type="button"
                       onClick={() => onDecrement(10)}
                       disabled={gamePlaytime <= 0}
-                      className="px-2 py-1 rounded-full text-xs font-bold text-text-muted hover:text-text-primary hover:bg-surfaceHover disabled:opacity-30"
+                      aria-label="Spielzeit um 10 Stunden verringern"
+                      className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 px-2.5 py-1 rounded-full text-xs font-bold text-text-muted hover:text-text-primary hover:bg-surfaceHover disabled:opacity-30"
                     >
                       -10
                     </button>
@@ -406,7 +409,8 @@ export const MediaDetailHero: React.FC<MediaDetailHeroProps> = ({
                       type="button"
                       onClick={() => onDecrement(1)}
                       disabled={gamePlaytime <= 0}
-                      className="px-2 py-1 rounded-full text-xs font-bold text-text-muted hover:text-text-primary hover:bg-surfaceHover disabled:opacity-30"
+                      aria-label="Spielzeit um 1 Stunde verringern"
+                      className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 px-2.5 py-1 rounded-full text-xs font-bold text-text-muted hover:text-text-primary hover:bg-surfaceHover disabled:opacity-30"
                     >
                       -1
                     </button>
@@ -414,25 +418,29 @@ export const MediaDetailHero: React.FC<MediaDetailHeroProps> = ({
                     <button
                       type="button"
                       onClick={() => onIncrement(1)}
-                      className="px-2 py-1 rounded-full text-xs font-bold text-text-primary hover:text-text-primary hover:bg-surfaceHover"
+                      aria-label="Spielzeit um 1 Stunde erhöhen"
+                      className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 px-2.5 py-1 rounded-full text-xs font-bold text-text-primary hover:text-text-primary hover:bg-surfaceHover"
                     >
                       +1
                     </button>
                     <button
                       type="button"
                       onClick={() => onIncrement(10)}
-                      className="px-2.5 py-1 rounded-full text-xs font-bold bg-purple-600 hover:bg-purple-500 text-white"
+                      aria-label="Spielzeit um 10 Stunden erhöhen"
+                      className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 px-2.5 py-1 rounded-full text-xs font-bold bg-purple-600 hover:bg-purple-500 text-white"
                     >
                       +10
                     </button>
                   </div>
 
+                  <div className="flex flex-wrap items-center justify-center md:justify-start gap-2">
                   {!isLiveService && (
                     <button
                       type="button"
+                      aria-pressed={isGameStoryDone}
                       onClick={onToggleGameStory}
                       className={cn(
-                        'flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold border transition-all active:scale-95',
+                        'flex items-center gap-1.5 min-h-[44px] sm:min-h-0 px-3.5 py-2 rounded-full text-xs font-bold border transition-all active:scale-95',
                         isGameStoryDone
                           ? 'bg-purple-500/20 text-purple-800 dark:text-purple-300 border-purple-500/40'
                           : 'bg-surface text-text-muted hover:text-text-primary border-border'
@@ -445,9 +453,10 @@ export const MediaDetailHero: React.FC<MediaDetailHeroProps> = ({
 
                   <button
                     type="button"
+                    aria-pressed={isGame100Done}
                     onClick={onToggleGame100}
                     className={cn(
-                      'flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold border transition-all active:scale-95',
+                      'flex items-center gap-1.5 min-h-[44px] sm:min-h-0 px-3.5 py-2 rounded-full text-xs font-bold border transition-all active:scale-95',
                       isGame100Done
                         ? 'bg-amber-500/20 text-amber-800 dark:text-amber-300 border-amber-500/40'
                         : 'bg-surface text-text-muted hover:text-text-primary border-border'
@@ -459,9 +468,10 @@ export const MediaDetailHero: React.FC<MediaDetailHeroProps> = ({
 
                   <button
                     type="button"
+                    aria-pressed={isGameAchievementsDone}
                     onClick={onToggleGameAchievements}
                     className={cn(
-                      'flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold border transition-all active:scale-95',
+                      'flex items-center gap-1.5 min-h-[44px] sm:min-h-0 px-3.5 py-2 rounded-full text-xs font-bold border transition-all active:scale-95',
                       isGameAchievementsDone
                         ? 'bg-amber-500/20 text-amber-800 dark:text-amber-300 border-amber-500/40'
                         : 'bg-surface text-text-muted hover:text-text-primary border-border'
@@ -470,6 +480,7 @@ export const MediaDetailHero: React.FC<MediaDetailHeroProps> = ({
                     <Trophy className="w-3.5 h-3.5" />
                     <span>{isPsn ? 'Trophäen' : 'Erfolge'} {isGameAchievementsDone ? '✓' : ''}</span>
                   </button>
+                  </div>
                 </>
               ) : isMovie ? (
                 <div className="inline-flex items-center bg-surface border border-border rounded-full p-1 shadow-lg">
@@ -483,6 +494,7 @@ export const MediaDetailHero: React.FC<MediaDetailHeroProps> = ({
                     type="button"
                     onClick={() => onDecrement(15)}
                     disabled={currentProgress <= 0}
+                    aria-label="Fortschritt um 15 Minuten verringern"
                     className="px-2.5 py-1 rounded-full text-xs font-bold text-text-muted hover:text-text-primary hover:bg-surfaceHover disabled:opacity-30"
                   >
                     <Minus className="w-3.5 h-3.5 inline mr-0.5" />
@@ -492,6 +504,7 @@ export const MediaDetailHero: React.FC<MediaDetailHeroProps> = ({
                     type="button"
                     onClick={() => onIncrement(15)}
                     disabled={isCompleted}
+                    aria-label="Fortschritt um 15 Minuten erhöhen"
                     className={cn(
                       'px-3 py-1 rounded-full text-xs font-bold transition-all',
                       isCompleted ? 'opacity-30 bg-surfaceHover text-text-muted' : typeAccentBg.movie
@@ -525,6 +538,7 @@ export const MediaDetailHero: React.FC<MediaDetailHeroProps> = ({
                       type="button"
                       onClick={() => onDecrement(10)}
                       disabled={currentProgress <= 0}
+                      aria-label={`Fortschritt um 10 ${getProgressUnitLabel(item.type, item.progress.unit)} verringern`}
                       className="px-2.5 py-1 rounded-full text-xs font-bold text-text-muted hover:text-text-primary hover:bg-surfaceHover disabled:opacity-30"
                     >
                       -10
@@ -533,6 +547,7 @@ export const MediaDetailHero: React.FC<MediaDetailHeroProps> = ({
                       type="button"
                       onClick={() => onDecrement(1)}
                       disabled={currentProgress <= 0}
+                      aria-label={`Fortschritt um 1 ${getProgressUnitLabel(item.type, item.progress.unit)} verringern`}
                       className="px-2.5 py-1 rounded-full text-xs font-bold text-text-muted hover:text-text-primary hover:bg-surfaceHover disabled:opacity-30"
                     >
                       -1
@@ -542,6 +557,7 @@ export const MediaDetailHero: React.FC<MediaDetailHeroProps> = ({
                       type="button"
                       onClick={() => onIncrement(1)}
                       disabled={isCompleted}
+                      aria-label={`Fortschritt um 1 ${getProgressUnitLabel(item.type, item.progress.unit)} erhöhen`}
                       className="px-2.5 py-1 rounded-full text-xs font-bold text-text-primary hover:text-text-primary hover:bg-surfaceHover disabled:opacity-30"
                     >
                       +1
@@ -550,6 +566,7 @@ export const MediaDetailHero: React.FC<MediaDetailHeroProps> = ({
                       type="button"
                       onClick={() => onIncrement(10)}
                       disabled={isCompleted}
+                      aria-label={`Fortschritt um 10 ${getProgressUnitLabel(item.type, item.progress.unit)} erhöhen`}
                       className={cn(
                         'px-3 py-1 rounded-full text-xs font-bold transition-all shadow-sm',
                         isCompleted ? 'opacity-30 cursor-default bg-surfaceHover text-text-muted' : typeAccentBg[item.type]
@@ -567,7 +584,7 @@ export const MediaDetailHero: React.FC<MediaDetailHeroProps> = ({
                   aria-label="Status wählen"
                   value={item.status === 'planned' ? 'planned' : item.status === 'not_interested' ? 'not_interested' : 'in_progress'}
                   onChange={(e) => onStatusChange(e.target.value as MediaStatus)}
-                  className="bg-surface text-text-primary border border-cyan-500/40 rounded-full px-4 py-2 text-xs font-bold focus:outline-none focus:border-cyan-400 cursor-pointer"
+                  className="bg-surface text-text-primary border border-cyan-500/40 rounded-full px-4 py-2 text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer"
                 >
                   <option value="in_progress">Live-Service (Aktiv)</option>
                   <option value="planned">Geplant</option>
@@ -578,7 +595,7 @@ export const MediaDetailHero: React.FC<MediaDetailHeroProps> = ({
                   aria-label="Status wählen"
                   value={item.status === 'owned' ? 'planned' : item.status}
                   onChange={(e) => onStatusChange(e.target.value as MediaStatus)}
-                  className="bg-surface text-text-primary border border-border rounded-full px-4 py-2 text-xs font-bold focus:outline-none focus:border-zinc-500 cursor-pointer"
+                  className="bg-surface text-text-primary border border-border rounded-full px-4 py-2 text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer"
                 >
                   <option value="in_progress">Gerade dabei</option>
                   <option value="planned">Geplant</option>
@@ -592,6 +609,7 @@ export const MediaDetailHero: React.FC<MediaDetailHeroProps> = ({
               {isGame && (
                 <button
                   type="button"
+                  aria-pressed={isLiveService}
                   onClick={onToggleLiveService}
                   className={cn(
                     'flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold border transition-all active:scale-95',
@@ -607,6 +625,7 @@ export const MediaDetailHero: React.FC<MediaDetailHeroProps> = ({
 
               <button
                 type="button"
+                aria-pressed={Boolean(item.isOwned)}
                 onClick={onToggleOwned}
                 className={cn(
                   'flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold border transition-all active:scale-95',

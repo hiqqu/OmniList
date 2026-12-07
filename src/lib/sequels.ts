@@ -1,5 +1,6 @@
 import { MediaItem, SequelNotification } from '@/types/media';
 import { normalizeMetacriticKey, getNumberVariants } from '@/lib/metacritic';
+import { safeSetItem } from '@/lib/storage';
 
 export const DISMISSED_SEQUELS_STORAGE_KEY = 'omnilist_dismissed_sequels_v1';
 export const LEGACY_DISMISSED_SEQUELS_STORAGE_KEY = 'omnitrack_dismissed_sequels_v1';
@@ -182,7 +183,7 @@ export function getDismissedSequelKeys(): string[] {
     const parsed = JSON.parse(sourceRaw);
     if (!Array.isArray(parsed)) return [];
     if (legacyRaw && !raw) {
-      localStorage.setItem(DISMISSED_SEQUELS_STORAGE_KEY, JSON.stringify(parsed));
+      safeSetItem(DISMISSED_SEQUELS_STORAGE_KEY, JSON.stringify(parsed));
     }
     return parsed;
   } catch {
@@ -204,7 +205,7 @@ export function addDismissedSequelKey(keys: string | string[]): void {
         if (clean) existing.add(clean);
       }
     }
-    localStorage.setItem(DISMISSED_SEQUELS_STORAGE_KEY, JSON.stringify(Array.from(existing)));
+    safeSetItem(DISMISSED_SEQUELS_STORAGE_KEY, JSON.stringify(Array.from(existing)));
     localStorage.removeItem(LEGACY_DISMISSED_SEQUELS_STORAGE_KEY);
   } catch (e) {
     console.error('Failed to add dismissed sequel key', e);
@@ -223,7 +224,7 @@ export function removeDismissedSequelKey(keys: string | string[]): void {
     );
     const existing = getDismissedSequelKeys();
     const updated = existing.filter((k) => !keysToRemove.has(k.toLowerCase().trim()));
-    localStorage.setItem(DISMISSED_SEQUELS_STORAGE_KEY, JSON.stringify(updated));
+    safeSetItem(DISMISSED_SEQUELS_STORAGE_KEY, JSON.stringify(updated));
     localStorage.removeItem(LEGACY_DISMISSED_SEQUELS_STORAGE_KEY);
   } catch (e) {
     console.error('Failed to remove dismissed sequel key', e);

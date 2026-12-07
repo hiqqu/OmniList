@@ -19,6 +19,7 @@ import {
   Gamepad2,
   Sun,
   Moon,
+  Monitor,
   HelpCircle,
 } from 'lucide-react';
 import { MediaItem, MediaType } from '@/types/media';
@@ -60,7 +61,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   onOpenHelpModal,
 }) => {
   const router = useRouter();
-  const { resolvedTheme, toggleTheme } = useTheme();
+  const { resolvedTheme, toggleTheme, setMode } = useTheme();
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -235,11 +236,21 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       },
       {
         id: 'action:theme',
-        label: resolvedTheme === 'dark' ? 'Zum Light Mode wechseln' : 'Zum Dark Mode wechseln',
+        label: resolvedTheme === 'dark' ? 'Zum hellen Design wechseln' : 'Zum dunklen Design wechseln',
         subtitle: 'Erscheinungsbild umschalten',
         icon: resolvedTheme === 'dark' ? <Sun className="w-4 h-4 text-amber-600 dark:text-amber-400" /> : <Moon className="w-4 h-4 text-text-primary" />,
         run: () => {
           toggleTheme();
+          onClose();
+        },
+      },
+      {
+        id: 'action:theme-system',
+        label: 'Systemdesign verwenden',
+        subtitle: 'Automatisch der Geräte-Einstellung folgen',
+        icon: <Monitor className="w-4 h-4 text-text-muted" />,
+        run: () => {
+          setMode('system');
           onClose();
         },
       },
@@ -270,11 +281,19 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     }
 
     return list;
-  }, [query, media, onClose, router, onOpenAddModal, onOpenSyncModal, onOpenTrashModal, onSelectType, onSelectView, resolvedTheme, toggleTheme]);
+  }, [query, media, onClose, router, onOpenAddModal, onOpenSyncModal, onOpenTrashModal, onOpenHelpModal, onSelectType, onSelectView, resolvedTheme, toggleTheme, setMode]);
 
   useEffect(() => {
     setSelectedIndex(0);
   }, [query]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const activeEl = document.querySelector('#command-palette-listbox [aria-selected="true"]');
+    if (activeEl instanceof HTMLElement) {
+      activeEl.scrollIntoView({ block: 'nearest' });
+    }
+  }, [selectedIndex, isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -327,7 +346,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
             }
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Suche Medien, Listen, Statistiken oder Befehle..."
+            placeholder="Medien oder Befehle suchen…"
             aria-label="Schnellbefehle durchsuchen"
             className="flex-1 bg-transparent text-sm text-text-primary placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 rounded-md px-1"
           />
@@ -393,7 +412,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           )}
         </div>
 
-        <div className="px-4 py-2 border-t border-border bg-background flex items-center justify-between text-[10px] text-text-muted gap-2">
+        <div className="hidden sm:flex px-4 py-2 border-t border-border bg-background items-center justify-between text-[10px] text-text-muted gap-2">
           <span>↑↓ navigieren • Enter öffnen • Esc schließen</span>
           <span className="font-mono shrink-0">/ Suche • Strg+K Palette</span>
         </div>

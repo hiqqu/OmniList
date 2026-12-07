@@ -58,7 +58,7 @@ export default function DatenschutzPage() {
 
           <section className="space-y-2">
             <h2 className="text-base font-bold text-text-primary">
-              2. Grundsatz: Lokale Speicherung im Browser (`localStorage`)
+              2. Grundsatz: Lokale Speicherung im Browser (<code className="font-mono">localStorage</code>)
             </h2>
             <p className="text-text-muted">
               OmniList funktioniert ohne Benutzerkonto und speichert deine Mediensammlung, Bewertungen, Notizen,
@@ -71,7 +71,9 @@ export default function DatenschutzPage() {
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-base font-bold text-text-primary">3. Optionaler Geräte-Sync (`/api/sync`)</h2>
+            <h2 className="text-base font-bold text-text-primary">
+              3. Optionaler Geräte-Sync (<code className="font-mono">/api/sync</code>)
+            </h2>
             <p className="text-text-muted">
               Wenn du aktiv die Funktion <strong>„Geräte-Sync &amp; Cloud-Backup“</strong> nutzt, wird dein
               Export-Stand unter dem von dir gewählten Sync-Code auf dem konfigurierten Sync-Server bzw.
@@ -97,7 +99,10 @@ export default function DatenschutzPage() {
               <li>Anime: AniList GraphQL API</li>
               <li>Bücher: Open Library, Google Books, Deutsche Nationalbibliothek (DNB)</li>
               <li>Videospiele: Wikipedia, Lutris, Steam Store / Steam Web API, RAWG, PlayStation Network, GOG.com</li>
-              <li>Schriftarten: Google Fonts (`Plus Jakarta Sans`, `JetBrains Mono`)</li>
+              <li>
+                Schriftarten: Google Fonts (<code className="font-mono">Barlow Condensed</code>,{' '}
+                <code className="font-mono">IBM Plex Sans</code>, <code className="font-mono">JetBrains Mono</code>)
+              </li>
             </ul>
             <p className="text-text-muted">
               Rechtsgrundlage ist jeweils die von dir ausgelöste Nutzung der Such- bzw. Synchronisationsfunktion (Art. 6

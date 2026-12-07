@@ -12,13 +12,11 @@ const config: Config = {
     extend: {
       fontFamily: {
         display: [
-          "SuisseIntlCond",
           "Barlow Condensed",
           "Arial Narrow",
           "sans-serif",
         ],
         sans: [
-          "SuisseIntl",
           "IBM Plex Sans",
           "system-ui",
           "-apple-system",

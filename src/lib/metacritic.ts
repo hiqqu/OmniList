@@ -630,7 +630,7 @@ export const KNOWN_ID_METACRITIC: Record<string, number> = {
   'steam:1245620': 96, // Elden Ring
   'steam:1086940': 96, // Baldur's Gate 3
   'steam:271590': 97, // GTA V
-  'steam:1172470': 97, // Red Dead Redemption 2
+  'steam:1174180': 97, // Red Dead Redemption 2
   'steam:367520': 87, // Hollow Knight
   'steam:730': 83, // Counter-Strike 2
   'steam:570': 90, // Dota 2
@@ -693,7 +693,7 @@ export const KNOWN_ID_METACRITIC: Record<string, number> = {
   'steam:1817070': 87, // Marvel's Spider-Man Remastered
   'steam:264710': 87, // Subnautica
   'steam:504230': 92, // Celeste
-  'steam:632360': 97, // Disco Elysium
+  'steam:632470': 97, // Disco Elysium
   'steam:275850': 77, // No Man's Sky
   'steam:346110': 70, // ARK: Survival Evolved
   'steam:221100': 70, // DayZ
@@ -803,11 +803,12 @@ export function getMediaMetacriticScore(item: MediaItem): number | null {
     }
   }
 
-  // 4. Fuzzy match: check if a known title starts with normTitle or normTitle starts with known title
-  if (normTitle.length >= 4) {
+  // 4. Fuzzy match: only match when normTitle starts with a known title + space (e.g. "elden ring shadow...")
+  // Avoid knownTitle.startsWith(normTitle + ' ') so short titles like "Dark" don't match "Dark Souls"
+  if (normTitle.length >= 6) {
     for (const [knownTitle, score] of Object.entries(KNOWN_METACRITIC)) {
-      if (knownTitle.length >= 4) {
-        if (normTitle === knownTitle || normTitle.startsWith(knownTitle + ' ') || knownTitle.startsWith(normTitle + ' ')) {
+      if (knownTitle.length >= 6) {
+        if (normTitle === knownTitle || normTitle.startsWith(knownTitle + ' ')) {
           return score;
         }
       }

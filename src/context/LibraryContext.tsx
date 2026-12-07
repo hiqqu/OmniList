@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   MediaItem,
   MediaStatus,
@@ -106,6 +106,17 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [isCheckingSequels, setIsCheckingSequels] = useState(false);
   const [isQuickGamingSyncing, setIsQuickGamingSyncing] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const toastTimersRef = useRef<Map<string, { timer: ReturnType<typeof setTimeout> | null; duration: number }>>(new Map());
+
+  const scheduleToastRemoval = useCallback((id: string, duration: number) => {
+    const entry = toastTimersRef.current.get(id);
+    if (entry?.timer) clearTimeout(entry.timer);
+    const timer = setTimeout(() => {
+      toastTimersRef.current.delete(id);
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, duration);
+    toastTimersRef.current.set(id, { timer, duration });
+  }, []);
 
   const addToast = useCallback(
     (
@@ -115,15 +126,35 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
       action?: { label: string; onClick: () => void }
     ) => {
       const id = `toast-${Date.now()}-${Math.random()}`;
+      const duration = action ? 6500 : 4000;
       setToasts((prev) => [...prev, { id, type, title, description, action }]);
-      setTimeout(() => {
-        setToasts((prev) => prev.filter((t) => t.id !== id));
-      }, action ? 6500 : 4000);
+      scheduleToastRemoval(id, duration);
     },
-    []
+    [scheduleToastRemoval]
+  );
+
+  const pauseToast = useCallback((id: string) => {
+    const entry = toastTimersRef.current.get(id);
+    if (entry?.timer) {
+      clearTimeout(entry.timer);
+      entry.timer = null;
+    }
+  }, []);
+
+  const resumeToast = useCallback(
+    (id: string) => {
+      const entry = toastTimersRef.current.get(id);
+      if (entry && entry.timer === null) {
+        scheduleToastRemoval(id, entry.duration);
+      }
+    },
+    [scheduleToastRemoval]
   );
 
   const dismissToast = useCallback((id: string) => {
+    const entry = toastTimersRef.current.get(id);
+    if (entry?.timer) clearTimeout(entry.timer);
+    toastTimersRef.current.delete(id);
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
@@ -335,6 +366,8 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
       else if (created.status === 'in_progress') statusLabel = '„Gerade dabei“';
       else if (created.status === 'planned') statusLabel = '„Geplant“';
       else if (created.status === 'completed') statusLabel = '„Beendet“';
+      else if (created.status === 'paused') statusLabel = '„Pausiert“';
+      else if (created.status === 'live_service') statusLabel = '„Live-Service“';
       else if (created.status === 'dropped') statusLabel = '„Abgebrochen“';
       else if (created.status === 'not_interested') statusLabel = '„Kein Interesse“';
 
@@ -508,7 +541,7 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
       }
 
       if (item.progress.current <= 0) return null;
-      const step = customAmount ?? 1;
+      const step = customAmount ?? getUnitIncrement(item.type, item.progress.unit).amount;
       const total = item.progress.total || 0;
       const newCurrent = Math.max(0, item.progress.current - step);
       const updated = updateMediaItem(id, {
@@ -531,11 +564,17 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const item = media.find((m) => m.id === id);
       if (!item) return null;
 
-      const isCompleted = newStatus === 'completed';
+      const isLive = isLiveServiceGame(item);
+      const effectiveStatus: MediaStatus = isLive
+        ? newStatus === 'planned' || newStatus === 'not_interested'
+          ? newStatus
+          : 'in_progress'
+        : newStatus;
+      const isCompleted = !isLive && effectiveStatus === 'completed';
       const total = item.progress?.total;
 
       const updated = updateMediaItem(id, {
-        status: newStatus,
+        status: effectiveStatus,
         progress: isCompleted && total && total > 0 ? { ...item.progress, current: total } : item.progress,
       });
 
@@ -545,9 +584,9 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
           addToast(
             'info',
             `Status aktualisiert: ${updated.title}`,
-            newStatus === 'dropped'
+            effectiveStatus === 'dropped'
               ? 'Medium als abgebrochen markiert.'
-              : newStatus === 'not_interested'
+              : effectiveStatus === 'not_interested'
               ? 'Medium als „Kein Interesse“ markiert.'
               : isCompleted && total
               ? `Alle ${total} Einheiten als abgeschlossen markiert.`
@@ -645,7 +684,7 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
       if (updated) {
         setMedia((prev) => prev.map((m) => (m.id === id ? updated : m)));
         if (!options?.silent) {
-          addToast('info', item.title, new100 ? '100% Completionist Meisterung erreicht!' : '100% Status zurückgesetzt');
+          addToast('info', item.title, new100 ? '100%-Meisterung erreicht!' : '100%-Status zurückgesetzt');
         }
       }
       return updated;
@@ -721,16 +760,24 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const bulkUpdateStatus = useCallback(
     (ids: string[], newStatus: MediaStatus) => {
       if (ids.length === 0) return;
-      const previous = media;
       const idSet = new Set(ids);
+      const affectedBefore = new Map(media.filter((m) => idSet.has(m.id)).map((m) => [m.id, m]));
       const next = media.map((m) => {
         if (!idSet.has(m.id)) return m;
+        const isLive = isLiveServiceGame(m);
+        const resolvedStatus: MediaStatus = isLive
+          ? newStatus === 'planned' || newStatus === 'not_interested'
+            ? newStatus
+            : 'in_progress'
+          : newStatus;
         const total = m.progress?.total;
         return {
           ...m,
-          status: newStatus,
+          status: resolvedStatus,
           progress:
-            newStatus === 'completed' && total && total > 0 ? { ...m.progress, current: total } : m.progress,
+            !isLive && resolvedStatus === 'completed' && total && total > 0
+              ? { ...m.progress, current: total }
+              : m.progress,
           updatedAt: new Date().toISOString(),
         };
       });
@@ -739,8 +786,10 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
       addToast('success', `${ids.length} Einträge aktualisiert`, 'Status für Auswahl geändert.', {
         label: 'Rückgängig',
         onClick: () => {
-          saveStoredMedia(previous);
-          setMedia(previous);
+          const latest = getStoredMedia();
+          const restored = latest.map((m) => affectedBefore.get(m.id) ?? m);
+          saveStoredMedia(restored);
+          setMedia(restored);
         },
       });
     },
@@ -750,8 +799,8 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const bulkSetOwned = useCallback(
     (ids: string[], isOwned: boolean) => {
       if (ids.length === 0) return;
-      const previous = media;
       const idSet = new Set(ids);
+      const affectedBefore = new Map(media.filter((m) => idSet.has(m.id)).map((m) => [m.id, m]));
       const next = media.map((m) =>
         idSet.has(m.id) ? { ...m, isOwned, updatedAt: new Date().toISOString() } : m
       );
@@ -764,8 +813,10 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
         {
           label: 'Rückgängig',
           onClick: () => {
-            saveStoredMedia(previous);
-            setMedia(previous);
+            const latest = getStoredMedia();
+            const restored = latest.map((m) => affectedBefore.get(m.id) ?? m);
+            saveStoredMedia(restored);
+            setMedia(restored);
           },
         }
       );
@@ -777,9 +828,9 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
     (ids: string[], listName: string) => {
       const clean = listName.trim();
       if (!clean || ids.length === 0) return;
-      const previousMedia = media;
-      const previousLists = customLists;
       const idSet = new Set(ids);
+      const affectedBefore = new Map(media.filter((m) => idSet.has(m.id)).map((m) => [m.id, m]));
+      const previousLists = customLists;
       const next = media.map((m) => {
         if (!idSet.has(m.id)) return m;
         const existing = m.customLists || [];
@@ -796,8 +847,10 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
       addToast('success', `Liste "${clean}"`, `${ids.length} Einträge zur Liste hinzugefügt.`, {
         label: 'Rückgängig',
         onClick: () => {
-          saveStoredMedia(previousMedia);
-          setMedia(previousMedia);
+          const latest = getStoredMedia();
+          const restored = latest.map((m) => affectedBefore.get(m.id) ?? m);
+          saveStoredMedia(restored);
+          setMedia(restored);
           setCustomLists(previousLists);
           saveStoredCustomLists(previousLists);
         },
@@ -809,7 +862,8 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const bulkDeleteMedia = useCallback(
     (ids: string[]) => {
       if (ids.length === 0) return;
-      const previousMedia = media;
+      const idSet = new Set(ids);
+      const deletedItems = media.filter((m) => idSet.has(m.id));
       const previousSequels = sequels;
       const previousTrash = getStoredTrash();
       const previousDeletedKeys = getDeletedGameKeys();
@@ -823,9 +877,13 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
       addToast('info', 'In den Papierkorb verschoben', `${ids.length} Einträge wurden in den Papierkorb verschoben.`, {
         label: 'Rückgängig',
         onClick: () => {
-          saveStoredMedia(previousMedia);
-          setMedia(previousMedia);
-          saveStoredSequels(previousSequels, previousMedia);
+          const latest = getStoredMedia();
+          const existingIds = new Set(latest.map((m) => m.id));
+          const toRestore = deletedItems.filter((m) => !existingIds.has(m.id));
+          const restored = [...toRestore, ...latest];
+          saveStoredMedia(restored);
+          setMedia(restored);
+          saveStoredSequels(previousSequels, restored);
           setSequels(previousSequels);
           saveStoredTrash(previousTrash);
           setTrashCount(previousTrash.length);
@@ -856,7 +914,9 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const deleteCustomList = useCallback(
     (name: string) => {
       const previousLists = customLists;
-      const previousMedia = media;
+      const affectedBefore = new Map(
+        media.filter((m) => m.customLists?.includes(name)).map((m) => [m.id, m])
+      );
       const nextLists = customLists.filter((l) => l !== name);
       setCustomLists(nextLists);
       saveStoredCustomLists(nextLists);
@@ -872,8 +932,10 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
         onClick: () => {
           setCustomLists(previousLists);
           saveStoredCustomLists(previousLists);
-          saveStoredMedia(previousMedia);
-          setMedia(previousMedia);
+          const latest = getStoredMedia();
+          const restored = latest.map((m) => affectedBefore.get(m.id) ?? m);
+          saveStoredMedia(restored);
+          setMedia(restored);
         },
       });
     },
@@ -934,6 +996,9 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
     (sequelOrId: SequelNotification | string) => {
       const sequelObj =
         typeof sequelOrId === 'object' ? sequelOrId : sequels.find((s) => s.id === sequelOrId);
+      const previousSequels = sequels;
+      const previousTrash = getStoredTrash();
+      const previousDismissed = getDismissedSequelKeys();
       dismissSequel(sequelObj || sequelOrId);
       if (sequelObj) {
         addSequelToTrash(sequelObj);
@@ -953,7 +1018,20 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
       addToast(
         'info',
         'In den Papierkorb verschoben',
-        `"${sequelObj?.sequelTitle || 'Fortsetzung'}" kann im Papierkorb wiederhergestellt werden.`
+        `"${sequelObj?.sequelTitle || 'Fortsetzung'}" kann im Papierkorb wiederhergestellt werden.`,
+        {
+          label: 'Rückgängig',
+          onClick: () => {
+            saveStoredTrash(previousTrash);
+            setTrashCount(previousTrash.length);
+            clearDismissedSequels();
+            if (previousDismissed.length > 0) {
+              addDismissedSequelKey(previousDismissed);
+            }
+            saveStoredSequels(previousSequels, media);
+            setSequels(previousSequels);
+          },
+        }
       );
     },
     [sequels, media, addToast]
@@ -995,6 +1073,7 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
   );
 
   const checkSequels = useCallback(async () => {
+    if (isCheckingSequels) return;
     setIsCheckingSequels(true);
     addToast('info', 'Sequel Radar aktiv', 'Prüfe Kataloge auf neue Staffeln & Fortsetzungen...');
     try {
@@ -1028,6 +1107,8 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
         } else {
           addToast('info', 'Bibliothek aktuell', 'Keine neuen Fortsetzungen gefunden.');
         }
+      } else {
+        addToast('error', 'Sequel Radar Fehler', 'Die Fortsetzungsprüfung konnte nicht abgeschlossen werden.');
       }
     } catch (e) {
       console.error('Error during sequel check:', e);
@@ -1035,7 +1116,7 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
     } finally {
       setIsCheckingSequels(false);
     }
-  }, [media, addToast]);
+  }, [isCheckingSequels, media, addToast]);
 
   const quickGamingSync = useCallback(
     async (onMissingAccounts?: () => void) => {
@@ -1045,7 +1126,7 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
         addToast(
           'info',
           'Keine Gaming-Accounts verknüpft',
-          'Bitte hinterlege deine Steam-, PSN- oder GOG-Daten unter "Geräte-Sync & Backup", um den Schnellabgleich zu nutzen.'
+          'Bitte hinterlege deine Steam-, PSN- oder GOG-Daten unter „Sync & Import“, um den Schnellabgleich zu nutzen.'
         );
         onMissingAccounts?.();
         return;
@@ -1102,6 +1183,7 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const reset = resetLibraryToDefault();
     setMedia(reset.media);
     setSequels(reset.sequels);
+    setTrashCount(0);
     setCustomLists([]);
     saveStoredCustomLists([]);
     addToast('info', 'Sammlung geleert', 'Deine Mediensammlung wurde vollständig zurückgesetzt.');
@@ -1219,7 +1301,7 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
   return (
     <LibraryContext.Provider value={value}>
       {children}
-      <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+      <ToastContainer toasts={toasts} onDismiss={dismissToast} onPause={pauseToast} onResume={resumeToast} />
     </LibraryContext.Provider>
   );
 };

@@ -1,5 +1,5 @@
 import { MediaItem } from '@/types/media';
-import { saveStoredMedia, safeGetItem, safeSetItem } from './storage';
+import { getStoredMedia, saveStoredMedia, safeGetItem, safeSetItem } from './storage';
 import {
   STORAGE_STEAM_INPUT_KEY,
   STORAGE_STEAM_ONLY_PLAYED_KEY,
@@ -57,11 +57,43 @@ export async function runBackgroundAutoSync(
     safeSetItem(LAST_AUTO_SYNC_KEY, String(now));
 
     if (steamRes.updatedCount > 0 || steamRes.newItems.length > 0) {
-      saveStoredMedia(steamRes.updatedMedia);
+      const latestStored = getStoredMedia();
+      const baseMedia = latestStored.length > 0 ? latestStored : currentMedia;
+      const updatedById = new Map(steamRes.updatedMedia.map((m) => [m.id, m]));
+      const existingIds = new Set(baseMedia.map((m) => m.id));
+      const existingExtIds = new Set(
+        baseMedia.map((m) => m.external_id?.toLowerCase()).filter(Boolean) as string[]
+      );
+
+      const mergedLatest = baseMedia.map((item) => {
+        const synced = updatedById.get(item.id);
+        if (!synced) return item;
+        // Only apply fresh playtime/achievements/metacritic if item wasn't manually edited to a newer timestamp
+        if (item.updatedAt && synced.updatedAt && item.updatedAt > synced.updatedAt) {
+          return item;
+        }
+        return {
+          ...item,
+          progress: synced.progress,
+          gameTracker: synced.gameTracker,
+          gameConnection: synced.gameConnection,
+          metacritic: item.metacritic || synced.metacritic,
+          updatedAt: synced.updatedAt,
+        };
+      });
+
+      const genuinelyNew = steamRes.newItems.filter(
+        (n) =>
+          !existingIds.has(n.id) &&
+          (!n.external_id || !existingExtIds.has(n.external_id.toLowerCase()))
+      );
+      const finalMedia = [...genuinelyNew, ...mergedLatest];
+
+      saveStoredMedia(finalMedia);
       const parts: string[] = [];
       if (steamRes.updatedCount > 0) parts.push(`${steamRes.updatedCount} Spielzeiten aktualisiert`);
-      if (steamRes.newItems.length > 0) parts.push(`${steamRes.newItems.length} neue Spiele hinzugefügt`);
-      onUpdated(steamRes.updatedMedia, parts.join(', '));
+      if (genuinelyNew.length > 0) parts.push(`${genuinelyNew.length} neue Spiele hinzugefügt`);
+      onUpdated(finalMedia, parts.join(', '));
     }
   } catch (err) {
     console.warn('Background auto-sync skipped:', err);

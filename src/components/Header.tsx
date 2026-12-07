@@ -28,11 +28,14 @@ interface HeaderProps {
   filters: GalaxyFilterState;
   onFilterChange: (filters: GalaxyFilterState) => void;
   onResetFilters: () => void;
+  onResetDropdownFilters?: () => void;
   availableTags?: string[];
   availableCustomLists?: string[];
   activeType?: MediaType | 'all';
   onOpenCommandPalette?: () => void;
   onOpenAddModal: () => void;
+  isEmptyLibrary?: boolean;
+  isRadarView?: boolean;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -47,16 +50,19 @@ export const Header: React.FC<HeaderProps> = ({
   filters,
   onFilterChange,
   onResetFilters,
+  onResetDropdownFilters,
   availableTags = [],
   availableCustomLists = [],
   activeType = 'all',
   onOpenCommandPalette,
   onOpenAddModal,
+  isEmptyLibrary = false,
+  isRadarView = false,
 }) => {
   const { resolvedTheme, toggleTheme } = useTheme();
 
   return (
-    <header className="sticky top-0 z-30 bg-background/95 backdrop-blur-md border-b border-border px-3 sm:px-6 py-2.5 sm:py-3.5 transition-all">
+    <header className="sticky top-0 z-30 bg-background border-b border-border px-3 sm:px-6 py-2.5 sm:py-3.5 transition-colors">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 max-w-[1920px] mx-auto w-full">
         {/* Top row: Brand (mobile) + Search */}
         <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
@@ -67,73 +73,80 @@ export const Header: React.FC<HeaderProps> = ({
             <span className="inline lg:hidden">OmniList</span>
           </div>
 
-          {/* Search Bar */}
-          <div className="relative flex-1 min-w-0">
-            <Search className="w-4 h-4 text-text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              id="omnilist-search-input"
-              type="text"
-              value={searchQuery}
-              onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="Titel suchen… (/)"
-              aria-label="Sammlung durchsuchen"
-              className="w-full bg-surface border border-border focus:border-primary rounded-full pl-10 pr-11 sm:pr-20 py-2 text-xs sm:text-sm text-text-primary placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 transition-all"
-            />
+          {/* Search Bar (hidden when library is empty or in Sequel Radar view) */}
+          {!isEmptyLibrary && !isRadarView && (
+            <div className="relative flex-1 min-w-0">
+              <Search className="w-4 h-4 text-text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                id="omnilist-search-input"
+                type="text"
+                value={searchQuery}
+                onChange={(e) => onSearchChange(e.target.value)}
+                placeholder="Titel suchen… (/)"
+                aria-label="Sammlung durchsuchen"
+                className="w-full bg-surface border border-border focus:border-primary rounded-full pl-10 pr-11 sm:pr-20 py-2 text-xs sm:text-sm text-text-primary placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 transition-all"
+              />
 
-            <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => onSearchChange('')}
-                  className="text-text-muted hover:text-text-primary p-2 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
-                  title="Suche leeren"
-                  aria-label="Suche leeren"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              )}
-              {onOpenCommandPalette && !searchQuery && (
-                <button
-                  type="button"
-                  onClick={onOpenCommandPalette}
-                  className="hidden md:inline-flex items-center gap-1 px-2 py-0.5 mr-1 rounded-full bg-background border border-border hover:border-primary text-[10px] font-mono text-text-muted hover:text-text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
-                  title="Schnellbefehle & Navigation (Strg+K)"
-                >
-                  <span>Strg+K</span>
-                </button>
-              )}
+              <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => onSearchChange('')}
+                    className="text-text-muted hover:text-text-primary p-2 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                    title="Suche leeren"
+                    aria-label="Suche leeren"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+                {onOpenCommandPalette && !searchQuery && (
+                  <button
+                    type="button"
+                    onClick={onOpenCommandPalette}
+                    className="hidden md:inline-flex items-center gap-1 px-2 py-0.5 mr-1 rounded-full bg-background border border-border hover:border-primary text-[10px] font-mono text-text-muted hover:text-text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                    title="Schnellbefehle & Navigation (Strg+K)"
+                  >
+                    <span>Strg+K</span>
+                  </button>
+                )}
+              </div>
             </div>
-          </div>
+          )}
         </div>
 
         {/* Controls */}
         <div className="flex items-center gap-1.5 sm:gap-2.5 justify-between sm:justify-end shrink-0 flex-wrap">
-          <GogFilterDropdown
-            filters={filters}
-            onFilterChange={onFilterChange}
-            onResetFilters={onResetFilters}
-            availableTags={availableTags}
-            availableCustomLists={availableCustomLists}
-            activeType={activeType}
-          />
+          {!isEmptyLibrary && !isRadarView && (
+            <>
+              <GogFilterDropdown
+                filters={filters}
+                onFilterChange={onFilterChange}
+                onResetFilters={onResetFilters}
+                onClearDropdownFilters={onResetDropdownFilters}
+                availableTags={availableTags}
+                availableCustomLists={availableCustomLists}
+                activeType={activeType}
+              />
 
-          <GogSortDropdown
-            sortBy={sortBy}
-            sortDirection={sortDirection}
-            groupBy={groupBy}
-            onSortChange={onSortChange}
-            onDirectionToggle={onDirectionToggle}
-            onGroupChange={onGroupChange}
-            activeType={activeType}
-          />
+              <GogSortDropdown
+                sortBy={sortBy}
+                sortDirection={sortDirection}
+                groupBy={groupBy}
+                onSortChange={onSortChange}
+                onDirectionToggle={onDirectionToggle}
+                onGroupChange={onGroupChange}
+                activeType={activeType}
+              />
+            </>
+          )}
 
           {/* Theme Toggle Button */}
           <button
             type="button"
             onClick={toggleTheme}
-            aria-label={resolvedTheme === 'dark' ? 'Zum Light Mode wechseln' : 'Zum Dark Mode wechseln'}
-            title={resolvedTheme === 'dark' ? 'Light Mode aktivieren' : 'Dark Mode aktivieren'}
-            className="min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-2 rounded-full bg-surface hover:bg-surfaceHover text-text-muted hover:text-text-primary border border-border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+            aria-label={resolvedTheme === 'dark' ? 'Zum hellen Design wechseln' : 'Zum dunklen Design wechseln'}
+            title={resolvedTheme === 'dark' ? 'Helles Design aktivieren' : 'Dunkles Design aktivieren'}
+            className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-2 rounded-full bg-surface hover:bg-surfaceHover text-text-muted hover:text-text-primary border border-border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
           >
             {resolvedTheme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>

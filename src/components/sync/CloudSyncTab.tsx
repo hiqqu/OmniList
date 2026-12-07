@@ -367,7 +367,13 @@ export const CloudSyncTab: React.FC<CloudSyncTabProps> = ({
             value={syncCode}
             onChange={(e) => setSyncCode(e.target.value.toUpperCase())}
             placeholder="OMNI-XXXX-XXXX"
-            className="flex-1 bg-surface border border-border focus:border-emerald-600 rounded-xl px-3.5 py-2.5 text-sm font-mono font-bold tracking-wider text-emerald-700 dark:text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/30 uppercase"
+            aria-invalid={syncCode.trim().length > 0 && syncCode.trim().length < 4}
+            className={cn(
+              'flex-1 bg-surface border rounded-xl px-3.5 py-2.5 text-sm font-mono font-bold tracking-wider text-emerald-700 dark:text-emerald-300 focus-visible:outline-none focus-visible:ring-2 uppercase',
+              syncCode.trim().length > 0 && syncCode.trim().length < 4
+                ? 'border-rose-500 focus:border-rose-600 focus-visible:ring-rose-500/30'
+                : 'border-border focus:border-emerald-600 focus-visible:ring-emerald-500/30'
+            )}
           />
           <button
             type="button"
@@ -411,10 +417,16 @@ export const CloudSyncTab: React.FC<CloudSyncTabProps> = ({
             </button>
           </div>
           {passphrase.trim() && (
-            <p className="text-[10px] text-sky-700 dark:text-sky-300 flex items-center gap-1">
-              <ShieldCheck className="w-3 h-3 shrink-0" />
-              Daten werden lokal mit AES-256-GCM verschlüsselt, bevor sie gesendet werden.
-            </p>
+            <div className="space-y-1">
+              <p className="text-[10px] text-sky-700 dark:text-sky-300 flex items-center gap-1">
+                <ShieldCheck className="w-3 h-3 shrink-0" />
+                Daten werden lokal mit AES-256-GCM verschlüsselt, bevor sie gesendet werden.
+              </p>
+              <p className="text-[10px] text-amber-800 dark:text-amber-300 flex items-center gap-1">
+                <AlertTriangle className="w-3 h-3 shrink-0" />
+                Passwort sicher aufbewahren – ohne Passwort ist keine Wiederherstellung des verschlüsselten Backups möglich.
+              </p>
+            </div>
           )}
         </div>
 
@@ -513,7 +525,7 @@ export const CloudSyncTab: React.FC<CloudSyncTabProps> = ({
           type="button"
           onClick={handlePushToCloud}
           disabled={isLoading || syncCode.trim().length < 4}
-          className="flex flex-col items-center justify-center p-3.5 rounded-2xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs shadow-lg shadow-emerald-900/20 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed gap-1.5 text-center"
+          className="flex flex-col items-center justify-center p-3.5 rounded-2xl bg-primary hover:bg-primary-hover text-primary-foreground font-bold text-xs shadow-sm transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed gap-1.5 text-center"
         >
           <Upload className="w-4 h-4" />
           <span>In Cloud sichern (Hochladen)</span>

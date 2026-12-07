@@ -359,6 +359,21 @@ function parseBookContributors(creator?: string, originalTitle?: string, title?:
   ];
 }
 
+function formatAudienceScore(rating: number, count?: number, countUnit?: string): string {
+  const base =
+    rating > 10
+      ? `${Math.round(rating)}%`
+      : rating > 5
+      ? `${rating.toFixed(1)} / 10`
+      : `${rating.toFixed(1)} / 5.0`;
+  if (!count) return base;
+  const formattedCount =
+    countUnit === 'Spieler' && count >= 1000
+      ? `${Math.round(count / 1000)}k`
+      : count.toLocaleString('de-DE');
+  return `${base} (${formattedCount}${countUnit ? ` ${countUnit}` : ''})`;
+}
+
 export function getEnrichedMediaDetails(item: MediaItem): EnrichedMediaDetails {
   const realMetascore = getMediaMetacriticScore(item);
 
@@ -390,7 +405,7 @@ export function getEnrichedMediaDetails(item: MediaItem): EnrichedMediaDetails {
         community: item.rating ? `${item.rating.toFixed(1)} / 5.0` : 'Nicht bewertet',
         critics: realMetascore ? `${realMetascore} / 100` : undefined,
         criticsLabel: realMetascore ? 'Metacritic' : undefined,
-        audience: item.communityRating ? `${item.communityRating.toFixed(1)} / 5.0` : undefined,
+        audience: item.communityRating ? formatAudienceScore(item.communityRating) : undefined,
         audienceLabel: item.communityRating ? 'Publikumswertung' : undefined,
       },
       cast: item.creator ? [{ name: item.creator, role: 'Regie / Schöpfer' }] : [],
@@ -405,7 +420,7 @@ export function getEnrichedMediaDetails(item: MediaItem): EnrichedMediaDetails {
         community: item.rating ? `${item.rating.toFixed(1)} / 5.0` : 'Nicht bewertet',
         critics: realMetascore ? `${realMetascore} / 100` : undefined,
         criticsLabel: realMetascore ? 'Metacritic' : undefined,
-        audience: item.communityRating ? `${item.communityRating.toFixed(1)} / 5.0` : undefined,
+        audience: item.communityRating ? formatAudienceScore(item.communityRating) : undefined,
         audienceLabel: item.communityRating ? 'Zuschauer-Wertung' : undefined,
       },
       cast: item.creator ? [{ name: item.creator, role: 'Showrunner / Schöpfer' }] : [],
@@ -452,11 +467,7 @@ export function getEnrichedMediaDetails(item: MediaItem): EnrichedMediaDetails {
       scores: {
         community: item.rating ? `${item.rating.toFixed(1)} / 5.0` : 'Nicht bewertet',
         audience: item.communityRating
-          ? `${item.communityRating.toFixed(1)} / 5.0${
-              item.communityRatingsCount
-                ? ` (${item.communityRatingsCount.toLocaleString('de-DE')} Leser)`
-                : ''
-            }`
+          ? formatAudienceScore(item.communityRating, item.communityRatingsCount, 'Leser')
           : undefined,
         audienceLabel: 'Leser-Bewertung',
       },
@@ -479,11 +490,7 @@ export function getEnrichedMediaDetails(item: MediaItem): EnrichedMediaDetails {
         critics: realMetascore ? `${realMetascore} / 100` : undefined,
         criticsLabel: realMetascore ? 'Metacritic' : undefined,
         audience: item.communityRating
-          ? `${item.communityRating.toFixed(1)} / 5.0${
-              item.communityRatingsCount
-                ? ` (${item.communityRatingsCount >= 1000 ? Math.round(item.communityRatingsCount / 1000) + 'k' : item.communityRatingsCount} Spieler)`
-                : ''
-            }`
+          ? formatAudienceScore(item.communityRating, item.communityRatingsCount, 'Spieler')
           : undefined,
         audienceLabel: item.communityRating ? 'Spieler-Wertung' : undefined,
       },

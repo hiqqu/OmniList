@@ -143,7 +143,7 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
             <Link
               href="/stats"
               title="Ausführliche Statistiken öffnen"
-              className="inline-flex lg:hidden items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-full bg-surface hover:bg-surfaceHover border border-border text-xs font-semibold text-text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+              className="inline-flex lg:hidden items-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-full bg-surface hover:bg-surfaceHover border border-border text-xs font-semibold text-text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
             >
               <BarChart3 className="w-3.5 h-3.5 text-text-primary" />
               <span>Statistik</span>
@@ -157,7 +157,7 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
                   aria-pressed={viewMode === 'grid'}
                   title="Kachelansicht"
                   className={cn(
-                    'min-w-[36px] min-h-[36px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-2 sm:p-1.5 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
+                    'min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-2 sm:p-1.5 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
                     viewMode === 'grid' ? 'bg-primary text-primary-foreground' : 'text-text-muted hover:text-text-primary'
                   )}
                 >
@@ -170,7 +170,7 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
                   aria-pressed={viewMode === 'list'}
                   title="Kompakte Listenansicht"
                   className={cn(
-                    'min-w-[36px] min-h-[36px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-2 sm:p-1.5 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
+                    'min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-2 sm:p-1.5 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
                     viewMode === 'list' ? 'bg-primary text-primary-foreground' : 'text-text-muted hover:text-text-primary'
                   )}
                 >
@@ -186,7 +186,7 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
                 aria-pressed={selectionMode}
                 title="Mehrfachauswahl / Stapelbearbeitung"
                 className={cn(
-                  'inline-flex items-center justify-center gap-1.5 min-w-[38px] min-h-[38px] sm:min-w-0 sm:min-h-0 p-2 sm:px-3 sm:py-1.5 rounded-full text-xs font-semibold border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
+                  'inline-flex items-center justify-center gap-1.5 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 p-2 sm:px-3 sm:py-1.5 rounded-full text-xs font-semibold border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
                   selectionMode
                     ? 'bg-accent text-accent-foreground border-primary'
                     : 'bg-surface text-text-muted hover:text-text-primary border-border'
@@ -408,7 +408,7 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
             </button>
           )}
 
-          {isFilterActive && (
+          {isFilterActive && filteredCount > 0 && (
             <button
               type="button"
               onClick={onResetAll}
@@ -427,7 +427,7 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
             { id: 'all' as const, label: 'Alle Plattformen', count: platformCounts.all, activeStyle: 'bg-primary border-primary text-primary-foreground' },
             { id: 'steam' as const, label: 'Steam', count: platformCounts.steam, activeStyle: 'bg-sky-500/15 border-sky-500/40 text-sky-800 dark:text-sky-200' },
             { id: 'psn' as const, label: 'PlayStation', count: platformCounts.psn, activeStyle: 'bg-blue-500/15 border-blue-500/40 text-blue-800 dark:text-blue-200' },
-            { id: 'gog' as const, label: 'GOG Galaxy', count: platformCounts.gog, activeStyle: 'bg-purple-500/15 border-purple-500/40 text-purple-800 dark:text-purple-200' },
+            { id: 'gog' as const, label: 'GOG.com', count: platformCounts.gog, activeStyle: 'bg-purple-500/15 border-purple-500/40 text-purple-800 dark:text-purple-200' },
             { id: 'other' as const, label: 'Andere', count: platformCounts.other, activeStyle: 'bg-surfaceHover border-primary text-text-primary' },
           ].map((tab) => {
             const isAll = tab.id === 'all';
@@ -436,6 +436,7 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
               <button
                 key={tab.id}
                 type="button"
+                aria-pressed={isActive}
                 onClick={() =>
                   onFilterChange((prev) => {
                     if (isAll) return { ...prev, platforms: [] };

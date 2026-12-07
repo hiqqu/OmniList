@@ -58,7 +58,10 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
   const [isLoadingEditions, setIsLoadingEditions] = useState(false);
   const [editionsError, setEditionsError] = useState<string | null>(null);
   const [editionPickerFilter, setEditionPickerFilter] = useState('');
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [titleError, setTitleError] = useState<string | null>(null);
   const editionAbortRef = useRef<AbortController | null>(null);
+  const isbnAbortRef = useRef<AbortController | null>(null);
   const dialogRef = useFocusTrap<HTMLDivElement>(isOpen && Boolean(item));
 
   // Dedicated Game Tracker State
@@ -110,6 +113,8 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
       setEditionsList([]);
       setEditionsError(null);
       setEditionPickerFilter('');
+      setConfirmDiscard(false);
+      setTitleError(null);
 
       if (item.type === 'game') {
         setGameStoryCompleted(Boolean(item.gameTracker?.storyCompleted));
@@ -134,23 +139,102 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
     }
   }, [item]);
 
+  const initialPublisher = item
+    ? item.publisher ||
+      (item.type === 'book' && item.collection_name
+        ? item.collection_name.replace(/\s*Ausgabe$/i, '').trim()
+        : '') ||
+      ''
+    : '';
+  const initialIsbn =
+    item && item.type === 'book'
+      ? (() => {
+          const existingIsbn =
+            item.isbn ||
+            (item.external_id?.startsWith('isbn:') ? item.external_id.replace('isbn:', '') : '');
+          return existingIsbn ? formatIsbn(existingIsbn) : '';
+        })()
+      : '';
+  const initialCurrentSeason =
+    item && typeof item.progress.currentSeason === 'number' ? item.progress.currentSeason : 1;
+  const initialTotalSeasons = item
+    ? typeof item.progress.totalSeasons === 'number'
+      ? item.progress.totalSeasons
+      : item.type === 'show'
+      ? 1
+      : ''
+    : '';
+  const initialAchievementsDone = Boolean(
+    item?.gameTracker?.allAchievementsCompleted ||
+      (item?.gameTracker?.achievements &&
+        item.gameTracker.achievements.total > 0 &&
+        item.gameTracker.achievements.current >= item.gameTracker.achievements.total)
+  );
+
+  const isDirty = Boolean(
+    item &&
+      (title !== item.title ||
+        creator !== (item.creator || '') ||
+        publisher !== initialPublisher ||
+        isbnInput !== initialIsbn ||
+        status !== item.status ||
+        isOwned !== Boolean(item.isOwned || item.status === 'owned') ||
+        rating !== (typeof item.rating === 'number' ? item.rating : '') ||
+        metacritic !== (typeof item.metacritic === 'number' ? item.metacritic : '') ||
+        currentProgress !== item.progress.current ||
+        totalProgress !== (item.progress.total || 0) ||
+        unit !== item.progress.unit ||
+        currentSeason !== initialCurrentSeason ||
+        totalSeasons !== initialTotalSeasons ||
+        summary !== (item.summary || '') ||
+        notes !== (item.notes || '') ||
+        coverUrl !== (item.coverUrl || '') ||
+        format !== (item.format || '') ||
+        rewatchCount !== (typeof item.rewatchCount === 'number' ? item.rewatchCount : '') ||
+        startedAt !== (item.startedAt ? item.startedAt.slice(0, 10) : '') ||
+        finishedAt !== (item.finishedAt ? item.finishedAt.slice(0, 10) : '') ||
+        JSON.stringify(customLists) !== JSON.stringify(item.customLists || []) ||
+        (item.type === 'game' &&
+          (gameStoryCompleted !== Boolean(item.gameTracker?.storyCompleted) ||
+            gameCompletionist100 !== Boolean(item.gameTracker?.completionist100) ||
+            gameAllAchievementsCompleted !== initialAchievementsDone ||
+            gameIsLiveService !== isLiveServiceGame(item))))
+  );
+
+  const attemptClose = () => {
+    if (isDirty && !confirmDiscard) {
+      setConfirmDiscard(true);
+      return;
+    }
+    setConfirmDiscard(false);
+    onClose();
+  };
+
   useEffect(() => {
     if (!isOpen) {
       editionAbortRef.current?.abort();
+      isbnAbortRef.current?.abort();
+      setConfirmDiscard(false);
       return;
     }
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
-        onClose();
+        if (isDirty && !confirmDiscard) {
+          setConfirmDiscard(true);
+        } else {
+          setConfirmDiscard(false);
+          onClose();
+        }
       }
     };
     window.addEventListener('keydown', handleEsc);
     return () => {
       window.removeEventListener('keydown', handleEsc);
       editionAbortRef.current?.abort();
+      isbnAbortRef.current?.abort();
     };
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, isDirty, confirmDiscard]);
 
   if (!isOpen || !item) return null;
 
@@ -220,12 +304,17 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
     const raw = isbnInput.trim();
     if (!raw) return;
 
+    isbnAbortRef.current?.abort();
+    const controller = new AbortController();
+    isbnAbortRef.current = controller;
+
     setIsFetchingIsbn(true);
     setIsbnFeedback(null);
 
     try {
-      const res = await fetch(`/api/isbn?isbn=${encodeURIComponent(raw)}`);
+      const res = await fetch(`/api/isbn?isbn=${encodeURIComponent(raw)}`, { signal: controller.signal });
       const data = await res.json();
+      if (controller.signal.aborted) return;
 
       if (res.ok && data.found) {
         if (data.coverUrl) {
@@ -254,19 +343,31 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
           text: data.error || 'Keine Buch-Edition mit dieser ISBN bei Open Library gefunden.',
         });
       }
-    } catch (e) {
+    } catch (e: any) {
+      if (e?.name === 'AbortError') return;
       console.error('ISBN lookup error:', e);
       setIsbnFeedback({
         type: 'error',
         text: 'Netzwerkfehler beim Abrufen der ISBN-Daten.',
       });
     } finally {
-      setIsFetchingIsbn(false);
+      if (isbnAbortRef.current === controller) {
+        setIsFetchingIsbn(false);
+      }
     }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const trimmedTitle = title.trim();
+    if (!trimmedTitle) {
+      setTitleError('Bitte gib einen Titel ein.');
+      setActiveTab('progress');
+      requestAnimationFrame(() => document.getElementById('edit-title')?.focus());
+      return;
+    }
+    setTitleError(null);
+
     const isGame = item?.type === 'game';
     const isMovie = item.type === 'movie';
     const cleanIsbn = isbnInput.replace(/[-\s]/g, '').trim().toUpperCase();
@@ -274,7 +375,10 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
 
     const totalNum = isGame ? undefined : (Number(totalProgress) || undefined);
     let currentNum = totalNum && totalNum > 0 ? Math.min(Number(currentProgress), totalNum) : Number(currentProgress);
-    let resolvedStatus = totalNum && currentNum >= totalNum && status !== 'owned' ? 'completed' : status;
+    let resolvedStatus =
+      totalNum && currentNum >= totalNum && (status === 'in_progress' || status === 'planned')
+        ? 'completed'
+        : status;
 
     if (isGame && gameIsLiveService) {
       // Live-Service replaces completed/in_progress/dropped/paused. Planned and not_interested may coexist.
@@ -284,7 +388,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
     }
 
     onSave(item.id, {
-      title,
+      title: trimmedTitle,
       creator: creator.trim() || undefined,
       status: resolvedStatus,
       isOwned,
@@ -331,7 +435,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/80 backdrop-blur-sm animate-fadeIn"
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) attemptClose();
       }}
     >
       <div
@@ -350,15 +454,15 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
             >
               {typeBadge.label}
             </span>
-            <h2 id="edit-media-modal-title" className="font-bold text-text-primary text-sm sm:text-base truncate">
+            <h2 id="edit-media-modal-title" className="font-display font-extrabold uppercase tracking-tight text-text-primary text-base sm:text-lg truncate">
               Eintrag anpassen
             </h2>
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={attemptClose}
             aria-label="Dialog schließen"
-            className="w-8 h-8 rounded-full bg-surfaceHover hover:bg-border text-text-muted hover:text-text-primary flex items-center justify-center transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+            className="w-9 h-9 rounded-full bg-surfaceHover hover:bg-border text-text-muted hover:text-text-primary flex items-center justify-center transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           >
             <X className="w-4 h-4" />
           </button>
@@ -371,20 +475,24 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
           onKeyDown={(e) => {
             const tabIds: EditModalTab[] = ['progress', 'metadata', 'notes'];
             const idx = tabIds.indexOf(activeTab);
-            if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-              e.preventDefault();
-              const nextTab = tabIds[(idx + (e.key === 'ArrowRight' ? 1 : tabIds.length - 1)) % tabIds.length];
-              setActiveTab(nextTab);
-              requestAnimationFrame(() => document.getElementById(`edit-tab-${nextTab}`)?.focus());
-            }
+            if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft' && e.key !== 'Home' && e.key !== 'End') return;
+            e.preventDefault();
+            const nextTab =
+              e.key === 'Home'
+                ? tabIds[0]
+                : e.key === 'End'
+                ? tabIds[tabIds.length - 1]
+                : tabIds[(idx + (e.key === 'ArrowRight' ? 1 : tabIds.length - 1)) % tabIds.length];
+            setActiveTab(nextTab);
+            requestAnimationFrame(() => document.getElementById(`edit-tab-${nextTab}`)?.focus());
           }}
           className="flex border-b border-border bg-background/50 px-3 sm:px-4 py-2 gap-1.5 overflow-x-auto scrollbar-none shrink-0"
         >
           {(
             [
-              { id: 'progress', label: 'Fortschritt & Status' },
-              { id: 'metadata', label: 'Metadaten & Ausgabe' },
-              { id: 'notes', label: 'Notizen & Listen' },
+              { id: 'progress', label: 'Fortschritt & Status', shortLabel: 'Fortschritt' },
+              { id: 'metadata', label: 'Metadaten & Ausgabe', shortLabel: 'Metadaten' },
+              { id: 'notes', label: 'Notizen & Listen', shortLabel: 'Notizen' },
             ] as const
           ).map((tab) => {
             const selected = activeTab === tab.id;
@@ -399,13 +507,14 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                 aria-controls="edit-modal-tabpanel"
                 onClick={() => setActiveTab(tab.id)}
                 className={cn(
-                  'px-3.5 py-1.5 text-xs font-bold rounded-full border transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
+                  'min-h-[44px] sm:min-h-0 px-3.5 py-1.5 text-xs font-bold rounded-full border transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
                   selected
                     ? 'bg-primary text-primary-foreground border-primary shadow-sm'
                     : 'bg-surface border-border text-text-muted hover:text-text-primary'
                 )}
               >
-                {tab.label}
+                <span className="sm:hidden">{tab.shortLabel}</span>
+                <span className="hidden sm:inline">{tab.label}</span>
               </button>
             );
           })}
@@ -430,10 +539,19 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                     id="edit-title"
                     type="text"
                     value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    className="w-full bg-background border border-border focus:border-primary rounded-xl px-3 py-2 text-sm text-text-primary focus-visible:outline-none"
+                    onChange={(e) => {
+                      setTitle(e.target.value);
+                      if (titleError && e.target.value.trim()) setTitleError(null);
+                    }}
+                    aria-invalid={Boolean(titleError)}
+                    className="w-full bg-background border border-border focus:border-primary rounded-xl px-3 py-2 text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
                     required
                   />
+                  {titleError && (
+                    <p role="alert" className="text-[11px] font-medium text-rose-700 dark:text-rose-400 mt-1">
+                      {titleError}
+                    </p>
+                  )}
                 </div>
 
                 {/* Status, Rating & Metacritic */}
@@ -452,7 +570,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                           setCurrentProgress(totalProgress);
                         }
                       }}
-                      className="w-full bg-background border border-border focus:border-primary rounded-xl px-3 py-2 text-sm text-text-primary focus-visible:outline-none cursor-pointer"
+                      className="w-full bg-background border border-border focus:border-primary rounded-xl px-3 py-2 text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 cursor-pointer"
                     >
                       {isGame && gameIsLiveService ? (
                         <>
@@ -506,7 +624,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                             setRating(isNaN(num) ? '' : Math.min(5, Math.max(0, num)));
                           }
                         }}
-                        className="w-full bg-background border border-border focus:border-primary rounded-xl pl-8 pr-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus-visible:outline-none"
+                        className="w-full bg-background border border-border focus:border-primary rounded-xl pl-8 pr-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                       />
                       <Star
                         className={cn(
@@ -549,7 +667,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                             setMetacritic(isNaN(num) ? '' : Math.min(100, Math.max(0, num)));
                           }
                         }}
-                        className="w-full bg-background border border-border focus:border-primary rounded-xl pl-8 pr-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus-visible:outline-none"
+                        className="w-full bg-background border border-border focus:border-primary rounded-xl pl-8 pr-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                       />
                       <span className="w-4 h-4 rounded bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 font-mono text-[9px] font-black absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none flex items-center justify-center">
                         M
@@ -597,7 +715,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                         value={currentProgress}
                         onChange={(e) => setCurrentProgress(Math.max(0, parseInt(e.target.value, 10) || 0))}
                         placeholder="z. B. 45"
-                        className="w-full bg-surface border border-border focus:border-purple-600 rounded-xl px-3 py-2 text-sm text-text-primary focus-visible:outline-none"
+                        className="w-full bg-surface border border-border focus:border-purple-600 rounded-xl px-3 py-2 text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                       />
                     </div>
 
@@ -666,7 +784,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                           value={totalProgress || ''}
                           onChange={(e) => setTotalProgress(parseInt(e.target.value, 10) || 0)}
                           placeholder="z. B. 155"
-                          className="w-full bg-surface border border-border focus:border-rose-600 rounded-xl px-3 py-2 text-sm text-text-primary focus-visible:outline-none"
+                          className="w-full bg-surface border border-border focus:border-rose-600 rounded-xl px-3 py-2 text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                         />
                       </div>
                       <div>
@@ -681,7 +799,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                           value={currentProgress}
                           onChange={(e) => setCurrentProgress(Math.max(0, parseInt(e.target.value, 10) || 0))}
                           placeholder="z. B. 155"
-                          className="w-full bg-surface border border-border focus:border-rose-600 rounded-xl px-3 py-2 text-sm text-text-primary focus-visible:outline-none"
+                          className="w-full bg-surface border border-border focus:border-rose-600 rounded-xl px-3 py-2 text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                         />
                       </div>
                     </div>
@@ -709,7 +827,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                               setCurrentSeason(Math.max(1, val));
                             }}
                             placeholder="z. B. 1"
-                            className="w-full bg-surface border border-border focus:border-amber-600 rounded-xl px-3 py-2 text-sm text-text-primary focus-visible:outline-none"
+                            className="w-full bg-surface border border-border focus:border-amber-600 rounded-xl px-3 py-2 text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                           />
                         </div>
                         <div>
@@ -726,7 +844,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                               setTotalSeasons(Math.max(1, val));
                             }}
                             placeholder="z. B. 5"
-                            className="w-full bg-surface border border-border focus:border-amber-600 rounded-xl px-3 py-2 text-sm text-text-primary focus-visible:outline-none"
+                            className="w-full bg-surface border border-border focus:border-amber-600 rounded-xl px-3 py-2 text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                           />
                         </div>
                       </div>
@@ -753,7 +871,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                                 setCurrentProgress(Math.max(0, val));
                               }
                             }}
-                            className="w-full bg-background border border-border focus:border-primary rounded-xl px-3 py-2 text-sm text-text-primary focus-visible:outline-none"
+                            className="w-full bg-background border border-border focus:border-primary rounded-xl px-3 py-2 text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                           />
                         </div>
 
@@ -767,7 +885,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                             min="0"
                             value={totalProgress}
                             onChange={(e) => setTotalProgress(parseInt(e.target.value, 10) || 0)}
-                            className="w-full bg-background border border-border focus:border-primary rounded-xl px-3 py-2 text-sm text-text-primary focus-visible:outline-none"
+                            className="w-full bg-background border border-border focus:border-primary rounded-xl px-3 py-2 text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                           />
                         </div>
 
@@ -779,7 +897,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                             id="edit-ep-unit"
                             value={unit}
                             onChange={(e) => setUnit(e.target.value as ProgressUnit)}
-                            className="w-full bg-background border border-border focus:border-primary rounded-xl px-2 py-2 text-xs text-text-primary focus-visible:outline-none cursor-pointer"
+                            className="w-full bg-background border border-border focus:border-primary rounded-xl px-2 py-2 text-xs text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 cursor-pointer"
                           >
                             <option value="episodes">Episoden</option>
                             <option value="seasons">Staffeln</option>
@@ -810,7 +928,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                               setCurrentProgress(Math.max(0, val));
                             }
                           }}
-                          className="w-full bg-background border border-border focus:border-primary rounded-xl px-3 py-2 text-sm text-text-primary focus-visible:outline-none"
+                          className="w-full bg-background border border-border focus:border-primary rounded-xl px-3 py-2 text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                         />
                       </div>
 
@@ -824,7 +942,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                           min="0"
                           value={totalProgress}
                           onChange={(e) => setTotalProgress(parseInt(e.target.value, 10) || 0)}
-                          className="w-full bg-background border border-border focus:border-primary rounded-xl px-3 py-2 text-sm text-text-primary focus-visible:outline-none"
+                          className="w-full bg-background border border-border focus:border-primary rounded-xl px-3 py-2 text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                         />
                       </div>
 
@@ -836,7 +954,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                           id="edit-progress-unit"
                           value={unit}
                           onChange={(e) => setUnit(e.target.value as ProgressUnit)}
-                          className="w-full bg-background border border-border focus:border-primary rounded-xl px-2 py-2 text-xs text-text-primary focus-visible:outline-none cursor-pointer"
+                          className="w-full bg-background border border-border focus:border-primary rounded-xl px-2 py-2 text-xs text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 cursor-pointer"
                         >
                           <option value="episodes">Episoden</option>
                           <option value="pages">Seiten</option>
@@ -870,7 +988,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                     value={creator}
                     onChange={(e) => setCreator(e.target.value)}
                     placeholder={item.type === 'book' ? 'z. B. Albert Camus' : 'z. B. Regisseur oder Studio'}
-                    className="w-full bg-background border border-border focus:border-primary rounded-xl px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus-visible:outline-none"
+                    className="w-full bg-background border border-border focus:border-primary rounded-xl px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                   />
                 </div>
 
@@ -886,7 +1004,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                       value={publisher}
                       onChange={(e) => setPublisher(e.target.value)}
                       placeholder="Publisher angeben..."
-                      className="w-full bg-background border border-border focus:border-primary rounded-xl px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus-visible:outline-none transition-colors"
+                      className="w-full bg-background border border-border focus:border-primary rounded-xl px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 transition-colors"
                     />
                   </div>
                 )}
@@ -900,7 +1018,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                       id="edit-anime-format"
                       value={format}
                       onChange={(e) => setFormat(e.target.value)}
-                      className="w-full bg-background border border-border focus:border-primary rounded-xl px-3 py-2 text-xs text-text-primary focus-visible:outline-none"
+                      className="w-full bg-background border border-border focus:border-primary rounded-xl px-3 py-2 text-xs text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                     >
                       <option value="">Nicht festgelegt</option>
                       <option value="TV">TV-Serie</option>
@@ -933,7 +1051,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                         value={publisher}
                         onChange={(e) => setPublisher(e.target.value)}
                         placeholder="z. B. Carlsen Verlag, Heyne, dtv, Klett-Cotta..."
-                        className="w-full bg-surface border border-border focus:border-orange-600 rounded-xl px-3 py-2 text-xs text-text-primary placeholder:text-text-muted focus-visible:outline-none"
+                        className="w-full bg-surface border border-border focus:border-orange-600 rounded-xl px-3 py-2 text-xs text-text-primary placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                       />
                     </div>
 
@@ -959,12 +1077,12 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                             placeholder="Verlag filtern (z. B. Carlsen)..."
                             value={editionPickerFilter}
                             onChange={(e) => setEditionPickerFilter(e.target.value)}
-                            className="bg-background border border-border focus:border-orange-600 rounded-lg px-2 py-1 text-xs text-text-primary placeholder:text-text-muted focus-visible:outline-none w-44"
+                            className="bg-background border border-border focus:border-orange-600 rounded-lg px-2 py-1 text-xs text-text-primary placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 w-44"
                           />
                         </div>
 
                         {isLoadingEditions ? (
-                          <div className="py-6 flex flex-col items-center justify-center gap-2 text-text-muted">
+                          <div role="status" aria-label="Ausgaben werden geladen" className="py-6 flex flex-col items-center justify-center gap-2 text-text-muted">
                             <Loader2 className="w-4 h-4 animate-spin text-orange-700 dark:text-orange-400" />
                             <span className="text-xs">Ausgaben werden geladen...</span>
                           </div>
@@ -1047,7 +1165,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                                     <button
                                       type="button"
                                       onClick={() => handleApplyEdition(ed)}
-                                      className="px-2.5 py-1 rounded bg-orange-600 hover:bg-orange-500 text-white text-[11px] font-bold flex-shrink-0 active:scale-95 transition-all"
+                                      className="px-2.5 py-1 rounded bg-orange-700 hover:bg-orange-600 text-white text-[11px] font-bold flex-shrink-0 active:scale-95 transition-all"
                                     >
                                       Übernehmen
                                     </button>
@@ -1070,7 +1188,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                         value={isbnInput}
                         onChange={(e) => setIsbnInput(e.target.value)}
                         placeholder="z. B. 978-3-442-17858-2"
-                        className="flex-1 bg-surface border border-border focus:border-orange-600 rounded-xl px-3 py-2 text-xs text-text-primary placeholder:text-text-muted focus-visible:outline-none font-mono"
+                        className="flex-1 bg-surface border border-border focus:border-orange-600 rounded-xl px-3 py-2 text-xs text-text-primary placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 font-mono"
                       />
                       <button
                         type="button"
@@ -1085,6 +1203,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
 
                     {isbnFeedback && (
                       <div
+                        role={isbnFeedback.type === 'error' ? 'alert' : 'status'}
                         className={`text-[11px] p-2 rounded-lg font-medium leading-relaxed ${
                           isbnFeedback.type === 'success'
                             ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20'
@@ -1149,7 +1268,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                           value={coverUrl && !coverUrl.includes('images.unsplash.com') ? coverUrl : ''}
                           onChange={(e) => setCoverUrl(e.target.value)}
                           placeholder="https://..."
-                          className="w-full bg-surface border border-border focus:border-primary rounded-lg px-2.5 py-1.5 text-xs text-text-primary placeholder:text-text-muted focus-visible:outline-none"
+                          className="w-full bg-surface border border-border focus:border-primary rounded-lg px-2.5 py-1.5 text-xs text-text-primary placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                         />
                       </div>
                     </div>
@@ -1183,7 +1302,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                         value={coverUrl}
                         onChange={(e) => setCoverUrl(e.target.value)}
                         placeholder="https://..."
-                        className="w-full bg-surface border border-border focus:border-primary rounded-lg px-2.5 py-1.5 text-xs text-text-primary placeholder:text-text-muted focus-visible:outline-none"
+                        className="w-full bg-surface border border-border focus:border-primary rounded-lg px-2.5 py-1.5 text-xs text-text-primary placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                       />
                     </div>
                   </div>
@@ -1199,7 +1318,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                     value={summary}
                     onChange={(e) => setSummary(e.target.value)}
                     placeholder="Offizielle Inhaltsangabe..."
-                    className="w-full bg-background border border-border focus:border-primary rounded-xl p-3 text-xs text-text-primary placeholder:text-text-muted focus-visible:outline-none resize-none"
+                    className="w-full bg-background border border-border focus:border-primary rounded-xl p-3 text-xs text-text-primary placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 resize-none"
                   />
                 </div>
               </>
@@ -1217,7 +1336,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                     placeholder="Eigene Gedanken, Zitate oder Notizen..."
-                    className="w-full bg-background border border-border focus:border-primary rounded-xl p-3 text-xs text-text-primary placeholder:text-text-muted focus-visible:outline-none resize-none"
+                    className="w-full bg-background border border-border focus:border-primary rounded-xl p-3 text-xs text-text-primary placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 resize-none"
                   />
                 </div>
 
@@ -1236,7 +1355,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                         type="date"
                         value={startedAt}
                         onChange={(e) => setStartedAt(e.target.value)}
-                        className="w-full bg-surface border border-border focus:border-primary rounded-xl px-2.5 py-1.5 text-xs text-text-primary focus-visible:outline-none"
+                        className="w-full bg-surface border border-border focus:border-primary rounded-xl px-2.5 py-1.5 text-xs text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                       />
                     </div>
                     <div>
@@ -1248,7 +1367,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                         type="date"
                         value={finishedAt}
                         onChange={(e) => setFinishedAt(e.target.value)}
-                        className="w-full bg-surface border border-border focus:border-primary rounded-xl px-2.5 py-1.5 text-xs text-text-primary focus-visible:outline-none"
+                        className="w-full bg-surface border border-border focus:border-primary rounded-xl px-2.5 py-1.5 text-xs text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                       />
                     </div>
                     <div>
@@ -1262,7 +1381,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                         value={rewatchCount}
                         onChange={(e) => setRewatchCount(e.target.value ? Math.max(0, parseInt(e.target.value, 10)) : '')}
                         placeholder="0"
-                        className="w-full bg-surface border border-border focus:border-primary rounded-xl px-2.5 py-1.5 text-xs text-text-primary placeholder:text-text-muted focus-visible:outline-none"
+                        className="w-full bg-surface border border-border focus:border-primary rounded-xl px-2.5 py-1.5 text-xs text-text-primary placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                       />
                     </div>
                   </div>
@@ -1315,7 +1434,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
                           }
                         }}
                         placeholder="Neue Liste anlegen (z. B. 2026 Favoriten)..."
-                        className="flex-1 bg-surface border border-border focus:border-primary rounded-xl px-2.5 py-1.5 text-xs text-text-primary placeholder:text-text-muted focus-visible:outline-none"
+                        className="flex-1 bg-surface border border-border focus:border-primary rounded-xl px-2.5 py-1.5 text-xs text-text-primary placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                       />
                       <button
                         type="button"
@@ -1339,6 +1458,36 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
             )}
           </div>
 
+          {confirmDiscard && (
+            <div
+              role="alert"
+              className="mx-3.5 sm:mx-5 mb-2 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-between gap-3 text-xs animate-fadeIn shrink-0"
+            >
+              <span className="font-semibold text-amber-900 dark:text-amber-200">
+                Ungespeicherte Änderungen verwerfen?
+              </span>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setConfirmDiscard(false)}
+                  className="px-2.5 py-1 rounded-full bg-surface hover:bg-surfaceHover border border-border text-[11px] font-semibold text-text-primary"
+                >
+                  Weiter bearbeiten
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmDiscard(false);
+                    onClose();
+                  }}
+                  className="px-2.5 py-1 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold"
+                >
+                  Verwerfen
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Persistent Footer Actions */}
           <div className="px-3.5 sm:px-5 py-3 border-t border-border bg-background/70 flex items-center justify-between shrink-0">
             <button
@@ -1356,7 +1505,7 @@ export const EditMediaModal: React.FC<EditMediaModalProps> = ({
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={onClose}
+                onClick={attemptClose}
                 className="px-4 py-2 rounded-full text-xs font-semibold text-text-muted hover:bg-surfaceHover hover:text-text-primary transition-colors"
               >
                 Abbrechen

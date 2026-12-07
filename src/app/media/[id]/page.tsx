@@ -12,9 +12,18 @@ import {
   Award,
   MessageSquare,
   RotateCcw,
+  Sun,
+  Moon,
+  Trash2,
+  HelpCircle,
+  Loader2,
+  Check,
+  X,
 } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import { MediaItem, MediaStatus } from '@/types/media';
 import { useLibrary } from '@/context/LibraryContext';
+import { useTheme } from '@/context/ThemeContext';
 import { getEnrichedMediaDetails } from '@/lib/media-details';
 import { getMediaMetacriticScore } from '@/lib/metacritic';
 import { getSeasonStartEpisode, cn } from '@/lib/utils';
@@ -26,9 +35,15 @@ import { MediaCastTab } from '@/components/media-detail/MediaCastTab';
 import { MediaReviewsTab } from '@/components/media-detail/MediaReviewsTab';
 import { MediaNotesTab } from '@/components/media-detail/MediaNotesTab';
 
+const HelpModal = dynamic(
+  () => import('@/components/HelpModal').then((m) => m.HelpModal),
+  { ssr: false }
+);
+
 export default function MediaDetailPage() {
   const params = useParams();
   const router = useRouter();
+  const { resolvedTheme, toggleTheme } = useTheme();
   const {
     media,
     isLoaded,
@@ -50,7 +65,12 @@ export default function MediaDetailPage() {
   } = useLibrary();
 
   const rawId = typeof params.id === 'string' ? params.id : '';
-  const decodedId = decodeURIComponent(rawId);
+  let decodedId = rawId;
+  try {
+    decodedId = decodeURIComponent(rawId);
+  } catch {
+    decodedId = rawId;
+  }
 
   const item = useMemo(
     () => media.find((m) => m.id === decodedId || m.id === rawId) || null,
@@ -61,19 +81,64 @@ export default function MediaDetailPage() {
 
   const [activeTab, setActiveTab] = useState<'overview' | 'cast' | 'reviews' | 'notes'>('overview');
   const [personalNotes, setPersonalNotes] = useState('');
+  const [isNotesDirty, setIsNotesDirty] = useState(false);
   const [notesSavedFeedback, setNotesSavedFeedback] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [hoverRating, setHoverRating] = useState<number | null>(null);
   const [enrichError, setEnrichError] = useState(false);
+  const [isEnriching, setIsEnriching] = useState(false);
+  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
 
   const enrichedCheckedRef = useRef<Set<string>>(new Set());
   const enrichAbortRef = useRef<AbortController | null>(null);
+  const notesTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Noch nicht gespeicherter Notizen-Wert (für Flush beim Unmount)
+  const pendingNotesRef = useRef<{ id: string; notes: string } | null>(null);
+  const saveNotesRef = useRef(saveNotes);
 
   useEffect(() => {
-    if (item) {
+    saveNotesRef.current = saveNotes;
+  }, [saveNotes]);
+
+  // Beim Verlassen der Seite ausstehende Notizen sofort speichern statt sie zu verwerfen
+  useEffect(() => {
+    return () => {
+      if (notesTimerRef.current) clearTimeout(notesTimerRef.current);
+      const pending = pendingNotesRef.current;
+      if (pending) {
+        pendingNotesRef.current = null;
+        saveNotesRef.current(pending.id, pending.notes);
+      }
+    };
+  }, []);
+
+  // Lösch-Bestätigung zurücksetzen, wenn ein anderes Medium angezeigt wird
+  useEffect(() => {
+    setIsConfirmingDelete(false);
+  }, [item?.id]);
+
+  useEffect(() => {
+    if (item && !isNotesDirty) {
       setPersonalNotes(item.notes || '');
     }
-  }, [item?.id]);
+  }, [item?.id, item?.notes, isNotesDirty]);
+
+  useEffect(() => {
+    if (!item || !isNotesDirty) return;
+    if (notesTimerRef.current) clearTimeout(notesTimerRef.current);
+    notesTimerRef.current = setTimeout(() => {
+      notesTimerRef.current = null;
+      pendingNotesRef.current = null;
+      saveNotes(item.id, personalNotes);
+      setIsNotesDirty(false);
+      setNotesSavedFeedback(true);
+      setTimeout(() => setNotesSavedFeedback(false), 1800);
+    }, 1200);
+    return () => {
+      if (notesTimerRef.current) clearTimeout(notesTimerRef.current);
+    };
+  }, [personalNotes, isNotesDirty, item, saveNotes]);
 
   const runEnrichment = useCallback(
     (targetItem: MediaItem, force = false) => {
@@ -109,6 +174,7 @@ export default function MediaDetailPage() {
       });
 
       if (force) setEnrichError(false);
+      setIsEnriching(true);
 
       fetch(`/api/enrich?${queryParams.toString()}`, { signal: controller.signal })
         .then((res) => {
@@ -177,6 +243,11 @@ export default function MediaDetailPage() {
         .catch((err) => {
           if (err?.name === 'AbortError') return;
           setEnrichError(true);
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) {
+            setIsEnriching(false);
+          }
         });
     },
     [saveEdit]
@@ -273,7 +344,10 @@ export default function MediaDetailPage() {
   }
 
   const handleSaveNotesClick = () => {
+    if (notesTimerRef.current) clearTimeout(notesTimerRef.current);
+    pendingNotesRef.current = null;
     saveNotes(item.id, personalNotes);
+    setIsNotesDirty(false);
     setNotesSavedFeedback(true);
     setTimeout(() => setNotesSavedFeedback(false), 2000);
   };
@@ -307,14 +381,68 @@ export default function MediaDetailPage() {
             <span className="hidden sm:inline">zur Sammlung</span>
           </Link>
 
-          <button
-            type="button"
-            onClick={() => setIsEditModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-full bg-surface hover:bg-surfaceHover border border-border text-xs font-bold text-text-primary hover:text-text-primary transition-all shadow-sm"
-          >
-            <Edit2 className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" />
-            <span>Bearbeiten</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setIsHelpOpen(true)}
+              aria-label="Hilfe und Überblick öffnen"
+              title="Hilfe & Überblick"
+              className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-2 rounded-full bg-surface hover:bg-surfaceHover text-text-muted hover:text-text-primary border border-border transition-colors"
+            >
+              <HelpCircle className="w-4 h-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={resolvedTheme === 'dark' ? 'Zum hellen Design wechseln' : 'Zum dunklen Design wechseln'}
+              className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-2 rounded-full bg-surface hover:bg-surfaceHover text-text-muted hover:text-text-primary border border-border transition-colors"
+            >
+              {resolvedTheme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
+
+            {isConfirmingDelete ? (
+              <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full bg-rose-500/10 border border-rose-500/30">
+                <button
+                  type="button"
+                  onClick={() => {
+                    deleteMedia(item.id);
+                    router.push('/');
+                  }}
+                  className="px-2.5 py-1 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-colors"
+                >
+                  Wirklich löschen?
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsConfirmingDelete(false)}
+                  className="px-2.5 py-1 rounded-full bg-surface hover:bg-surfaceHover text-text-primary text-xs font-semibold border border-border transition-colors"
+                >
+                  Abbrechen
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setIsConfirmingDelete(true)}
+                aria-label={`${item.title} in den Papierkorb verschieben`}
+                title="In den Papierkorb verschieben"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface hover:bg-rose-500/10 border border-border text-xs font-bold text-rose-700 dark:text-rose-400 transition-all shadow-sm"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span className="hidden md:inline">In den Papierkorb</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setIsEditModalOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-full bg-surface hover:bg-surfaceHover border border-border text-xs font-bold text-text-primary hover:text-text-primary transition-all shadow-sm"
+            >
+              <Edit2 className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" />
+              <span>Bearbeiten</span>
+            </button>
+          </div>
         </div>
       </header>
 
@@ -336,19 +464,23 @@ export default function MediaDetailPage() {
       />
 
       {/* Sticky Sub-Navigation Tabs */}
-      <div className="bg-surface/95 backdrop-blur border-b border-border sticky top-12 sm:top-14 z-20">
+      <div className="bg-surface/95 backdrop-blur border-b border-border sticky top-12 sm:top-14 z-20 relative">
         <div
           role="tablist"
           aria-label="Detail-Bereiche"
           onKeyDown={(e) => {
             const tabOrder: ('overview' | 'cast' | 'reviews' | 'notes')[] = ['overview', 'cast', 'reviews', 'notes'];
             const idx = tabOrder.indexOf(activeTab);
-            if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-              e.preventDefault();
-              const next = tabOrder[(idx + (e.key === 'ArrowRight' ? 1 : tabOrder.length - 1)) % tabOrder.length];
-              setActiveTab(next);
-              requestAnimationFrame(() => document.getElementById(`media-tab-${next}`)?.focus());
-            }
+            if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft' && e.key !== 'Home' && e.key !== 'End') return;
+            e.preventDefault();
+            const next =
+              e.key === 'Home'
+                ? tabOrder[0]
+                : e.key === 'End'
+                ? tabOrder[tabOrder.length - 1]
+                : tabOrder[(idx + (e.key === 'ArrowRight' ? 1 : tabOrder.length - 1)) % tabOrder.length];
+            setActiveTab(next);
+            requestAnimationFrame(() => document.getElementById(`media-tab-${next}`)?.focus());
           }}
           className="max-w-6xl mx-auto px-3.5 sm:px-6 flex items-center gap-2 overflow-x-auto py-2 scrollbar-none"
         >
@@ -361,14 +493,15 @@ export default function MediaDetailPage() {
             aria-controls="media-detail-tabpanel"
             onClick={() => setActiveTab('overview')}
             className={cn(
-              'px-4 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap',
+              'min-h-[44px] sm:min-h-0 px-3.5 sm:px-4 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0',
               activeTab === 'overview'
                 ? 'bg-primary text-primary-foreground shadow-sm'
                 : 'text-text-muted hover:text-text-primary hover:bg-surfaceHover'
             )}
           >
-            <Info className="w-3.5 h-3.5" />
-            <span>Übersicht &amp; Fakten</span>
+            <Info className="w-3.5 h-3.5 shrink-0" />
+            <span className="sm:hidden">Übersicht</span>
+            <span className="hidden sm:inline">Übersicht &amp; Fakten</span>
           </button>
 
           <button
@@ -380,14 +513,18 @@ export default function MediaDetailPage() {
             aria-controls="media-detail-tabpanel"
             onClick={() => setActiveTab('cast')}
             className={cn(
-              'px-4 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap',
+              'min-h-[44px] sm:min-h-0 px-3.5 sm:px-4 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0',
               activeTab === 'cast'
                 ? 'bg-primary text-primary-foreground shadow-sm'
                 : 'text-text-muted hover:text-text-primary hover:bg-surfaceHover'
             )}
           >
-            {item.type === 'book' ? <BookOpen className="w-3.5 h-3.5" /> : <Users className="w-3.5 h-3.5" />}
-            <span>
+            {item.type === 'book' ? <BookOpen className="w-3.5 h-3.5 shrink-0" /> : <Users className="w-3.5 h-3.5 shrink-0" />}
+            <span className="sm:hidden">
+              {item.type === 'book' ? 'Autor' : item.type === 'anime' ? 'Cast' : 'Team'}
+              {details.cast.length > 0 ? ` (${details.cast.length})` : ''}
+            </span>
+            <span className="hidden sm:inline">
               {item.type === 'book'
                 ? `Autor & Mitwirkende${details.cast.length > 0 ? ` (${details.cast.length})` : ''}`
                 : item.type === 'anime'
@@ -407,14 +544,15 @@ export default function MediaDetailPage() {
             aria-controls="media-detail-tabpanel"
             onClick={() => setActiveTab('reviews')}
             className={cn(
-              'px-4 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap',
+              'min-h-[44px] sm:min-h-0 px-3.5 sm:px-4 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0',
               activeTab === 'reviews'
                 ? 'bg-primary text-primary-foreground shadow-sm'
                 : 'text-text-muted hover:text-text-primary hover:bg-surfaceHover'
             )}
           >
-            <Award className="w-3.5 h-3.5" />
-            <span>Kritiken &amp; Wertungen{details.reviews.length > 0 ? ` (${details.reviews.length})` : ''}</span>
+            <Award className="w-3.5 h-3.5 shrink-0" />
+            <span className="sm:hidden">Kritiken{details.reviews.length > 0 ? ` (${details.reviews.length})` : ''}</span>
+            <span className="hidden sm:inline">Kritiken &amp; Wertungen{details.reviews.length > 0 ? ` (${details.reviews.length})` : ''}</span>
           </button>
 
           <button
@@ -426,38 +564,59 @@ export default function MediaDetailPage() {
             aria-controls="media-detail-tabpanel"
             onClick={() => setActiveTab('notes')}
             className={cn(
-              'px-4 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap',
+              'min-h-[44px] sm:min-h-0 px-3.5 sm:px-4 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0',
               activeTab === 'notes'
                 ? 'bg-primary text-primary-foreground shadow-sm'
                 : 'text-text-muted hover:text-text-primary hover:bg-surfaceHover'
             )}
           >
-            <MessageSquare className="w-3.5 h-3.5" />
-            <span>Notizen &amp; Fortschritt</span>
+            <MessageSquare className="w-3.5 h-3.5 shrink-0" />
+            <span className="sm:hidden">Notizen</span>
+            <span className="hidden sm:inline">Notizen &amp; Fortschritt</span>
           </button>
         </div>
       </div>
 
       {/* Main Content */}
-      <main
-        id="media-detail-tabpanel"
-        role="tabpanel"
-        aria-labelledby={`media-tab-${activeTab}`}
-        className="max-w-6xl mx-auto px-3.5 sm:px-6 py-6 sm:py-10 pb-20"
-      >
+      <main className="max-w-6xl mx-auto px-3.5 sm:px-6 py-6 sm:py-10 pb-20">
+        <div
+          id="media-detail-tabpanel"
+          role="tabpanel"
+          aria-labelledby={`media-tab-${activeTab}`}
+        >
+        {isEnriching && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="mb-4 px-3.5 py-2 rounded-xl bg-surface border border-border flex items-center gap-2 text-xs text-text-muted"
+          >
+            <span className="w-3.5 h-3.5 border-2 border-primary border-t-transparent rounded-full animate-spin shrink-0" />
+            <span>Metadaten werden aktualisiert…</span>
+          </div>
+        )}
         {enrichError && (
-          <div className="mb-5 p-3 rounded-2xl bg-surface border border-border flex items-center justify-between gap-3 text-xs">
+          <div className="mb-5 p-3 rounded-2xl bg-surface border border-border flex flex-wrap items-center justify-between gap-3 text-xs">
             <span className="text-text-muted">
               Zusätzliche Katalog-Metadaten konnten nicht geladen werden.
             </span>
-            <button
-              type="button"
-              onClick={() => runEnrichment(item, true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surfaceHover hover:bg-border text-text-primary font-semibold border border-border transition-colors shrink-0"
-            >
-              <RotateCcw className="w-3 h-3" />
-              <span>Metadaten aktualisieren</span>
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setIsEditModalOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface hover:bg-surfaceHover text-text-primary font-semibold border border-border transition-colors shrink-0"
+              >
+                <Edit2 className="w-3 h-3" />
+                <span>Manuell bearbeiten</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => runEnrichment(item, true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surfaceHover hover:bg-border text-text-primary font-semibold border border-border transition-colors shrink-0"
+              >
+                <RotateCcw className="w-3 h-3" />
+                <span>Metadaten aktualisieren</span>
+              </button>
+            </div>
           </div>
         )}
         {activeTab === 'overview' && (
@@ -475,9 +634,6 @@ export default function MediaDetailPage() {
           <MediaReviewsTab
             item={item}
             details={details}
-            hoverRating={hoverRating}
-            onHoverRating={setHoverRating}
-            onSetRating={(val) => setRating(item.id, val)}
             onGoToNotes={() => setActiveTab('notes')}
           />
         )}
@@ -486,23 +642,21 @@ export default function MediaDetailPage() {
           <MediaNotesTab
             item={item}
             personalNotes={personalNotes}
-            onNotesChange={setPersonalNotes}
+            onNotesChange={(val) => {
+              pendingNotesRef.current = { id: item.id, notes: val };
+              setPersonalNotes(val);
+              setIsNotesDirty(true);
+            }}
             onSaveNotes={handleSaveNotesClick}
             notesSavedFeedback={notesSavedFeedback}
-            hoverRating={hoverRating}
-            onHoverRating={setHoverRating}
-            onSetRating={(val) => setRating(item.id, val)}
-            onIncrement={(amount) => quickIncrement(item.id, amount)}
-            onDecrement={(amount) => quickDecrement(item.id, amount)}
-            onToggleGameStory={() => toggleGameStory(item.id)}
-            onToggleGame100={() => toggleGame100(item.id)}
-            onToggleGameAchievements={() => toggleGameAchievements(item.id)}
+            isNotesDirty={isNotesDirty}
             onUpdateDiary={(updates) => saveEdit(item.id, updates)}
             availableCustomLists={customLists}
             onToggleCustomList={(listName) => toggleItemCustomList(item.id, listName)}
             onCreateCustomList={(listName) => createCustomList(listName)}
           />
         )}
+        </div>
       </main>
 
       <EditMediaModal
@@ -517,6 +671,8 @@ export default function MediaDetailPage() {
         availableCustomLists={customLists}
         onCreateCustomList={createCustomList}
       />
+
+      <HelpModal isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)} />
     </div>
   );
 }

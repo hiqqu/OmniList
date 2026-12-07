@@ -1,3 +1,5 @@
+'use client';
+
 import React from 'react';
 import Link from 'next/link';
 import {
@@ -15,8 +17,11 @@ import {
   Command,
   CheckCircle2,
   Flame,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { LegalFooter } from '@/components/LegalFooter';
+import { useTheme } from '@/context/ThemeContext';
 
 const CATEGORIES = [
   {
@@ -91,6 +96,7 @@ const FEATURES = [
 ];
 
 export default function WelcomePage() {
+  const { resolvedTheme, toggleTheme } = useTheme();
   return (
     <div className="min-h-screen bg-background text-text-primary flex flex-col">
       {/* Top Navbar */}
@@ -101,7 +107,7 @@ export default function WelcomePage() {
               <Radar className="w-5 h-5 text-[#c8e636]" />
             </div>
             <div>
-              <span className="font-bold text-base tracking-tight text-text-primary block leading-none">
+              <span className="font-display font-extrabold text-xl uppercase tracking-tight text-text-primary block leading-none">
                 OmniList
               </span>
               <span className="text-[11px] text-text-muted">Medien-Tracker &amp; Radar</span>
@@ -110,7 +116,7 @@ export default function WelcomePage() {
 
           <div className="flex items-center gap-3 sm:gap-5 text-xs font-semibold">
             <a href="#features" className="hidden sm:inline text-text-muted hover:text-text-primary transition-colors">
-              Features
+              Funktionen
             </a>
             <Link href="/impressum" className="hidden md:inline text-text-muted hover:text-text-primary transition-colors">
               Impressum
@@ -118,9 +124,17 @@ export default function WelcomePage() {
             <Link href="/datenschutz" className="hidden md:inline text-text-muted hover:text-text-primary transition-colors">
               Datenschutz
             </Link>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={resolvedTheme === 'dark' ? 'Zum hellen Design wechseln' : 'Zum dunklen Design wechseln'}
+              className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-2 rounded-full bg-surface hover:bg-surfaceHover text-text-muted hover:text-text-primary border border-border transition-colors"
+            >
+              {resolvedTheme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground font-bold shadow-sm transition-all active:scale-95"
+              className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-0 px-4 py-2 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground font-bold shadow-sm transition-all active:scale-95"
             >
               <span>App öffnen</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -132,7 +146,6 @@ export default function WelcomePage() {
       <main className="flex-1">
         {/* Hero */}
         <section className="relative overflow-hidden border-b border-border">
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(56,189,248,0.12),transparent_60%)] pointer-events-none" />
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24 relative z-10">
             <div className="max-w-3xl mx-auto text-center space-y-6">
               <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-surface border border-border text-xs font-semibold text-text-primary">
@@ -188,7 +201,7 @@ export default function WelcomePage() {
         {/* 5 Categories */}
         <section className="max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-16 space-y-8">
           <div className="text-center space-y-2">
-            <h2 className="text-xl sm:text-2xl font-bold text-text-primary">
+            <h2 className="font-display text-2xl sm:text-3xl font-extrabold uppercase tracking-tight text-text-primary">
               Spezialisiert auf fünf Medienwelten
             </h2>
             <p className="text-xs sm:text-sm text-text-muted">
@@ -200,7 +213,7 @@ export default function WelcomePage() {
             {CATEGORIES.map((cat) => (
               <div
                 key={cat.label}
-                className="p-5 rounded-2xl bg-surface border border-border space-y-3 hover:border-border transition-colors"
+                className="p-5 rounded-2xl bg-surface border border-border space-y-3 hover:border-primary/40 transition-colors"
               >
                 <div className={`w-10 h-10 rounded-xl border flex items-center justify-center ${cat.tone}`}>
                   {cat.icon}
@@ -216,7 +229,7 @@ export default function WelcomePage() {
         <section id="features" className="border-t border-border bg-surface/60">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-20 space-y-10">
             <div className="text-center space-y-2">
-              <h2 className="text-xl sm:text-2xl font-bold text-text-primary">
+              <h2 className="font-display text-2xl sm:text-3xl font-extrabold uppercase tracking-tight text-text-primary">
                 Durchdachte Werkzeuge für große Sammlungen
               </h2>
               <p className="text-xs sm:text-sm text-text-muted">

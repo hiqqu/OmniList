@@ -106,7 +106,7 @@ export function filterAndSortMedia(
         if (st === 'live_service') return isLive;
         if (st === 'completed') return !isLive && item.status === 'completed';
         if (st === 'in_progress') {
-          if (isLive) return item.status !== 'planned';
+          if (isLive) return item.status !== 'planned' && item.status !== 'not_interested';
           return item.status === 'in_progress';
         }
         return item.status === st;
@@ -256,7 +256,7 @@ export function filterAndSortMedia(
     // Rating filter
     if (filters.ratings.length > 0) {
       const score = getMediaMetacriticScore(item) ?? 0;
-      const userRating = item.rating ?? item.communityRating ?? 0;
+      const userRating = item.rating ?? 0;
       const matchesRating = filters.ratings.some((r) => {
         if (r === '90') return score >= 90;
         if (r === '80') return score >= 80;
@@ -418,7 +418,13 @@ export function groupMediaItems(
     }
     for (const item of items) {
       const isLive = isLiveServiceGame(item);
-      const key = isLive ? 'live_service' : item.status;
+      const key = isLive
+        ? item.status === 'planned'
+          ? 'planned'
+          : item.status === 'not_interested'
+          ? 'not_interested'
+          : 'live_service'
+        : item.status;
       const group = groupsMap.get(key) || groupsMap.get('in_progress')!;
       group.items.push(item);
     }
@@ -542,9 +548,8 @@ export function computeLibraryStats(media: MediaItem[]): LibraryAnalytics {
       }
     }
 
-    const yearSource = item.finishedAt || item.releaseDate;
-    if (yearSource && item.status === 'completed') {
-      const m = yearSource.match(/\b(19\d\d|20\d\d)\b/);
+    if (item.finishedAt && item.status === 'completed') {
+      const m = item.finishedAt.match(/\b(19\d\d|20\d\d)\b/);
       if (m) {
         yearCounts.set(m[1], (yearCounts.get(m[1]) || 0) + 1);
       }

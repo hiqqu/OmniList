@@ -37,7 +37,7 @@ export const LegalFooter: React.FC<{ compact?: boolean }> = ({ compact = false }
             Statistiken
           </Link>
           <Link href="/darkmode" className="hover:text-text-primary transition-colors">
-            Dark Mode
+            Darstellung
           </Link>
           <Link href="/impressum" className="hover:text-text-primary transition-colors">
             Impressum

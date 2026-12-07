@@ -170,7 +170,7 @@ export const BackupImportTab: React.FC<BackupImportTabProps> = ({
           <button
             type="button"
             onClick={handleDownloadFile}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition-all active:scale-95 shrink-0"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground font-bold text-xs transition-all active:scale-95 shrink-0"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Exportieren (.json)</span>
@@ -210,7 +210,7 @@ export const BackupImportTab: React.FC<BackupImportTabProps> = ({
               id="import-format-select"
               value={importFormat}
               onChange={(e) => setImportFormat(e.target.value as ImportFormat)}
-              className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-xs text-text-primary focus:outline-none focus:border-sky-500"
+              className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-xs text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 focus:border-sky-500"
             >
               <option value="auto">Automatisch erkennen</option>
               <option value="omnilist-json">OmniList JSON Backup</option>

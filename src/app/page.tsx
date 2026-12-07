@@ -68,6 +68,17 @@ const HelpModal = dynamic(
 );
 
 const STORAGE_VIEW_MODE_KEY = 'omnilist_view_mode_v1';
+const DASHBOARD_SESSION_STATE_KEY = 'omnilist_dashboard_state_v1';
+
+interface DashboardSessionState {
+  currentView: 'dashboard' | 'sequel_radar';
+  selectedType: MediaType | 'all';
+  searchQuery: string;
+  sortBy: GalaxySortKey;
+  sortDirection: 'asc' | 'desc';
+  groupBy: GalaxyGroupKey;
+  filters: GalaxyFilterState;
+}
 
 export default function HomePage() {
   const {
@@ -111,6 +122,12 @@ export default function HomePage() {
     handleAllRestored,
   } = useLibrary();
 
+  const handleSortChange = useCallback((nextSort: GalaxySortKey) => {
+    setSortBy(nextSort);
+    const naturallyAscending = ['title', 'genre', 'platform', 'tags'].includes(nextSort);
+    setSortDirection(naturallyAscending ? 'asc' : 'desc');
+  }, []);
+
   // Navigation & View Mode
   const [currentView, setCurrentView] = useState<'dashboard' | 'sequel_radar'>('dashboard');
   const [selectedType, setSelectedType] = useState<MediaType | 'all'>('all');
@@ -142,19 +159,77 @@ export default function HomePage() {
   const resetModalTrapRef = useFocusTrap<HTMLDivElement>(isResetModalOpen);
   const bulkDeleteModalTrapRef = useFocusTrap<HTMLDivElement>(isBulkDeleteModalOpen);
 
-  // Persist ViewMode preference
+  // Persist ViewMode & Dashboard Filter State across navigation
+  const [hasRestoredSession, setHasRestoredSession] = useState(false);
+
   useEffect(() => {
     const savedMode = safeGetItem(STORAGE_VIEW_MODE_KEY);
     if (savedMode === 'grid' || savedMode === 'list') {
       setViewMode(savedMode);
     }
+    try {
+      const rawSession = sessionStorage.getItem(DASHBOARD_SESSION_STATE_KEY);
+      if (rawSession) {
+        const parsed = JSON.parse(rawSession) as Partial<DashboardSessionState>;
+        if (parsed.currentView === 'dashboard' || parsed.currentView === 'sequel_radar') {
+          setCurrentView(parsed.currentView);
+        }
+        if (parsed.selectedType) setSelectedType(parsed.selectedType);
+        if (typeof parsed.searchQuery === 'string') setSearchQuery(parsed.searchQuery);
+        if (parsed.sortBy) setSortBy(parsed.sortBy);
+        if (parsed.sortDirection === 'asc' || parsed.sortDirection === 'desc') {
+          setSortDirection(parsed.sortDirection);
+        }
+        if (parsed.groupBy) setGroupBy(parsed.groupBy);
+        if (parsed.filters) setFilters({ ...DEFAULT_FILTERS, ...parsed.filters });
+      }
+    } catch {
+      // ignore sessionStorage errors
+    } finally {
+      setHasRestoredSession(true);
+    }
+
+    try {
+      const pendingRaw = sessionStorage.getItem('omnilist_pending_dashboard_action_v1');
+      if (pendingRaw) {
+        sessionStorage.removeItem('omnilist_pending_dashboard_action_v1');
+        const pending = JSON.parse(pendingRaw) as { type?: string; query?: string };
+        if (pending.type === 'add') {
+          setAddModalInitialQuery(pending.query);
+          setIsAddModalOpen(true);
+        } else if (pending.type === 'sync') {
+          setSyncInitialTab(undefined);
+          setIsSyncModalOpen(true);
+        } else if (pending.type === 'trash') {
+          setIsTrashModalOpen(true);
+        }
+      }
+    } catch {
+      // ignore pending action error
+    }
   }, []);
 
+  useEffect(() => {
+    if (!hasRestoredSession) return;
+    try {
+      const payload: DashboardSessionState = {
+        currentView,
+        selectedType,
+        searchQuery,
+        sortBy,
+        sortDirection,
+        groupBy,
+        filters,
+      };
+      sessionStorage.setItem(DASHBOARD_SESSION_STATE_KEY, JSON.stringify(payload));
+    } catch {
+      // ignore sessionStorage errors
+    }
+  }, [hasRestoredSession, currentView, selectedType, searchQuery, sortBy, sortDirection, groupBy, filters]);
+
   const handleViewModeChange = useCallback((mode: ViewMode) => {
-    runViewTransition(() => {
-      setViewMode(mode);
-      safeSetItem(STORAGE_VIEW_MODE_KEY, mode);
-    });
+    setViewMode(mode);
+    safeSetItem(STORAGE_VIEW_MODE_KEY, mode);
   }, []);
 
   // Global Ctrl+K / Cmd+K Command Palette & / Search Focus Shortcuts
@@ -272,6 +347,19 @@ export default function HomePage() {
       types: [],
     }));
   }, [filters.platforms.length, filters.consoles.length, filters.activity, sortBy, groupBy, addToast]);
+
+  const handleSelectStatsBarStatus = useCallback((status: MediaStatus | 'all') => {
+    setFilters((prev) => {
+      if (status === 'all') {
+        return { ...prev, statuses: [] };
+      }
+      const isAlreadyOnlyThis = prev.statuses.length === 1 && prev.statuses[0] === status;
+      return {
+        ...prev,
+        statuses: isAlreadyOnlyThis ? [] : [status],
+      };
+    });
+  }, []);
 
   // Toggle status inside unified filters.statuses
   const handleToggleSidebarStatus = useCallback((status: MediaStatus | 'all') => {
@@ -502,15 +590,18 @@ export default function HomePage() {
           sortBy={sortBy}
           sortDirection={sortDirection}
           groupBy={groupBy}
-          onSortChange={setSortBy}
+          onSortChange={handleSortChange}
           onDirectionToggle={() => setSortDirection((d) => (d === 'asc' ? 'desc' : 'asc'))}
           onGroupChange={setGroupBy}
           filters={filters}
           onFilterChange={setFilters}
           onResetFilters={handleResetAllFilters}
+          onResetDropdownFilters={() => setFilters(DEFAULT_FILTERS)}
           availableTags={availableTags}
           availableCustomLists={customLists}
           activeType={selectedType}
+          isEmptyLibrary={media.length === 0}
+          isRadarView={currentView === 'sequel_radar'}
           onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
           onOpenAddModal={() => {
             setAddModalInitialQuery(undefined);
@@ -528,7 +619,7 @@ export default function HomePage() {
                     sequels={unownedSequels}
                     selectedType={selectedType}
                     activeStatuses={filters.statuses as MediaStatus[]}
-                    onSelectStatus={handleToggleSidebarStatus}
+                    onSelectStatus={handleSelectStatsBarStatus}
                     onOpenSequelRadar={() => setCurrentView('sequel_radar')}
                   />
 
@@ -593,7 +684,7 @@ export default function HomePage() {
                       className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                     >
                       <Plus className="w-3.5 h-3.5" />
-                      <span>Medium hinzufügen</span>
+                      <span>Erstes Medium suchen</span>
                     </button>
                     <button
                       type="button"
@@ -603,7 +694,17 @@ export default function HomePage() {
                       }}
                       className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-surfaceHover hover:bg-border text-text-primary text-xs font-bold border border-border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
                     >
-                      <span>Sync &amp; Import starten</span>
+                      <span>Listen importieren (CSV/JSON)</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSyncInitialTab('gaming');
+                        setIsSyncModalOpen(true);
+                      }}
+                      className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-surfaceHover hover:bg-border text-text-primary text-xs font-bold border border-border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                    >
+                      <span>Gaming-Accounts verbinden</span>
                     </button>
                   </div>
                   <div>
@@ -704,10 +805,6 @@ export default function HomePage() {
                               onUpdateStatus={updateStatus}
                               onSetRating={setRating}
                               onToggleOwned={toggleOwned}
-                              onToggleLiveService={toggleLiveService}
-                              onToggleGameStory={toggleGameStory}
-                              onToggleGame100={toggleGame100}
-                              onToggleGameAchievements={toggleGameAchievements}
                               onEdit={setEditingItem}
                               onDelete={deleteMedia}
                               selectionMode={selectionMode}
@@ -851,6 +948,7 @@ export default function HomePage() {
         >
           <div
             ref={resetModalTrapRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-labelledby="reset-modal-title"
@@ -905,6 +1003,7 @@ export default function HomePage() {
         >
           <div
             ref={bulkDeleteModalTrapRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-labelledby="bulk-delete-modal-title"

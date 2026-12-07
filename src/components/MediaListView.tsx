@@ -22,6 +22,14 @@ import { getGamePlatformBadgeInfo } from '@/lib/game-import';
 import { isLiveServiceGame } from '@/lib/live-service';
 import { getPosterTransitionName, navigateWithViewTransition } from '@/lib/view-transitions';
 
+const typeProgressColors: Record<MediaItem['type'], string> = {
+  movie: 'bg-rose-500',
+  show: 'bg-amber-500',
+  anime: 'bg-sky-500',
+  book: 'bg-orange-500',
+  game: 'bg-purple-500',
+};
+
 interface MediaListViewProps {
   items: MediaItem[];
   onQuickIncrement: (id: string) => void;
@@ -58,7 +66,7 @@ export const MediaListView: React.FC<MediaListViewProps> = React.memo(({
         <span className="text-right">Aktionen</span>
       </div>
 
-      <div className="divide-y divide-border">
+      <div className="divide-y divide-border md:divide-y-0 md:grid md:grid-cols-2 lg:block lg:divide-y lg:divide-border">
         {items.map((item) => {
           const typeBadge = getMediaTypeBadge(item.type);
           const isGame = item.type === 'game';
@@ -74,7 +82,10 @@ export const MediaListView: React.FC<MediaListViewProps> = React.memo(({
           const pct = total > 0 ? Math.min(100, Math.round((current / total) * 100)) : 0;
           const isCompleted =
             !isLiveService &&
-            (item.status === 'completed' || (total > 0 && current >= total && !isGame));
+            (item.status === 'completed' ||
+              (isGame
+                ? Boolean(item.gameTracker?.storyCompleted || item.gameTracker?.completionist100)
+                : total > 0 && current >= total));
 
           const displayCover =
             !item.coverUrl || item.coverUrl.includes('images.unsplash.com')
@@ -85,7 +96,7 @@ export const MediaListView: React.FC<MediaListViewProps> = React.memo(({
             <div
               key={item.id}
               className={cn(
-                'grid grid-cols-1 lg:grid-cols-[minmax(0,2.2fr)_125px_145px_minmax(0,1.4fr)_150px_84px] items-center gap-3 px-4 py-2.5 transition-colors hover:bg-surfaceHover',
+                'grid grid-cols-1 lg:grid-cols-[minmax(0,2.2fr)_125px_145px_minmax(0,1.4fr)_150px_84px] items-center gap-3 px-4 py-2.5 md:border-b md:border-r lg:border-r-0 lg:border-b-0 border-border transition-colors hover:bg-surfaceHover',
                 isSelected && 'bg-accent/20'
               )}
             >
@@ -284,7 +295,7 @@ export const MediaListView: React.FC<MediaListViewProps> = React.memo(({
                       <div
                         className={cn(
                           'h-full rounded-full transition-all',
-                          isCompleted ? 'bg-emerald-500' : isGame ? 'bg-purple-500' : 'bg-sky-500'
+                          isCompleted ? 'bg-emerald-500' : typeProgressColors[item.type]
                         )}
                         style={{
                           width: isGame
@@ -344,16 +355,18 @@ export const MediaListView: React.FC<MediaListViewProps> = React.memo(({
                     }}
                     className="flex items-center gap-0.5"
                   >
-                    {[1, 2, 3, 4, 5].map((star) => (
+                    {[1, 2, 3, 4, 5].map((star) => {
+                      const activeStar = item.rating ? Math.min(5, Math.max(1, Math.round(item.rating))) : 1;
+                      return (
                       <button
                         key={star}
                         type="button"
                         role="radio"
-                        tabIndex={(item.rating ? item.rating === star : star === 1) ? 0 : -1}
-                        aria-checked={item.rating === star}
+                        tabIndex={star === activeStar ? 0 : -1}
+                        aria-checked={Math.round(item.rating || 0) === star}
                         onClick={() => onSetRating(item.id, item.rating === star ? 0 : star)}
-                        aria-label={`${star} Sterne bewerten`}
-                        className="p-1.5 sm:p-1 hover:scale-110 transition-transform rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                        aria-label={`${star} ${star === 1 ? 'Stern' : 'Sterne'} bewerten`}
+                        className="p-1.5 hover:scale-110 transition-transform rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                       >
                         <Star
                           className={cn(
@@ -364,7 +377,8 @@ export const MediaListView: React.FC<MediaListViewProps> = React.memo(({
                           )}
                         />
                       </button>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
                 {metacriticScore !== null && metacriticStyle && (
