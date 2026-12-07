@@ -60,7 +60,7 @@ export default function StatsPage() {
       <header className="sticky top-0 z-30 bg-background/90 backdrop-blur-md border-b border-border px-4 sm:px-6 h-14 flex items-center">
         <div className="max-w-6xl mx-auto w-full flex items-center justify-between gap-3">
           <Link
-            href="/"
+            href="/sammlung"
             className="inline-flex items-center gap-2 min-h-[44px] sm:min-h-0 px-3.5 py-1.5 rounded-full bg-surface hover:bg-surfaceHover border border-border text-xs font-bold text-text-primary hover:text-text-primary transition-all"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -106,7 +106,7 @@ export default function StatsPage() {
               </p>
             </div>
             <Link
-              href="/"
+              href="/sammlung"
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-bold transition-all active:scale-95"
             >
               <span>Sammlung öffnen &amp; erstes Medium hinzufügen</span>

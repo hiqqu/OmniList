@@ -8,14 +8,14 @@
   --bg-surface: 255 255 255;
   --bg-surface-hover: 231 231 231;
   --border-subtle: 212 212 212;
-  --text-primary: 0 0 0;
+  --text-primary: 31 31 35;
   --text-muted: 89 89 89;
-  --color-primary: 0 0 0;
-  --color-primary-hover: 26 26 26;
-  --color-primary-glow: rgba(0, 0, 0, 0.12);
+  --color-primary: 39 39 42;
+  --color-primary-hover: 63 63 70;
+  --color-primary-glow: rgba(39, 39, 42, 0.14);
   --color-primary-foreground: 255 255 255;
   --color-accent: 200 230 54;
-  --color-accent-foreground: 0 0 0;
+  --color-accent-foreground: 31 31 35;
 }
 
 html.dark {

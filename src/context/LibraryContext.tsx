@@ -360,13 +360,20 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
     };
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
-    // Background enrichment for games missing Metacritic score
+    // Background enrichment for games missing Metacritic score & books missing real cover art
     const unratedGames = activeMedia.filter(
       (m) => m.type === 'game' && (!m.metacritic || m.metacritic <= 0)
     );
-    if (unratedGames.length > 0) {
-      Promise.all(
-        unratedGames.slice(0, 8).map(async (g) => {
+    const booksNeedingCovers = activeMedia.filter(
+      (m) =>
+        m.type === 'book' &&
+        (!m.coverUrl ||
+          m.coverUrl.startsWith('data:image/svg+xml') ||
+          m.coverUrl.includes('covers.openlibrary.org/b/isbn/'))
+    );
+    if (unratedGames.length > 0 || booksNeedingCovers.length > 0) {
+      Promise.all([
+        ...unratedGames.slice(0, 8).map(async (g) => {
           try {
             const query = new URLSearchParams({
               type: 'game',
@@ -396,8 +403,29 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
           } catch {
             // ignore optional background enrichment error / abort
           }
-        })
-      );
+        }),
+        ...booksNeedingCovers.slice(0, 8).map(async (b) => {
+          try {
+            const query = new URLSearchParams({
+              type: 'book',
+              title: b.title,
+              ...(b.isbn ? { isbn: b.isbn } : {}),
+            });
+            const res = await fetch(`/api/enrich?${query.toString()}`, {
+              signal: controller.signal,
+            });
+            if (cancelled || !res.ok) return;
+            const data = await res.json();
+            if (cancelled || !data?.coverUrl) return;
+            const updated = updateMediaItem(b.id, { coverUrl: data.coverUrl });
+            if (updated && !cancelled) {
+              setMedia((prev) => prev.map((item) => (item.id === b.id ? updated : item)));
+            }
+          } catch {
+            // ignore optional background cover backfill error
+          }
+        }),
+      ]);
     }
 
     return () => {

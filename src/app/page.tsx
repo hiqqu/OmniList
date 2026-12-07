@@ -1,1066 +1,542 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useCallback, useDeferredValue } from 'react';
-import dynamic from 'next/dynamic';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import {
+  Radar,
+  Film,
+  Tv,
+  Sparkles,
+  BookOpen,
+  Gamepad2,
+  ArrowRight,
+  ShieldCheck,
+  BarChart3,
+  Command,
+  CheckCircle2,
+  Sun,
+  Moon,
   Plus,
-  Search,
-  Layers,
-  RotateCcw,
+  Check,
+  HardDrive,
+  Lock,
 } from 'lucide-react';
-import {
-  MediaItem,
-  MediaStatus,
-  MediaType,
-  GalaxySortKey,
-  GalaxyGroupKey,
-  GalaxyFilterState,
-  ViewMode,
-} from '@/types/media';
-import { useLibrary } from '@/context/LibraryContext';
-import {
-  DEFAULT_FILTERS,
-  filterAndSortMedia,
-  groupMediaItems,
-  isAnyFilterActive,
-} from '@/lib/library-filters';
-import { resolveGamePlatform } from '@/lib/game-import';
-import { getItemGameConnections } from '@/lib/gaming-sync';
-import { MultiPlatformDeleteModal } from '@/components/MultiPlatformDeleteModal';
-import { runViewTransition } from '@/lib/view-transitions';
-import { useFocusTrap } from '@/lib/use-focus-trap';
-import { safeGetItem, safeSetItem } from '@/lib/storage';
-import { Sidebar } from '@/components/Sidebar';
-import { Header } from '@/components/Header';
-import { MobileNav } from '@/components/MobileNav';
-import { StatsBar } from '@/components/StatsBar';
-import { LibraryToolbar } from '@/components/LibraryToolbar';
-import { MediaCard } from '@/components/MediaCard';
-import { MediaListView } from '@/components/MediaListView';
 import { LegalFooter } from '@/components/LegalFooter';
+import { useTheme } from '@/context/ThemeContext';
+import { InteractiveHeroPreview } from '@/components/welcome/InteractiveHeroPreview';
+import { SyncHubDiagram } from '@/components/welcome/SyncHubDiagram';
 
-const SequelRadarView = dynamic(
-  () => import('@/components/SequelRadarView').then((m) => m.SequelRadarView),
-  { ssr: false }
-);
-const AddMediaDialog = dynamic(
-  () => import('@/components/AddMediaDialog').then((m) => m.AddMediaDialog),
-  { ssr: false }
-);
-const EditMediaModal = dynamic(
-  () => import('@/components/EditMediaModal').then((m) => m.EditMediaModal),
-  { ssr: false }
-);
-const SyncModal = dynamic(
-  () => import('@/components/SyncModal').then((m) => m.SyncModal),
-  { ssr: false }
-);
-const TrashModal = dynamic(
-  () => import('@/components/TrashModal').then((m) => m.TrashModal),
-  { ssr: false }
-);
-const CommandPalette = dynamic(
-  () => import('@/components/CommandPalette').then((m) => m.CommandPalette),
-  { ssr: false }
-);
-const HelpModal = dynamic(
-  () => import('@/components/HelpModal').then((m) => m.HelpModal),
-  { ssr: false }
-);
-
-const STORAGE_VIEW_MODE_KEY = 'omnilist_view_mode_v1';
-const DASHBOARD_SESSION_STATE_KEY = 'omnilist_dashboard_state_v1';
-
-interface DashboardSessionState {
-  currentView: 'dashboard' | 'sequel_radar';
-  selectedType: MediaType | 'all';
-  searchQuery: string;
-  sortBy: GalaxySortKey;
-  sortDirection: 'asc' | 'desc';
-  groupBy: GalaxyGroupKey;
-  filters: GalaxyFilterState;
+interface RadarFeedItem {
+  id: string;
+  sourceTitle: string;
+  sourceStatus: string;
+  detectedTitle: string;
+  detectedMeta: string;
+  category: string;
 }
 
-export default function HomePage() {
-  const {
-    media,
-    sequels,
-    unownedSequels,
-    trashCount,
-    customLists,
-    isLoaded,
-    isCheckingSequels,
-    isQuickGamingSyncing,
-    addToast,
-    refreshFromStorage,
-    addMedia,
-    saveEdit,
-    deleteMedia,
-    unlinkGamePlatform,
-    quickIncrement,
-    quickDecrement,
-    updateStatus,
-    toggleOwned,
-    toggleLiveService,
-    toggleGameStory,
-    toggleGame100,
-    toggleGameAchievements,
-    setRating,
-    bulkUpdateStatus,
-    bulkSetOwned,
-    bulkAssignList,
-    bulkDeleteMedia,
-    createCustomList,
-    deleteCustomList,
-    acceptSequelItem,
-    dismissSequelItem,
-    dismissAllSequelItems,
-    checkSequels,
-    quickGamingSync,
-    applySync,
-    resetLibrary,
-    handleItemRestored,
-    handleSequelRestored,
-    handleAllRestored,
-  } = useLibrary();
+const RADAR_FEED: RadarFeedItem[] = [
+  {
+    id: 'rf-1',
+    sourceTitle: 'Severance · Staffel 2',
+    sourceStatus: 'Laufend (E07/10)',
+    detectedTitle: 'Severance · Staffel 3',
+    detectedMeta: 'Angekündigt · TVmaze',
+    category: 'Serie',
+  },
+  {
+    id: 'rf-2',
+    sourceTitle: 'Dune: Part Two',
+    sourceStatus: 'Abgeschlossen (166 Min.)',
+    detectedTitle: 'Dune: Messiah',
+    detectedMeta: 'Kinostart 2026 · TMDB',
+    category: 'Film',
+  },
+  {
+    id: 'rf-3',
+    sourceTitle: 'Frieren',
+    sourceStatus: 'Abgeschlossen (28/28 Ep.)',
+    detectedTitle: 'Frieren · Staffel 2',
+    detectedMeta: 'Bestätigt · AniList',
+    category: 'Anime',
+  },
+];
 
-  const handleSortChange = useCallback((nextSort: GalaxySortKey) => {
-    setSortBy(nextSort);
-    const naturallyAscending = ['title', 'genre', 'platform', 'tags'].includes(nextSort);
-    setSortDirection(naturallyAscending ? 'asc' : 'desc');
-  }, []);
+const MEDIA_WORLDS = [
+  {
+    index: '01',
+    title: 'Filme',
+    unit: 'Minuten',
+    description: 'Laufzeit in Minuten, Kinoreleases, Watchlist & Bewertungen.',
+    icon: <Film className="w-4 h-4 text-rose-700 dark:text-rose-400" />,
+    dotClass: 'bg-rose-600 dark:bg-rose-400',
+    fragmentLabel: '112 / 166 Min.',
+    fragmentBadge: 'TMDB · OMDb',
+  },
+  {
+    index: '02',
+    title: 'Serien',
+    unit: 'Staffeln & Ep.',
+    description: 'Automatische Staffel-Erkennung und schneller Episoden-Sprung.',
+    icon: <Tv className="w-4 h-4 text-amber-700 dark:text-amber-400" />,
+    dotClass: 'bg-amber-600 dark:bg-amber-400',
+    fragmentLabel: 'S02 · E07/10',
+    fragmentBadge: 'TVmaze · +1',
+  },
+  {
+    index: '03',
+    title: 'Anime',
+    unit: 'AniList-Format',
+    description: 'TV, Film & OVA getrennt filterbar mit AniList-Metadaten & Score.',
+    icon: <Sparkles className="w-4 h-4 text-sky-700 dark:text-sky-400" />,
+    dotClass: 'bg-sky-600 dark:bg-sky-400',
+    fragmentLabel: 'E18 / 28 · TV',
+    fragmentBadge: 'AniList · MAL',
+  },
+  {
+    index: '04',
+    title: 'Bücher',
+    unit: 'Seiten & ISBN',
+    description: 'Seiten-Fortschritt, ISBN-Editionswahl, Verlage & deutsche Titel.',
+    icon: <BookOpen className="w-4 h-4 text-orange-700 dark:text-orange-400" />,
+    dotClass: 'bg-orange-600 dark:bg-orange-400',
+    fragmentLabel: 'S. 412 / 560',
+    fragmentBadge: 'Open Library · DNB',
+  },
+  {
+    index: '05',
+    title: 'Videospiele',
+    unit: 'Spielzeit & %',
+    description: 'Story, 100 %, Trophäen, Live-Service & „Kein Interesse“-Status.',
+    icon: <Gamepad2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />,
+    dotClass: 'bg-emerald-600 dark:bg-emerald-400',
+    fragmentLabel: '48 Std. · Story 62%',
+    fragmentBadge: 'Steam · PSN · GOG',
+  },
+];
 
-  // Navigation & View Mode
-  const [currentView, setCurrentView] = useState<'dashboard' | 'sequel_radar'>('dashboard');
-  const [selectedType, setSelectedType] = useState<MediaType | 'all'>('all');
-  const [viewMode, setViewMode] = useState<ViewMode>('grid');
-  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+export default function WelcomePage() {
+  const { resolvedTheme, toggleTheme } = useTheme();
+  const [bookmarkedRadarIds, setBookmarkedRadarIds] = useState<string[]>([]);
 
-  // Unified Filter & Sort State
-  const [searchQuery, setSearchQuery] = useState('');
-  const [sortBy, setSortBy] = useState<GalaxySortKey>('date_added');
-  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
-  const [groupBy, setGroupBy] = useState<GalaxyGroupKey>('none');
-  const [filters, setFilters] = useState<GalaxyFilterState>(DEFAULT_FILTERS);
-
-  // Bulk Selection State
-  const [selectionMode, setSelectionMode] = useState(false);
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-
-  // Modals & Palettes
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [addModalInitialQuery, setAddModalInitialQuery] = useState<string | undefined>(undefined);
-  const [editingItem, setEditingItem] = useState<MediaItem | null>(null);
-  const [isSyncModalOpen, setIsSyncModalOpen] = useState(false);
-  const [syncInitialTab, setSyncInitialTab] = useState<'cloud' | 'gaming' | 'file' | undefined>(undefined);
-  const [isTrashModalOpen, setIsTrashModalOpen] = useState(false);
-  const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
-  const [isHelpModalOpen, setIsHelpModalOpen] = useState(false);
-  const [isResetModalOpen, setIsResetModalOpen] = useState(false);
-  const [isBulkDeleteModalOpen, setIsBulkDeleteModalOpen] = useState(false);
-  const [multiDeleteItem, setMultiDeleteItem] = useState<MediaItem | null>(null);
-  const resetModalTrapRef = useFocusTrap<HTMLDivElement>(isResetModalOpen);
-  const bulkDeleteModalTrapRef = useFocusTrap<HTMLDivElement>(isBulkDeleteModalOpen);
-
-  const handleRequestDelete = useCallback(
-    (id: string) => {
-      const target = media.find((m) => m.id === id);
-      if (target && target.type === 'game' && getItemGameConnections(target).length >= 2) {
-        setMultiDeleteItem(target);
-        return;
-      }
-      deleteMedia(id);
-    },
-    [media, deleteMedia]
-  );
-
-  // Persist ViewMode & Dashboard Filter State across navigation
-  const [hasRestoredSession, setHasRestoredSession] = useState(false);
-
-  useEffect(() => {
-    const savedMode = safeGetItem(STORAGE_VIEW_MODE_KEY);
-    if (savedMode === 'grid' || savedMode === 'list') {
-      setViewMode(savedMode);
-    }
-    try {
-      const rawSession = sessionStorage.getItem(DASHBOARD_SESSION_STATE_KEY);
-      if (rawSession) {
-        const parsed = JSON.parse(rawSession) as Partial<DashboardSessionState>;
-        if (parsed.currentView === 'dashboard' || parsed.currentView === 'sequel_radar') {
-          setCurrentView(parsed.currentView);
-        }
-        if (parsed.selectedType) setSelectedType(parsed.selectedType);
-        if (typeof parsed.searchQuery === 'string') setSearchQuery(parsed.searchQuery);
-        if (parsed.sortBy) setSortBy(parsed.sortBy);
-        if (parsed.sortDirection === 'asc' || parsed.sortDirection === 'desc') {
-          setSortDirection(parsed.sortDirection);
-        }
-        if (parsed.groupBy) setGroupBy(parsed.groupBy);
-        if (parsed.filters) setFilters({ ...DEFAULT_FILTERS, ...parsed.filters });
-      }
-    } catch {
-      // ignore sessionStorage errors
-    } finally {
-      setHasRestoredSession(true);
-    }
-
-    try {
-      const pendingRaw = sessionStorage.getItem('omnilist_pending_dashboard_action_v1');
-      if (pendingRaw) {
-        sessionStorage.removeItem('omnilist_pending_dashboard_action_v1');
-        const pending = JSON.parse(pendingRaw) as { type?: string; query?: string };
-        if (pending.type === 'add') {
-          setAddModalInitialQuery(pending.query);
-          setIsAddModalOpen(true);
-        } else if (pending.type === 'sync') {
-          setSyncInitialTab(undefined);
-          setIsSyncModalOpen(true);
-        } else if (pending.type === 'trash') {
-          setIsTrashModalOpen(true);
-        }
-      }
-    } catch {
-      // ignore pending action error
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!hasRestoredSession) return;
-    try {
-      const payload: DashboardSessionState = {
-        currentView,
-        selectedType,
-        searchQuery,
-        sortBy,
-        sortDirection,
-        groupBy,
-        filters,
-      };
-      sessionStorage.setItem(DASHBOARD_SESSION_STATE_KEY, JSON.stringify(payload));
-    } catch {
-      // ignore sessionStorage errors
-    }
-  }, [hasRestoredSession, currentView, selectedType, searchQuery, sortBy, sortDirection, groupBy, filters]);
-
-  const handleViewModeChange = useCallback((mode: ViewMode) => {
-    setViewMode(mode);
-    safeSetItem(STORAGE_VIEW_MODE_KEY, mode);
-  }, []);
-
-  // Global Ctrl+K / Cmd+K Command Palette & / Search Focus Shortcuts
-  useEffect(() => {
-    const handleGlobalKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setIsCommandPaletteOpen((prev) => !prev);
-        return;
-      }
-      if (e.key === 'Escape') {
-        if (
-          isCommandPaletteOpen ||
-          isAddModalOpen ||
-          Boolean(editingItem) ||
-          isSyncModalOpen ||
-          isTrashModalOpen ||
-          isHelpModalOpen ||
-          isMobileSidebarOpen
-        ) {
-          return;
-        }
-        if (isResetModalOpen) {
-          setIsResetModalOpen(false);
-          return;
-        }
-        if (isBulkDeleteModalOpen) {
-          setIsBulkDeleteModalOpen(false);
-          return;
-        }
-        if (selectionMode) {
-          setSelectionMode(false);
-          setSelectedIds(new Set());
-          return;
-        }
-      }
-      const target = e.target as HTMLElement | null;
-      const tag = target?.tagName;
-      const isEditable =
-        tag === 'INPUT' ||
-        tag === 'TEXTAREA' ||
-        tag === 'SELECT' ||
-        Boolean(target?.isContentEditable);
-
-      if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey && !isEditable) {
-        e.preventDefault();
-        document.getElementById('omnilist-search-input')?.focus();
-        return;
-      }
-      if (
-        e.key.toLowerCase() === 'n' &&
-        !e.metaKey &&
-        !e.ctrlKey &&
-        !e.altKey &&
-        !isEditable &&
-        !isCommandPaletteOpen &&
-        !isAddModalOpen &&
-        !editingItem &&
-        !isSyncModalOpen &&
-        !isTrashModalOpen &&
-        !isHelpModalOpen &&
-        !isResetModalOpen &&
-        !isBulkDeleteModalOpen
-      ) {
-        e.preventDefault();
-        setAddModalInitialQuery(undefined);
-        setIsAddModalOpen(true);
-      }
-    };
-    window.addEventListener('keydown', handleGlobalKey);
-    return () => window.removeEventListener('keydown', handleGlobalKey);
-  }, [
-    isResetModalOpen,
-    isBulkDeleteModalOpen,
-    isCommandPaletteOpen,
-    isAddModalOpen,
-    editingItem,
-    isSyncModalOpen,
-    isTrashModalOpen,
-    isHelpModalOpen,
-    isMobileSidebarOpen,
-    selectionMode,
-  ]);
-
-  // Switch category safely (resets game-only filters/sorts when leaving games)
-  const handleSelectType = useCallback((type: MediaType | 'all') => {
-    setSelectedType(type);
-    setSelectedIds(new Set());
-    if (type !== 'game') {
-      const hadGameFilters =
-        filters.platforms.length > 0 ||
-        filters.consoles.length > 0 ||
-        (filters.activity?.length || 0) > 0 ||
-        ['last_played', 'game_time', 'achievements', 'platform'].includes(sortBy) ||
-        groupBy === 'platform';
-
-      if (hadGameFilters) {
-        addToast('info', 'Filter angepasst', 'Spiel-spezifische Filter wurden beim Kategoriewechsel zurückgesetzt.');
-      }
-
-      setSortBy((prev) =>
-        ['last_played', 'game_time', 'achievements', 'platform'].includes(prev) ? 'date_added' : prev
-      );
-      setGroupBy((prev) => (prev === 'platform' ? 'none' : prev));
-    }
-    setFilters((prev) => ({
-      ...prev,
-      platforms: type === 'game' ? prev.platforms : [],
-      consoles: type === 'game' ? prev.consoles : [],
-      activity: type === 'game' ? prev.activity : [],
-      formats: [],
-      bookFormats: [],
-      pageLengths: [],
-      eras: [],
-      types: [],
-    }));
-  }, [filters.platforms.length, filters.consoles.length, filters.activity, sortBy, groupBy, addToast]);
-
-  const handleSelectStatsBarStatus = useCallback((status: MediaStatus | 'all') => {
-    setFilters((prev) => {
-      if (status === 'all') {
-        return { ...prev, statuses: [] };
-      }
-      const isAlreadyOnlyThis = prev.statuses.length === 1 && prev.statuses[0] === status;
-      return {
-        ...prev,
-        statuses: isAlreadyOnlyThis ? [] : [status],
-      };
-    });
-  }, []);
-
-  // Toggle status inside unified filters.statuses
-  const handleToggleSidebarStatus = useCallback((status: MediaStatus | 'all') => {
-    setFilters((prev) => {
-      if (status === 'all') {
-        return { ...prev, statuses: [] };
-      }
-      const exists = prev.statuses.includes(status);
-      return {
-        ...prev,
-        statuses: exists ? prev.statuses.filter((s) => s !== status) : [...prev.statuses, status],
-      };
-    });
-  }, []);
-
-  // Toggle ownership inside unified filters.ownership
-  const handleToggleOnlyOwned = useCallback(() => {
-    setFilters((prev) => {
-      const current = prev.ownership || [];
-      const hasOwned = current.includes('owned');
-      return {
-        ...prev,
-        ownership: hasOwned ? current.filter((o) => o !== 'owned') : [...current, 'owned'],
-      };
-    });
-  }, []);
-
-  // Toggle Custom List filter
-  const handleToggleCustomListFilter = useCallback((listName: string) => {
-    setFilters((prev) => {
-      const current = prev.customLists || [];
-      const has = current.includes(listName);
-      return {
-        ...prev,
-        customLists: has ? current.filter((l) => l !== listName) : [...current, listName],
-      };
-    });
-  }, []);
-
-  const handleResetAllFilters = useCallback(() => {
-    setSelectedType('all');
-    setFilters(DEFAULT_FILTERS);
-    setSearchQuery('');
-    setGroupBy('none');
-  }, []);
-
-  const isFilterActive = useMemo(
-    () => isAnyFilterActive(selectedType, filters, groupBy) || searchQuery.trim().length > 0,
-    [selectedType, filters, groupBy, searchQuery]
-  );
-
-  // Derived collections & facets
-  const deferredSearchQuery = useDeferredValue(searchQuery);
-
-  const filteredAndSortedMedia = useMemo(
-    () =>
-      filterAndSortMedia(media, {
-        selectedType,
-        searchQuery: deferredSearchQuery,
-        sortBy,
-        sortDirection,
-        filters,
-      }),
-    [media, selectedType, deferredSearchQuery, sortBy, sortDirection, filters]
-  );
-
-  const groupedSections = useMemo(
-    () => groupMediaItems(filteredAndSortedMedia, groupBy),
-    [filteredAndSortedMedia, groupBy]
-  );
-
-  const availableTags = useMemo(() => {
-    const tagSet = new Set<string>();
-    const relevant = selectedType === 'all' ? media : media.filter((m) => m.type === selectedType);
-    for (const item of relevant) {
-      item.genres?.forEach((g) => tagSet.add(g));
-    }
-    return Array.from(tagSet).sort((a, b) => a.localeCompare(b, 'de'));
-  }, [media, selectedType]);
-
-  const platformCounts = useMemo(() => {
-    const games = media.filter((m) => m.type === 'game');
-    const counts = { all: games.length, steam: 0, psn: 0, gog: 0, other: 0 };
-    for (const g of games) {
-      const plat = resolveGamePlatform(g);
-      counts[plat]++;
-    }
-    return counts;
-  }, [media]);
-
-  const existingExternalIds = useMemo(() => {
-    const set = new Set<string>();
-    for (const m of media) {
-      if (m.external_id) set.add(m.external_id);
-      if (m.isbn) set.add(`isbn:${m.isbn}`);
-    }
-    return set;
-  }, [media]);
-
-  const existingTitleKeys = useMemo(() => {
-    const set = new Set<string>();
-    for (const m of media) {
-      const norm = m.title.toLowerCase().replace(/[^a-z0-9]/g, '');
-      if (norm) set.add(`${m.type}:${norm}`);
-    }
-    return set;
-  }, [media]);
-
-  // Bulk helpers
-  const visibleIds = useMemo(() => filteredAndSortedMedia.map((m) => m.id), [filteredAndSortedMedia]);
-
-  const handleToggleSelectId = useCallback((id: string) => {
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }, []);
-
-  const handleBulkStatus = (status: MediaStatus) => {
-    bulkUpdateStatus(Array.from(selectedIds), status);
-  };
-
-  const handleBulkOwned = (owned: boolean) => {
-    bulkSetOwned(Array.from(selectedIds), owned);
-  };
-
-  const handleBulkList = (listName: string) => {
-    bulkAssignList(Array.from(selectedIds), listName);
-  };
-
-  const handleBulkDelete = () => {
-    if (selectedIds.size === 0) return;
-    setIsBulkDeleteModalOpen(true);
-  };
-
-  const confirmBulkDelete = () => {
-    bulkDeleteMedia(Array.from(selectedIds));
-    setSelectedIds(new Set());
-    setSelectionMode(false);
-    setIsBulkDeleteModalOpen(false);
-  };
-
-  const handleResetLibraryConfirm = () => {
-    setIsResetModalOpen(true);
-  };
-
-  const handleDownloadBackupJson = () => {
-    const blob = new Blob([JSON.stringify({ media, sequels, customLists }, null, 2)], {
-      type: 'application/json',
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `omnilist-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    addToast('success', 'JSON-Backup heruntergeladen', `${media.length} Einträge lokal gesichert.`);
-  };
-
-  const handleQuickGamingSyncTrigger = () => {
-    quickGamingSync(() => {
-      setSyncInitialTab('gaming');
-      setIsSyncModalOpen(true);
-    });
-  };
-
-  if (!isLoaded) {
-    return (
-      <div
-        role="status"
-        aria-label="Sammlung wird geladen"
-        className="min-h-screen bg-background flex items-center justify-center"
-      >
-        <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-      </div>
+  const toggleRadarBookmark = (id: string) => {
+    setBookmarkedRadarIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
     );
-  }
+  };
 
   return (
-    <div className="min-h-screen bg-background text-text-primary flex">
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-full focus:bg-primary focus:text-primary-foreground focus:text-xs focus:font-bold focus:shadow-xl"
-      >
-        Zum Hauptinhalt springen
-      </a>
-      {/* Persistent Desktop Sidebar + Mobile Drawer */}
-      <Sidebar
-        currentView={currentView}
-        onSelectView={setCurrentView}
-        selectedType={selectedType}
-        onSelectType={handleSelectType}
-        activeStatuses={filters.statuses as MediaStatus[]}
-        onSelectStatus={handleToggleSidebarStatus}
-        onlyOwned={(filters.ownership || []).includes('owned')}
-        onToggleOnlyOwned={handleToggleOnlyOwned}
-        customLists={customLists}
-        activeCustomLists={filters.customLists || []}
-        onToggleCustomList={handleToggleCustomListFilter}
-        onCreateCustomList={createCustomList}
-        onDeleteCustomList={deleteCustomList}
-        sequelCount={unownedSequels.length}
-        totalMediaCount={media.length}
-        trashCount={trashCount}
-        onOpenTrashModal={() => setIsTrashModalOpen(true)}
-        onOpenHelpModal={() => setIsHelpModalOpen(true)}
-        isCheckingSequels={isCheckingSequels}
-        onCheckSequels={checkSequels}
-        onOpenSyncModal={() => {
-          setSyncInitialTab(undefined);
-          setIsSyncModalOpen(true);
-        }}
-        onQuickGamingSync={handleQuickGamingSyncTrigger}
-        isQuickSyncing={isQuickGamingSyncing}
-        isMobileOpen={isMobileSidebarOpen}
-        onCloseMobile={() => setIsMobileSidebarOpen(false)}
-      />
-
-      {/* Main Column */}
-      <div className="flex-1 flex flex-col min-w-0">
-        <Header
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          sortBy={sortBy}
-          sortDirection={sortDirection}
-          groupBy={groupBy}
-          onSortChange={handleSortChange}
-          onDirectionToggle={() => setSortDirection((d) => (d === 'asc' ? 'desc' : 'asc'))}
-          onGroupChange={setGroupBy}
-          filters={filters}
-          onFilterChange={setFilters}
-          onResetFilters={handleResetAllFilters}
-          onResetDropdownFilters={() => setFilters(DEFAULT_FILTERS)}
-          availableTags={availableTags}
-          availableCustomLists={customLists}
-          activeType={selectedType}
-          isEmptyLibrary={media.length === 0}
-          isRadarView={currentView === 'sequel_radar'}
-          onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
-          onOpenAddModal={() => {
-            setAddModalInitialQuery(undefined);
-            setIsAddModalOpen(true);
-          }}
-        />
-
-        <main id="main-content" className="flex-1 p-3 sm:p-4 md:p-6 lg:p-8 max-w-[1920px] w-full mx-auto pb-24 lg:pb-10">
-          {currentView === 'dashboard' ? (
-            <>
-              {media.length > 0 && (
-                <>
-                  <StatsBar
-                    media={media}
-                    sequels={unownedSequels}
-                    selectedType={selectedType}
-                    activeStatuses={filters.statuses as MediaStatus[]}
-                    onSelectStatus={handleSelectStatsBarStatus}
-                    onOpenSequelRadar={() => setCurrentView('sequel_radar')}
-                  />
-
-                  <LibraryToolbar
-                    selectedType={selectedType}
-                    filteredCount={filteredAndSortedMedia.length}
-                    filters={filters}
-                    onFilterChange={setFilters}
-                    groupBy={groupBy}
-                    onGroupChange={setGroupBy}
-                    onResetAll={handleResetAllFilters}
-                    isFilterActive={isFilterActive}
-                    platformCounts={platformCounts}
-                    viewMode={viewMode}
-                    onViewModeChange={handleViewModeChange}
-                    selectionMode={selectionMode}
-                    onToggleSelectionMode={() => {
-                      setSelectionMode((prev) => !prev);
-                      setSelectedIds(new Set());
-                    }}
-                    selectedIds={selectedIds}
-                    visibleIds={visibleIds}
-                    customLists={customLists}
-                    onSelectAllVisible={() => setSelectedIds(new Set(visibleIds))}
-                    onClearSelection={() => setSelectedIds(new Set())}
-                    onExitSelectionMode={() => {
-                      setSelectionMode(false);
-                      setSelectedIds(new Set());
-                    }}
-                    onBulkStatus={handleBulkStatus}
-                    onBulkOwned={handleBulkOwned}
-                    onBulkAssignList={handleBulkList}
-                    onBulkDelete={handleBulkDelete}
-                  />
-                  <div className="sr-only" aria-live="polite">
-                    {filteredAndSortedMedia.length} {filteredAndSortedMedia.length === 1 ? 'Eintrag' : 'Einträge'} angezeigt
-                  </div>
-                </>
-              )}
-
-              {media.length === 0 ? (
-                <div className="py-16 px-4 text-center rounded-3xl bg-surface border border-border space-y-5">
-                  <div className="w-12 h-12 rounded-2xl bg-[#0a0a0a] text-[#c8e636] border border-border flex items-center justify-center mx-auto">
-                    <Plus className="w-6 h-6" />
-                  </div>
-                  <div className="space-y-1.5 max-w-md mx-auto">
-                    <h1 className="font-display text-3xl font-extrabold uppercase tracking-tight text-text-primary">
-                      Starte deine Sammlung
-                    </h1>
-                    <p className="text-xs text-text-muted leading-relaxed">
-                      Verwalte Filme, Serien, Anime, Bücher und Spiele lokal im Browser oder importiere deine Listen direkt aus Letterboxd, AniList, Goodreads sowie Steam,{' '}
-                      <span className="whitespace-nowrap">PlayStation &amp; GOG.</span>
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-center justify-center gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAddModalInitialQuery(undefined);
-                        setIsAddModalOpen(true);
-                      }}
-                      className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>Erstes Medium suchen</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSyncInitialTab('file');
-                        setIsSyncModalOpen(true);
-                      }}
-                      className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-surfaceHover hover:bg-border text-text-primary text-xs font-bold border border-border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
-                    >
-                      <span>Listen importieren (CSV/JSON)</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSyncInitialTab('gaming');
-                        setIsSyncModalOpen(true);
-                      }}
-                      className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-surfaceHover hover:bg-border text-text-primary text-xs font-bold border border-border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
-                    >
-                      <span>Gaming-Accounts verbinden</span>
-                    </button>
-                  </div>
-                  <div>
-                    <Link
-                      href="/welcome"
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-text-muted hover:text-text-primary transition-colors"
-                    >
-                      <span>Kurze Einführung &amp; Überblick</span>
-                      <span aria-hidden="true">&rarr;</span>
-                    </Link>
-                  </div>
-                </div>
-              ) : filteredAndSortedMedia.length === 0 ? (
-                <div className="py-16 px-4 text-center rounded-3xl bg-surface border border-border space-y-4">
-                  <div className="w-12 h-12 rounded-2xl bg-background border border-border flex items-center justify-center mx-auto text-text-muted">
-                    <Search className="w-6 h-6" />
-                  </div>
-                  <div className="space-y-1">
-                    <h2 className="font-display text-xl font-extrabold uppercase tracking-tight text-text-primary">Keine passenden Einträge gefunden</h2>
-                    <p className="text-xs text-text-muted">
-                      {searchQuery.trim()
-                        ? `Für "${searchQuery}" gibt es in deiner Sammlung aktuell keine Treffer.`
-                        : 'Passe deine aktiven Filter an oder füge ein neues Medium hinzu.'}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-center justify-center gap-2.5">
-                    {isFilterActive && (
-                      <button
-                        type="button"
-                        onClick={handleResetAllFilters}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-surfaceHover hover:bg-border text-text-primary text-xs font-bold border border-border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
-                      >
-                        <RotateCcw className="w-3.5 h-3.5" />
-                        <span>Filter zurücksetzen</span>
-                      </button>
-                    )}
-                    {searchQuery.trim() ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setAddModalInitialQuery(searchQuery);
-                          setIsAddModalOpen(true);
-                        }}
-                        className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                        <span>Im Online-Katalog suchen</span>
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setAddModalInitialQuery(undefined);
-                          setIsAddModalOpen(true);
-                        }}
-                        className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                        <span>Medium hinzufügen</span>
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ) : (
-                <div className="space-y-8">
-                  {groupedSections.map((group) => (
-                    <section key={group.key} className="space-y-3">
-                      {group.label && (
-                        <div className="flex items-center gap-2 pb-2 border-b border-border">
-                          <Layers className="w-4 h-4 text-text-primary" />
-                          <h2 className="font-display text-lg font-extrabold uppercase tracking-tight text-text-primary">{group.label}</h2>
-                          <span className="text-[11px] px-2 py-0.5 rounded-full bg-surface border border-border text-text-primary font-bold tabular-nums">
-                            {group.items.length}
-                          </span>
-                        </div>
-                      )}
-
-                      {viewMode === 'list' ? (
-                        <MediaListView
-                          items={group.items}
-                          onQuickIncrement={quickIncrement}
-                          onUpdateStatus={updateStatus}
-                          onSetRating={setRating}
-                          onEdit={setEditingItem}
-                          onDelete={handleRequestDelete}
-                          selectionMode={selectionMode}
-                          selectedIds={selectedIds}
-                          onToggleSelect={handleToggleSelectId}
-                        />
-                      ) : (
-                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3 sm:gap-4 md:gap-5">
-                          {group.items.map((item) => (
-                            <MediaCard
-                              key={item.id}
-                              item={item}
-                              onQuickIncrement={quickIncrement}
-                              onQuickDecrement={quickDecrement}
-                              onUpdateStatus={updateStatus}
-                              onSetRating={setRating}
-                              onToggleOwned={toggleOwned}
-                              onEdit={setEditingItem}
-                              onDelete={handleRequestDelete}
-                              selectionMode={selectionMode}
-                              isSelected={selectedIds.has(item.id)}
-                              onToggleSelect={handleToggleSelectId}
-                            />
-                          ))}
-                        </div>
-                      )}
-                    </section>
-                  ))}
-                </div>
-              )}
-            </>
-          ) : (
-            <SequelRadarView
-              sequels={unownedSequels}
-              isCheckingSequels={isCheckingSequels}
-              onCheckSequels={checkSequels}
-              onAcceptSequel={(seq, st) => acceptSequelItem(seq, st)}
-              onDismissSequel={(seq) => dismissSequelItem(seq)}
-              onDismissAll={() => dismissAllSequelItems(unownedSequels)}
-              onBackToDashboard={() => setCurrentView('dashboard')}
-            />
-          )}
-
-          <LegalFooter compact />
-        </main>
-      </div>
-
-      {/* Mobile Sticky Bottom Navigation */}
-      <MobileNav
-        currentView={currentView}
-        onSelectView={setCurrentView}
-        onOpenMobileDrawer={() => setIsMobileSidebarOpen(true)}
-        onOpenAddModal={() => {
-          setAddModalInitialQuery(undefined);
-          setIsAddModalOpen(true);
-        }}
-        onOpenSyncModal={() => {
-          setSyncInitialTab(undefined);
-          setIsSyncModalOpen(true);
-        }}
-        sequelCount={unownedSequels.length}
-        isFilterActive={isFilterActive}
-      />
-
-      {/* Modals & Palettes (lazy-mounted on demand) */}
-      {isCommandPaletteOpen && (
-        <CommandPalette
-          isOpen={isCommandPaletteOpen}
-          onClose={() => setIsCommandPaletteOpen(false)}
-          media={media}
-          onSelectType={handleSelectType}
-          onSelectView={setCurrentView}
-          onOpenAddModal={(query) => {
-            setAddModalInitialQuery(query);
-            setIsAddModalOpen(true);
-          }}
-          onOpenSyncModal={() => {
-            setSyncInitialTab(undefined);
-            setIsSyncModalOpen(true);
-          }}
-          onOpenTrashModal={() => setIsTrashModalOpen(true)}
-          onOpenHelpModal={() => setIsHelpModalOpen(true)}
-        />
-      )}
-
-      {isAddModalOpen && (
-        <AddMediaDialog
-          isOpen={isAddModalOpen}
-          onClose={() => {
-            setIsAddModalOpen(false);
-            setAddModalInitialQuery(undefined);
-          }}
-          onAddMedia={addMedia}
-          existingExternalIds={existingExternalIds}
-          existingTitleKeys={existingTitleKeys}
-          initialTab={selectedType !== 'all' ? selectedType : undefined}
-          initialQuery={addModalInitialQuery}
-          onOpenGameImport={() => {
-            setIsAddModalOpen(false);
-            setSyncInitialTab('gaming');
-            setIsSyncModalOpen(true);
-          }}
-        />
-      )}
-
-      {Boolean(editingItem) && (
-        <EditMediaModal
-          item={editingItem}
-          isOpen={Boolean(editingItem)}
-          onClose={() => setEditingItem(null)}
-          onSave={saveEdit}
-          onDelete={(id) => handleRequestDelete(id)}
-          availableCustomLists={customLists}
-          onCreateCustomList={createCustomList}
-        />
-      )}
-
-      {isSyncModalOpen && (
-        <SyncModal
-          isOpen={isSyncModalOpen}
-          onClose={() => setIsSyncModalOpen(false)}
-          media={media}
-          sequels={sequels}
-          onApplySync={applySync}
-          addToast={addToast}
-          initialTab={syncInitialTab}
-          onResetLibrary={handleResetLibraryConfirm}
-        />
-      )}
-
-      {isTrashModalOpen && (
-        <TrashModal
-          isOpen={isTrashModalOpen}
-          onClose={() => setIsTrashModalOpen(false)}
-          onItemRestored={() => handleItemRestored()}
-          onSequelRestored={() => handleSequelRestored()}
-          onAllRestored={() => handleAllRestored()}
-          onTrashChanged={refreshFromStorage}
-          addToast={(type, title, desc) =>
-            addToast(type === 'warning' ? 'info' : type, title, desc)
-          }
-        />
-      )}
-
-      {isHelpModalOpen && (
-        <HelpModal
-          isOpen={isHelpModalOpen}
-          onClose={() => setIsHelpModalOpen(false)}
-        />
-      )}
-
-      {multiDeleteItem && (
-        <MultiPlatformDeleteModal
-          item={multiDeleteItem}
-          onClose={() => setMultiDeleteItem(null)}
-          onDeleteAll={(id) => deleteMedia(id)}
-          onUnlinkPlatform={unlinkGamePlatform}
-        />
-      )}
-
-      {isResetModalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setIsResetModalOpen(false);
-          }}
-        >
-          <div
-            ref={resetModalTrapRef}
-            tabIndex={-1}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="reset-modal-title"
-            className="dialog-morph-surface w-full max-w-md bg-surface border border-border rounded-2xl shadow-2xl p-5 space-y-4"
-          >
-            <div className="space-y-1">
-              <h2 id="reset-modal-title" className="font-display text-xl font-extrabold uppercase tracking-tight text-text-primary">
-                Sammlung zurücksetzen?
-              </h2>
-              <p className="text-xs text-text-muted leading-relaxed">
-                Dadurch werden alle <strong className="text-text-primary tabular-nums">{media.length}</strong> lokal gespeicherten Einträge, Bewertungen und Listen unwiderruflich entfernt.
-              </p>
+    <div className="min-h-screen bg-background text-text-primary flex flex-col">
+      {/* Sticky Navbar */}
+      <header className="sticky top-0 z-30 bg-background/90 backdrop-blur-md border-b border-border">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          <Link href="/" className="flex items-center gap-2.5 shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-[#0a0a0a] flex items-center justify-center border border-border/60 shadow-sm">
+              <Radar className="w-5 h-5 text-[#c8e636]" />
             </div>
+            <div>
+              <span className="font-display font-extrabold text-xl uppercase tracking-tight text-text-primary block leading-none">
+                OmniList
+              </span>
+              <span className="text-[11px] text-text-muted">Medien-Tracker &amp; Radar</span>
+            </div>
+          </Link>
 
+          <nav
+            aria-label="Sektionen auf dieser Seite"
+            className="hidden md:flex items-center gap-6 text-xs font-semibold text-text-muted"
+          >
+            <a href="#radar" className="hover:text-text-primary transition-colors">
+              Sequel Radar
+            </a>
+            <a href="#kategorien" className="hover:text-text-primary transition-colors">
+              Medienwelten
+            </a>
+            <a href="#sync" className="hover:text-text-primary transition-colors">
+              Sync &amp; Import
+            </a>
+            <a href="#privacy" className="hover:text-text-primary transition-colors">
+              Datenschutz
+            </a>
+          </nav>
+
+          <div className="flex items-center gap-2.5 sm:gap-3 text-xs font-semibold">
             <button
               type="button"
-              onClick={handleDownloadBackupJson}
-              className="w-full px-4 py-2 rounded-full bg-background hover:bg-surfaceHover border border-border text-xs font-bold text-text-primary transition-colors"
+              onClick={toggleTheme}
+              aria-label={
+                resolvedTheme === 'dark'
+                  ? 'Zum hellen Design wechseln'
+                  : 'Zum dunklen Design wechseln'
+              }
+              className="min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] flex items-center justify-center rounded-full bg-surface hover:bg-surfaceHover text-text-muted hover:text-text-primary border border-border transition-colors"
             >
-              Vorher JSON-Backup herunterladen
+              {resolvedTheme === 'dark' ? (
+                <Sun className="w-4 h-4" />
+              ) : (
+                <Moon className="w-4 h-4" />
+              )}
             </button>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
-              <button
-                type="button"
-                onClick={() => setIsResetModalOpen(false)}
-                className="px-4 py-2 rounded-full bg-surfaceHover hover:bg-border text-xs font-bold text-text-primary transition-colors"
-              >
-                Abbrechen
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  resetLibrary();
-                  setIsResetModalOpen(false);
-                }}
-                className="px-4 py-2 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition-colors"
-              >
-                Endgültig zurücksetzen
-              </button>
-            </div>
+            <Link
+              href="/sammlung"
+              className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] px-4 py-2 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground font-bold shadow-sm transition-all active:scale-95"
+            >
+              <span>App öffnen</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
           </div>
         </div>
-      )}
+      </header>
 
-      {isBulkDeleteModalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setIsBulkDeleteModalOpen(false);
-          }}
-        >
-          <div
-            ref={bulkDeleteModalTrapRef}
-            tabIndex={-1}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="bulk-delete-modal-title"
-            className="dialog-morph-surface w-full max-w-sm bg-surface border border-border rounded-2xl shadow-2xl p-5 space-y-4"
+      <main className="flex-1">
+        {/* Section 1: Hero + Interactive Product Window */}
+        <section className="relative overflow-hidden border-b border-border hero-grid-bg">
+          {/* Subtle Top-Right Radar Sweep Arcs */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 420 420"
+            className="pointer-events-none absolute -top-24 -right-24 w-[380px] h-[380px] sm:w-[460px] sm:h-[460px] text-text-primary opacity-[0.07] dark:opacity-[0.09]"
+            fill="none"
           >
-            <div className="space-y-1">
-              <h2 id="bulk-delete-modal-title" className="font-display text-xl font-extrabold uppercase tracking-tight text-text-primary">
-                In den Papierkorb verschieben?
+            <circle cx="210" cy="210" r="70" stroke="currentColor" strokeWidth="1" />
+            <circle cx="210" cy="210" r="120" stroke="currentColor" strokeWidth="1" />
+            <circle cx="210" cy="210" r="170" stroke="currentColor" strokeWidth="1" />
+            <circle cx="210" cy="210" r="208" stroke="currentColor" strokeWidth="1" strokeDasharray="4 6" />
+            <line x1="210" y1="2" x2="210" y2="418" stroke="currentColor" strokeWidth="1" />
+            <line x1="2" y1="210" x2="418" y2="210" stroke="currentColor" strokeWidth="1" />
+          </svg>
+
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-12 pb-14 sm:pt-16 sm:pb-20 relative z-10 space-y-10">
+            <div className="max-w-3xl mx-auto text-center space-y-5 animate-slideUp">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface border border-border text-xs font-mono text-text-primary shadow-sm">
+                <span className="w-2 h-2 rounded-full bg-[#c8e636] ring-2 ring-[#0a0a0a]/15 dark:ring-0" />
+                <span>5 Medienarten · 100 % lokal im Browser</span>
+              </div>
+
+              <h1 className="font-display text-4xl sm:text-6xl lg:text-7xl font-extrabold uppercase tracking-tight text-text-primary leading-[0.98]">
+                Alle deine Medien. <br className="hidden sm:inline" />
+                Ein Tracker. Kein Chaos.
+              </h1>
+
+              <p className="text-sm sm:text-base text-text-muted max-w-2xl mx-auto leading-relaxed">
+                Filme, Serien, Anime, Bücher und Videospiele an einem Ort — ohne Account-Zwang,
+                mit automatischem Sequel Radar, Steam/PSN/GOG-Sync und Import für Letterboxd, IMDb, Goodreads &amp; AniList.
+              </p>
+
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 pt-1">
+                <Link
+                  href="/sammlung"
+                  className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-3 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground font-bold text-sm shadow-sm transition-all active:scale-95"
+                >
+                  <span>Sammlung öffnen</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+                <Link
+                  href="/stats"
+                  className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-3 rounded-full bg-surface hover:bg-surfaceHover border border-border text-text-primary font-semibold text-sm transition-all active:scale-95"
+                >
+                  <BarChart3 className="w-4 h-4 text-text-muted" />
+                  <span>Statistiken ansehen</span>
+                </Link>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 pt-1 text-xs font-mono text-text-muted">
+                <span className="inline-flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 dark:text-[#c8e636]" />
+                  0 Accounts nötig
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Lock className="w-3.5 h-3.5 text-text-primary" />
+                  AES-256-GCM Sync optional
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <HardDrive className="w-3.5 h-3.5 text-text-primary" />
+                  JSON-Export jederzeit
+                </span>
+              </div>
+            </div>
+
+            {/* Interactive Browser-Framed App Preview */}
+            <InteractiveHeroPreview />
+          </div>
+        </section>
+
+        {/* Section 2: Sequel Radar in Action */}
+        <section id="radar" className="border-b border-border bg-background">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+              <div className="lg:col-span-5 space-y-5">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0a0a0a] text-[#c8e636] text-xs font-mono font-semibold">
+                  <Radar className="w-3.5 h-3.5" />
+                  <span>AUTOMATISCHER SEQUEL RADAR</span>
+                </div>
+
+                <h2 className="font-display text-3xl sm:text-5xl font-extrabold uppercase tracking-tight text-text-primary leading-[1.02]">
+                  Nie wieder eine Fortsetzung verpassen.
+                </h2>
+
+                <p className="text-sm sm:text-base text-text-muted leading-relaxed">
+                  Der Sequel Radar gleicht deine laufenden und abgeschlossenen Einträge automatisch mit
+                  TMDB, TVmaze, AniList und Buchreihen ab. Neue Staffeln, Kinofilme oder Folgebände
+                  landen direkt als Vorschlag in deinem Radar.
+                </p>
+
+                <ul className="space-y-2.5 text-xs sm:text-sm text-text-primary">
+                  <li className="flex items-start gap-2.5">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-[#c8e636] shrink-0 mt-0.5" />
+                    <span>Erkennt fehlende Nachfolger zu Filmen, Serien, Anime, Büchern &amp; Spielen</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-[#c8e636] shrink-0 mt-0.5" />
+                    <span>Mit einem Klick auf die Merkliste setzen oder als „Kein Interesse“ ausblenden</span>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="lg:col-span-7">
+                <div className="rounded-2xl border border-border bg-surface p-4 sm:p-6 space-y-3 shadow-sm">
+                  <div className="flex items-center justify-between gap-2 pb-3 border-b border-border">
+                    <span className="text-xs font-mono font-semibold uppercase tracking-wider text-text-primary">
+                      Radar-Scan · Beispiel-Treffer
+                    </span>
+                    <span className="text-[11px] font-mono text-text-muted">
+                      Klicke zum Testen
+                    </span>
+                  </div>
+
+                  <div className="space-y-3">
+                    {RADAR_FEED.map((item) => {
+                      const isAdded = bookmarkedRadarIds.includes(item.id);
+                      return (
+                        <div
+                          key={item.id}
+                          className="rounded-xl border border-border bg-background/70 p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                        >
+                          <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] items-start sm:items-center gap-2 sm:gap-3 flex-1 min-w-0">
+                            <div className="min-w-0">
+                              <p className="text-[11px] font-mono text-text-muted">
+                                In deiner Liste
+                              </p>
+                              <p className="text-sm font-bold text-text-primary truncate">
+                                {item.sourceTitle}
+                              </p>
+                              <p className="text-[11px] text-text-muted truncate">
+                                {item.sourceStatus}
+                              </p>
+                            </div>
+
+                            <ArrowRight className="hidden sm:block w-4 h-4 text-text-muted shrink-0" />
+
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-[#c8e636]" />
+                                <span className="text-[11px] font-mono text-text-muted">
+                                  Neu erkannt · {item.category}
+                                </span>
+                              </div>
+                              <p className="text-sm font-bold text-text-primary truncate">
+                                {item.detectedTitle}
+                              </p>
+                              <p className="text-[11px] text-text-muted truncate">
+                                {item.detectedMeta}
+                              </p>
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => toggleRadarBookmark(item.id)}
+                            aria-pressed={isAdded}
+                            className={`shrink-0 min-h-[40px] px-3.5 py-2 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-all active:scale-95 ${
+                              isAdded
+                                ? 'bg-[#0a0a0a] text-[#c8e636] border border-[#0a0a0a] dark:border-[#c8e636]/40'
+                                : 'bg-surface hover:bg-surfaceHover border border-border text-text-primary'
+                            }`}
+                          >
+                            {isAdded ? (
+                              <>
+                                <Check className="w-3.5 h-3.5" />
+                                <span>Vorgemerkt</span>
+                              </>
+                            ) : (
+                              <>
+                                <Plus className="w-3.5 h-3.5" />
+                                <span>Auf Merkliste</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Section 3: Five Media Worlds */}
+        <section id="kategorien" className="border-b border-border bg-surface/50">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24 space-y-10">
+            <div className="max-w-2xl space-y-2">
+              <p className="text-xs font-mono uppercase tracking-wider text-text-muted">
+                Fünf Datenmodelle
+              </p>
+              <h2 className="font-display text-3xl sm:text-5xl font-extrabold uppercase tracking-tight text-text-primary leading-[1.02]">
+                Spezialisiert auf fünf Medienwelten.
               </h2>
-              <p className="text-xs text-text-muted leading-relaxed">
-                <strong className="text-text-primary tabular-nums">{selectedIds.size}</strong> ausgewählte Einträge werden in den Papierkorb verschoben und können dort wiederhergestellt werden.
+              <p className="text-sm sm:text-base text-text-muted">
+                Jede Kategorie bringt eigene Fortschrittseinheiten, Status-Optionen und angebundene Kataloge mit.
               </p>
             </div>
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
-              <button
-                type="button"
-                onClick={() => setIsBulkDeleteModalOpen(false)}
-                className="px-4 py-2 rounded-full bg-surfaceHover hover:bg-border text-xs font-bold text-text-primary transition-colors"
-              >
-                Abbrechen
-              </button>
-              <button
-                type="button"
-                onClick={confirmBulkDelete}
-                className="px-4 py-2 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition-colors"
-              >
-                Verschieben ({selectedIds.size})
-              </button>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+              {MEDIA_WORLDS.map((world) => (
+                <div
+                  key={world.index}
+                  className="rounded-2xl border border-border bg-surface p-5 flex flex-col justify-between gap-5 hover:border-primary/40 transition-colors"
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-xs text-text-muted">
+                        {world.index}
+                      </span>
+                      <div className="w-8 h-8 rounded-lg border border-border bg-background flex items-center justify-center">
+                        {world.icon}
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className={`w-2 h-2 rounded-full ${world.dotClass}`} />
+                        <h3 className="text-base font-bold text-text-primary">
+                          {world.title}
+                        </h3>
+                      </div>
+                      <p className="text-[11px] font-mono text-text-muted mt-0.5">
+                        Einheit: {world.unit}
+                      </p>
+                    </div>
+
+                    <p className="text-xs text-text-muted leading-relaxed">
+                      {world.description}
+                    </p>
+                  </div>
+
+                  {/* Mini UI Fragment */}
+                  <div className="rounded-xl border border-border bg-background/80 p-2.5 space-y-1">
+                    <p className="font-mono text-xs font-semibold text-text-primary tabular-nums">
+                      {world.fragmentLabel}
+                    </p>
+                    <p className="font-mono text-[10px] text-text-muted truncate">
+                      {world.fragmentBadge}
+                    </p>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
-        </div>
-      )}
+        </section>
+
+        {/* Section 4: Sync Hub & Universal Import */}
+        <section id="sync" className="border-b border-border bg-background">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24 space-y-10">
+            <div className="max-w-2xl space-y-2">
+              <p className="text-xs font-mono uppercase tracking-wider text-text-muted">
+                Migration &amp; Abgleich
+              </p>
+              <h2 className="font-display text-3xl sm:text-5xl font-extrabold uppercase tracking-tight text-text-primary leading-[1.02]">
+                Bestehende Listen in Sekunden übernehmen.
+              </h2>
+              <p className="text-sm sm:text-base text-text-muted">
+                Verbinde Steam, PlayStation Network und GOG Galaxy direkt – oder importiere Exporte
+                aus Letterboxd, IMDb, Goodreads, AniList und MyAnimeList.
+              </p>
+            </div>
+
+            <SyncHubDiagram />
+          </div>
+        </section>
+
+        {/* Section 5: Privacy-First, Tools & Closing CTA */}
+        <section id="privacy" className="bg-surface/50">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24 space-y-12">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="rounded-2xl border border-border bg-surface p-6 space-y-2.5">
+                <div className="w-10 h-10 rounded-xl bg-background border border-border flex items-center justify-center">
+                  <HardDrive className="w-5 h-5 text-text-primary" />
+                </div>
+                <h3 className="text-sm font-bold text-text-primary">
+                  Lokal im Browser (localStorage)
+                </h3>
+                <p className="text-xs text-text-muted leading-relaxed">
+                  Deine Sammlung startet sofort ohne Konto oder Pflicht-Datenbank. Alle Einträge bleiben lokal auf deinem Gerät.
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-border bg-surface p-6 space-y-2.5">
+                <div className="w-10 h-10 rounded-xl bg-background border border-border flex items-center justify-center">
+                  <ShieldCheck className="w-5 h-5 text-emerald-700 dark:text-[#c8e636]" />
+                </div>
+                <h3 className="text-sm font-bold text-text-primary">
+                  Optionaler AES-256-GCM Sync
+                </h3>
+                <p className="text-xs text-text-muted leading-relaxed">
+                  Gerätewechsel per Sync-Code mit clientseitiger Verschlüsselung – ergänzt durch jederzeitigen JSON-Export.
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-border bg-surface p-6 space-y-2.5">
+                <div className="w-10 h-10 rounded-xl bg-background border border-border flex items-center justify-center">
+                  <Command className="w-5 h-5 text-text-primary" />
+                </div>
+                <h3 className="text-sm font-bold text-text-primary">
+                  Strg+K, Listen &amp; Statistiken
+                </h3>
+                <p className="text-xs text-text-muted leading-relaxed">
+                  Schnellnavigation per Befehlspalette, eigene Sammlungslisten, Start-/Enddaten sowie detaillierte Auswertungen.
+                </p>
+              </div>
+            </div>
+
+            {/* Closing Banner */}
+            <div className="rounded-3xl bg-[#0a0a0a] text-[#f3f3f3] border border-neutral-800 p-8 sm:p-12 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+              <div className="space-y-2 max-w-xl">
+                <div className="inline-flex items-center gap-2 text-xs font-mono text-[#c8e636]">
+                  <Radar className="w-4 h-4" />
+                  <span>SOFORT STARTKLAR · INSTALLIERBARE WEB-APP</span>
+                </div>
+                <h2 className="font-display text-3xl sm:text-4xl font-extrabold uppercase tracking-tight leading-none">
+                  Deine Sammlung gehört deinem Browser.
+                </h2>
+                <p className="text-xs sm:text-sm text-neutral-400">
+                  Starte direkt mit deiner ersten Liste oder importiere dein bestehendes Archiv.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+                <Link
+                  href="/sammlung"
+                  className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-3 rounded-full bg-[#c8e636] hover:bg-[#d4ee52] text-[#0a0a0a] font-bold text-sm transition-all active:scale-95 flex-1 sm:flex-initial"
+                >
+                  <span>Jetzt zu OmniList</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+                <Link
+                  href="/stats"
+                  className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-3 rounded-full bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-[#f3f3f3] font-semibold text-sm transition-all active:scale-95"
+                >
+                  <BarChart3 className="w-4 h-4" />
+                  <span>Statistiken</span>
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <LegalFooter />
     </div>
   );
 }

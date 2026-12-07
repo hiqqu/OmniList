@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import {
   Search,
   Plus,
@@ -66,12 +67,16 @@ export const Header: React.FC<HeaderProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 max-w-[1920px] mx-auto w-full">
         {/* Top row: Brand (mobile) + Search */}
         <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
-          <div className="flex items-center gap-1.5 font-display font-extrabold text-base uppercase tracking-tight text-text-primary lg:hidden shrink-0">
+          <Link
+            href="/"
+            title="Zur Startseite"
+            className="flex items-center gap-1.5 font-display font-extrabold text-base uppercase tracking-tight text-text-primary lg:hidden shrink-0 hover:opacity-85 transition-opacity"
+          >
             <div className="w-7 h-7 rounded-lg bg-[#0a0a0a] text-[#c8e636] border border-border flex items-center justify-center">
               <Radar className="w-3.5 h-3.5" />
             </div>
             <span className="inline lg:hidden">OmniList</span>
-          </div>
+          </Link>
 
           {/* Search Bar (hidden when library is empty or in Sequel Radar view) */}
           {!isEmptyLibrary && !isRadarView && (

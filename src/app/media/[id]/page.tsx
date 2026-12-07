@@ -211,6 +211,14 @@ export default function MediaDetailPage() {
             updates.bannerUrl = data.bannerUrl;
           }
           if (
+            data.coverUrl &&
+            (!targetItem.coverUrl ||
+              targetItem.coverUrl.startsWith('data:image/svg+xml') ||
+              targetItem.coverUrl.includes('covers.openlibrary.org/b/isbn/'))
+          ) {
+            updates.coverUrl = data.coverUrl;
+          }
+          if (
             data.genres &&
             data.genres.length > 0 &&
             (!targetItem.genres ||
@@ -303,7 +311,12 @@ export default function MediaDetailPage() {
         isCutOffAnimeSummary);
 
     const needsBookEnrichment =
-      item.type === 'book' && (!item.communityRating || item.communityRating <= 0);
+      item.type === 'book' &&
+      (!item.communityRating ||
+        item.communityRating <= 0 ||
+        !item.coverUrl ||
+        item.coverUrl.startsWith('data:image/svg+xml') ||
+        item.coverUrl.includes('covers.openlibrary.org/b/isbn/'));
 
     const needsVideoEnrichment =
       (item.type === 'movie' || item.type === 'show') &&
@@ -338,7 +351,7 @@ export default function MediaDetailPage() {
           Dieser Eintrag wurde möglicherweise gelöscht oder existiert nicht.
         </p>
         <Link
-          href="/"
+          href="/sammlung"
           className="px-5 py-2.5 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground font-bold text-sm shadow transition-all"
         >
           Zurück zur Sammlung
@@ -376,8 +389,8 @@ export default function MediaDetailPage() {
       <header className="sticky top-0 z-30 bg-background/90 backdrop-blur-md border-b border-border px-3.5 sm:px-6 h-12 sm:h-14 flex items-center">
         <div className="max-w-6xl mx-auto w-full flex items-center justify-between gap-2">
           <Link
-            href="/"
-            onClick={(e) => navigateWithViewTransition(router, '/', e)}
+            href="/sammlung"
+            onClick={(e) => navigateWithViewTransition(router, '/sammlung', e)}
             className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 rounded-full bg-surface hover:bg-surfaceHover border border-border text-xs font-bold text-text-primary hover:text-text-primary transition-all shadow-sm"
           >
             <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -411,7 +424,7 @@ export default function MediaDetailPage() {
                   type="button"
                   onClick={() => {
                     deleteMedia(item.id);
-                    router.push('/');
+                    router.push('/sammlung');
                   }}
                   className="px-2.5 py-1 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-colors"
                 >

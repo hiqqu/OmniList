@@ -264,7 +264,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           if (onOpenHelpModal) {
             onOpenHelpModal();
           } else {
-            router.push('/welcome');
+            router.push('/');
           }
         },
       },

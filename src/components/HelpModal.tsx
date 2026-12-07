@@ -151,11 +151,11 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
         {/* Footer */}
         <div className="px-5 py-3.5 border-t border-border bg-background flex flex-wrap items-center justify-between gap-2">
           <Link
-            href="/welcome"
+            href="/"
             onClick={onClose}
             className="inline-flex items-center gap-1.5 text-xs font-bold text-text-primary hover:underline"
           >
-            <span>Ausführliche Produkt-Tour (/welcome)</span>
+            <span>Ausführliche Produkt-Tour (Startseite)</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
           </Link>
 

@@ -16,7 +16,7 @@ export default function NotFound() {
           Der angeforderte Eintrag oder die Seite existiert leider nicht.
         </p>
         <Link
-          href="/"
+          href="/sammlung"
           className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-semibold shadow-md hover:bg-primary-hover transition-colors"
         >
           <Home className="w-3.5 h-3.5" />

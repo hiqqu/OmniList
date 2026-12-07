@@ -2,6 +2,7 @@ import { SearchResultItem, MediaItem, SequelNotification } from '@/types/media';
 import { MediaAdapter } from './types';
 import { lookupDnbByIsbn, searchDnb, GERMAN_PUBLISHER_REGEX } from '@/lib/dnb';
 import { createBookSvgCover, getOpenLibraryCoverUrl } from '@/lib/book-cover';
+import { resolveBookCoverUrl, isPlaceholderOrMissingCover } from '@/lib/book-cover-resolver';
 
 const GOOGLE_BOOKS_API_KEY = process.env.GOOGLE_BOOKS_API_KEY;
 
@@ -150,7 +151,7 @@ export class GoogleBooksAdapter implements MediaAdapter {
           const coverUrl =
             item.cover?.large ||
             item.cover?.medium ||
-            getOpenLibraryCoverUrl(isbn) ||
+            (await resolveBookCoverUrl({ title: item.title, author: authorNames, isbn })) ||
             createBookSvgCover(item.title, authorNames, publisher);
 
           const subtitle = item.subtitle ? `${item.subtitle}` : undefined;
@@ -188,7 +189,7 @@ export class GoogleBooksAdapter implements MediaAdapter {
         const publisher = dnbRec.publisher;
         const editionLabel = publisher ? `${publisher} (${formatted})` : `ISBN ${formatted}`;
         const coverUrl =
-          getOpenLibraryCoverUrl(isbn) ||
+          (await resolveBookCoverUrl({ title: dnbRec.title, author: dnbRec.author, isbn })) ||
           createBookSvgCover(dnbRec.title, dnbRec.author, publisher);
 
         return {
@@ -225,7 +226,7 @@ export class GoogleBooksAdapter implements MediaAdapter {
           const publisher = doc.publisher?.[0];
           const author = doc.author_name ? doc.author_name.slice(0, 2).join(', ') : 'Autor';
           const coverUrl =
-            getOpenLibraryCoverUrl(isbn, doc.cover_i) ||
+            (await resolveBookCoverUrl({ title: doc.title, author, isbn, openLibraryCoverId: doc.cover_i })) ||
             createBookSvgCover(doc.title, author, publisher);
 
           return {
@@ -409,7 +410,7 @@ export class GoogleBooksAdapter implements MediaAdapter {
     try {
       const gbKeyParam = GOOGLE_BOOKS_API_KEY ? `&key=${encodeURIComponent(GOOGLE_BOOKS_API_KEY)}` : '';
       const gbRes = await fetch(
-        `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(raw)}&maxResults=6&langRestrict=de${gbKeyParam}`,
+        `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(raw)}&maxResults=8${gbKeyParam}`,
         { signal: AbortSignal.timeout(3500) }
       );
       if (gbRes.ok) {
@@ -421,12 +422,19 @@ export class GoogleBooksAdapter implements MediaAdapter {
           const isbn13 = identifiers.find((id) => id.type === 'ISBN_13')?.identifier;
           const isbn10 = identifiers.find((id) => id.type === 'ISBN_10')?.identifier;
           const cleanIsbn = (isbn13 || isbn10)?.replace(/[-\s]/g, '');
+          const thumb = info.imageLinks?.extraLarge || info.imageLinks?.large || info.imageLinks?.medium || info.imageLinks?.thumbnail || info.imageLinks?.smallThumbnail;
+          const gbCoverUrl = thumb ? String(thumb).replace('http://', 'https://').replace('&edge=curl', '') : undefined;
 
           if (cleanIsbn && seenIsbns.has(cleanIsbn)) {
-            // Backfill missing summary on existing DNB/OL item if Google Books has one
+            // Backfill missing summary or placeholder cover on existing DNB/OL item
             const existing = items.find((it) => it.isbn === cleanIsbn);
-            if (existing && !existing.summary && info.description) {
-              existing.summary = info.description;
+            if (existing) {
+              if (!existing.summary && info.description) {
+                existing.summary = info.description;
+              }
+              if (gbCoverUrl && isPlaceholderOrMissingCover(existing.coverUrl)) {
+                existing.coverUrl = gbCoverUrl;
+              }
             }
             continue;
           }
@@ -434,9 +442,8 @@ export class GoogleBooksAdapter implements MediaAdapter {
 
           const external_id = cleanIsbn ? `isbn:${cleanIsbn}` : `googlebooks:${vol.id}`;
           const author = Array.isArray(info.authors) ? info.authors.slice(0, 2).join(', ') : 'Autor';
-          const thumb = info.imageLinks?.thumbnail || info.imageLinks?.smallThumbnail;
           const coverUrl =
-            (thumb ? thumb.replace('http://', 'https://').replace('&edge=curl', '') : undefined) ||
+            gbCoverUrl ||
             getOpenLibraryCoverUrl(cleanIsbn) ||
             createBookSvgCover(info.title, author, info.publisher);
 
@@ -481,6 +488,26 @@ export class GoogleBooksAdapter implements MediaAdapter {
     }
 
     if (combined.length > 0) {
+      // Verifizierte echte Buch-Cover für Top-Ergebnisse ohne echtes Cover nachladen
+      const toResolve = combined
+        .slice(0, 8)
+        .filter((it) => isPlaceholderOrMissingCover(it.coverUrl));
+      if (toResolve.length > 0) {
+        await Promise.allSettled(
+          toResolve.map(async (it) => {
+            const realCover = await resolveBookCoverUrl({
+              title: it.title,
+              author: it.creator,
+              isbn: it.isbn,
+            });
+            if (realCover) {
+              it.coverUrl = realCover;
+            } else if (it.coverUrl?.includes('covers.openlibrary.org/b/isbn/')) {
+              it.coverUrl = createBookSvgCover(it.title, it.creator, it.publisher);
+            }
+          })
+        );
+      }
       return combined;
     }
 

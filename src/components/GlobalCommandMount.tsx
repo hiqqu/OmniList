@@ -60,7 +60,7 @@ export const GlobalCommandMount: React.FC = () => {
     } catch {
       // ignore sessionStorage error
     }
-    router.push('/');
+    router.push('/sammlung');
   };
 
   return (
@@ -72,11 +72,11 @@ export const GlobalCommandMount: React.FC = () => {
           media={media}
           onSelectType={(type: MediaType | 'all') => {
             updateSessionDashboard({ currentView: 'dashboard', selectedType: type });
-            router.push('/');
+            router.push('/sammlung');
           }}
           onSelectView={(view) => {
             updateSessionDashboard({ currentView: view });
-            router.push('/');
+            router.push('/sammlung');
           }}
           onOpenAddModal={(query) => triggerDashboardAction({ type: 'add', query })}
           onOpenSyncModal={() => triggerDashboardAction({ type: 'sync' })}

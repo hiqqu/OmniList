@@ -36,7 +36,7 @@ export default function Error({
             Erneut versuchen
           </button>
           <Link
-            href="/"
+            href="/sammlung"
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-semibold transition-colors"
           >
             <Home className="w-3.5 h-3.5" />

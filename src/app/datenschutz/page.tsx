@@ -9,13 +9,13 @@ export default function DatenschutzPage() {
       <header className="sticky top-0 z-30 bg-background/90 backdrop-blur-md border-b border-border px-4 sm:px-6 h-14 flex items-center">
         <div className="max-w-4xl mx-auto w-full flex items-center justify-between gap-3">
           <Link
-            href="/"
+            href="/sammlung"
             className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface hover:bg-surfaceHover border border-border text-xs font-bold text-text-primary hover:text-text-primary transition-all"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>Zur App</span>
+            <span>Zur Sammlung</span>
           </Link>
-          <Link href="/welcome" className="text-xs font-semibold text-text-muted hover:text-text-primary transition-colors">
+          <Link href="/" className="text-xs font-semibold text-text-muted hover:text-text-primary transition-colors">
             Über OmniList
           </Link>
         </div>

@@ -3,6 +3,7 @@ import { normalizeMetacriticKey, getMediaMetacriticScore } from '@/lib/metacriti
 import { fetchMetacriticFromWeb } from '@/lib/metacritic-server';
 import { POPULAR_GAMES_CATALOG } from '@/lib/api-adapters/rawg';
 import { findCuratedAnimeFallback } from '@/data/curated-fallbacks';
+import { resolveBookCoverUrl } from '@/lib/book-cover-resolver';
 
 export const dynamic = 'force-dynamic';
 
@@ -366,27 +367,39 @@ export async function GET(request: NextRequest) {
     // ==========================================
     if (type === 'book') {
       const q = isbn ? `isbn:${isbn}` : title;
-      try {
-        const olRes = await fetch(
-          `https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&fields=key,ratings_average,ratings_count,number_of_pages_median,subject&limit=1`,
-          { headers: { 'User-Agent': 'OmniList/1.0 (https://github.com/hiqqu/OmniList)' }, signal: AbortSignal.timeout(3500) }
-        );
-        if (olRes.ok) {
-          const data = await olRes.json();
-          const doc = data.docs?.[0];
-          if (doc) {
-            return NextResponse.json({
-              success: true,
-              source: 'openlibrary',
-              communityRating: doc.ratings_average ? Math.round(doc.ratings_average * 10) / 10 : undefined,
-              communityRatingsCount: doc.ratings_count || undefined,
-              totalUnits: doc.number_of_pages_median || undefined,
-              genres: doc.subject ? doc.subject.slice(0, 4) : undefined,
-            });
+      const [olResult, resolvedCover] = await Promise.all([
+        (async () => {
+          try {
+            const olRes = await fetch(
+              `https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&fields=key,ratings_average,ratings_count,number_of_pages_median,subject,cover_i,author_name&limit=1`,
+              { headers: { 'User-Agent': 'OmniList/1.0 (https://github.com/hiqqu/OmniList)' }, signal: AbortSignal.timeout(3500) }
+            );
+            if (olRes.ok) {
+              const data = await olRes.json();
+              return data.docs?.[0] || null;
+            }
+          } catch {
+            // OpenLibrary error
           }
-        }
-      } catch {
-        // OpenLibrary error
+          return null;
+        })(),
+        resolveBookCoverUrl({ title, isbn }),
+      ]);
+
+      const finalCover =
+        resolvedCover ||
+        (olResult?.cover_i ? `https://covers.openlibrary.org/b/id/${olResult.cover_i}-L.jpg?default=false` : undefined);
+
+      if (olResult || finalCover) {
+        return NextResponse.json({
+          success: true,
+          source: olResult ? 'openlibrary' : 'book_cover_resolver',
+          coverUrl: finalCover || undefined,
+          communityRating: olResult?.ratings_average ? Math.round(olResult.ratings_average * 10) / 10 : undefined,
+          communityRatingsCount: olResult?.ratings_count || undefined,
+          totalUnits: olResult?.number_of_pages_median || undefined,
+          genres: olResult?.subject ? olResult.subject.slice(0, 4) : undefined,
+        });
       }
     }
 

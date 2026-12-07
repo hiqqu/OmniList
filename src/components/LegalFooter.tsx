@@ -25,14 +25,16 @@ export const LegalFooter: React.FC<{ compact?: boolean }> = ({ compact = false }
         </div>
 
         <nav aria-label="Rechtliches und Navigation" className="flex items-center flex-wrap justify-center gap-4 sm:gap-5">
-          {pathname !== '/' && (
-            <Link href="/" className="hover:text-text-primary transition-colors">
-              App öffnen
+          {pathname !== '/sammlung' && (
+            <Link href="/sammlung" className="hover:text-text-primary transition-colors">
+              Sammlung öffnen
             </Link>
           )}
-          <Link href="/welcome" className="hover:text-text-primary transition-colors">
-            Über OmniList
-          </Link>
+          {pathname !== '/' && (
+            <Link href="/" className="hover:text-text-primary transition-colors">
+              Über OmniList
+            </Link>
+          )}
           <Link href="/stats" className="hover:text-text-primary transition-colors">
             Statistiken
           </Link>

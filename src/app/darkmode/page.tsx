@@ -27,8 +27,8 @@ const THEME_OPTIONS: {
     id: 'light',
     title: 'Helles Design',
     subtitle: 'Tageslicht & Editorial',
-    description: 'Heller Hintergrund mit klarem Schwarzkontrast und ruhigen Kartenflächen für helle Umgebungen.',
-    swatches: ['#f3f3f3', '#ffffff', '#000000'],
+    description: 'Heller Hintergrund mit klarem Dunkelgrau-Kontrast und ruhigen Kartenflächen für helle Umgebungen.',
+    swatches: ['#f3f3f3', '#ffffff', '#27272a'],
     icon: <Sun className="w-5 h-5" />,
   },
   {
@@ -58,7 +58,7 @@ export default function DarkModePage() {
       <header className="sticky top-0 z-30 bg-background/95 backdrop-blur-md border-b border-border px-4 sm:px-6 py-3.5">
         <div className="max-w-4xl mx-auto flex items-center justify-between gap-4">
           <Link
-            href="/"
+            href="/sammlung"
             className="inline-flex items-center gap-2 min-h-[44px] sm:min-h-0 text-xs font-bold text-text-muted hover:text-text-primary transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -208,7 +208,7 @@ export default function DarkModePage() {
                 +3 NEU
               </span>
               <Link
-                href="/"
+                href="/sammlung"
                 className="px-4 py-2 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-bold transition-all"
               >
                 Zur Sammlung
