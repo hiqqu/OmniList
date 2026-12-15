@@ -5,6 +5,7 @@ import {
   X,
   Search,
   Film,
+  Tv,
   Sparkles,
   BookOpen,
   Gamepad2,
@@ -78,9 +79,7 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
   initialQuery,
   onOpenGameImport,
 }) => {
-  const normalizeTab = (t?: MediaType): MediaType => (t === 'show' ? 'movie' : t || 'movie');
-
-  const [activeTab, setActiveTab] = useState<MediaType>(normalizeTab(initialTab));
+  const [activeTab, setActiveTab] = useState<MediaType>(initialTab || 'movie');
   const [searchQuery, setSearchQuery] = useState(initialQuery || '');
   const [results, setResults] = useState<SearchResultItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -92,9 +91,6 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
   const [addedIds, setAddedIds] = useState<Set<string>>(new Set());
   const [selectedStatus, setSelectedStatus] = useState<MediaStatus | '100_percent' | 'all_achievements'>('planned');
   const [isOwned, setIsOwned] = useState<boolean>(false);
-  const [customMovieOrShow, setCustomMovieOrShow] = useState<'movie' | 'show'>(
-    initialTab === 'show' ? 'show' : 'movie'
-  );
   const [crossSuggestion, setCrossSuggestion] = useState<{
     type: MediaType;
     label: string;
@@ -128,10 +124,17 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
   }[] = [
     {
       id: 'movie',
-      label: 'Film & Serie',
+      label: 'Film',
       icon: <Film className="w-4 h-4" />,
       color: 'text-rose-700 dark:text-rose-400',
       activeClass: 'bg-rose-600 text-white shadow-sm',
+    },
+    {
+      id: 'show',
+      label: 'Serie',
+      icon: <Tv className="w-4 h-4" />,
+      color: 'text-amber-700 dark:text-amber-400',
+      activeClass: 'bg-amber-600 text-white shadow-sm',
     },
     {
       id: 'anime',
@@ -298,10 +301,9 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
 
   useEffect(() => {
     if (isOpen) {
-      const startTab = normalizeTab(initialTab);
+      const startTab = initialTab || 'movie';
       const startQuery = initialQuery !== undefined ? initialQuery : '';
       setActiveTab(startTab);
-      setCustomMovieOrShow(initialTab === 'show' ? 'show' : 'movie');
       setSearchQuery(startQuery);
       const focusTimer = setTimeout(() => {
         inputRef.current?.focus();
@@ -527,7 +529,7 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
   const handleAddCustom = () => {
     if (!searchQuery.trim()) return;
     const title = searchQuery.trim();
-    const customType: MediaType = activeTab === 'movie' ? customMovieOrShow : activeTab;
+    const customType: MediaType = activeTab;
     const isGame = customType === 'game';
     const isLive = isGame && (selectedStatus === 'live_service' || isLiveServiceGame({ title, type: 'game' } as any));
     const isMovie = customType === 'movie';
@@ -582,8 +584,6 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
     onClose();
   };
 
-  if (!isOpen) return null;
-
   const isShowingRecommendations = !searchQuery.trim();
 
   const visibleResults = useMemo(() => {
@@ -614,6 +614,8 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
       loadMoreRecommendations(true);
     }
   }, [isOpen, isShowingRecommendations, isLoading, isLoadingMore, hasMoreRecs, visibleResults.length, loadMoreRecommendations]);
+
+  if (!isOpen) return null;
 
   return (
     <div
@@ -713,7 +715,9 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                 aria-label="Katalog durchsuchen"
                 placeholder={`Suche nach ${
                   activeTab === 'movie'
-                    ? 'Filmen oder Serien (z. B. Dune, Arcane, Breaking Bad)...'
+                    ? 'Filmen (z. B. Dune, Inception, Oppenheimer)...'
+                    : activeTab === 'show'
+                    ? 'Serien (z. B. Breaking Bad, Severance, Arcane)...'
                     : activeTab === 'anime'
                     ? 'Anime (z. B. Frieren, Solo Leveling, One Piece)...'
                     : activeTab === 'book'
@@ -1281,32 +1285,6 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                       Du kannst diesen Titel trotzdem sofort als individuelles Medium mit Titel und Typ zu deiner Sammlung hinzufügen.
                     </p>
                   </div>
-                  {activeTab === 'movie' && (
-                    <div className="inline-flex items-center gap-1 p-1 rounded-full bg-background border border-border">
-                      <button
-                        type="button"
-                        aria-pressed={customMovieOrShow === 'movie'}
-                        onClick={() => setCustomMovieOrShow('movie')}
-                        className={cn(
-                          'px-3 py-1 rounded-full text-xs font-semibold transition-colors',
-                          customMovieOrShow === 'movie' ? 'bg-primary text-primary-foreground' : 'text-text-muted hover:text-text-primary'
-                        )}
-                      >
-                        Film
-                      </button>
-                      <button
-                        type="button"
-                        aria-pressed={customMovieOrShow === 'show'}
-                        onClick={() => setCustomMovieOrShow('show')}
-                        className={cn(
-                          'px-3 py-1 rounded-full text-xs font-semibold transition-colors',
-                          customMovieOrShow === 'show' ? 'bg-primary text-primary-foreground' : 'text-text-muted hover:text-text-primary'
-                        )}
-                      >
-                        Serie
-                      </button>
-                    </div>
-                  )}
                   <div>
                     <button
                       type="button"
@@ -1317,9 +1295,9 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                       <span>
                         &quot;{searchQuery}&quot; als{' '}
                         {activeTab === 'movie'
-                          ? customMovieOrShow === 'show'
-                            ? 'Serie'
-                            : 'Film'
+                          ? 'Film'
+                          : activeTab === 'show'
+                          ? 'Serie'
                           : activeTab === 'anime'
                           ? 'Anime'
                           : activeTab === 'book'

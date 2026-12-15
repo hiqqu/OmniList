@@ -533,10 +533,14 @@ export const POPULAR_TMDB_CATALOG: SearchResultItem[] = [
 ];
 
 export class TMDBAdapter implements MediaAdapter {
+  constructor(private readonly targetType?: 'movie' | 'show') {}
+
   async getPopular(page = 1): Promise<SearchResultItem[]> {
     const safePage = Math.max(1, Math.floor(page));
     if (safePage === 1) {
-      return POPULAR_TMDB_CATALOG;
+      return this.targetType
+        ? POPULAR_TMDB_CATALOG.filter((item) => item.type === this.targetType)
+        : POPULAR_TMDB_CATALOG;
     }
 
     const items: SearchResultItem[] = [];
@@ -545,16 +549,20 @@ export class TMDBAdapter implements MediaAdapter {
     // 1. Live TMDB Trending (when TMDB_API_KEY is configured)
     if (TMDB_API_KEY) {
       try {
+        const tmdbKind =
+          this.targetType === 'movie' ? 'movie' : this.targetType === 'show' ? 'tv' : 'all';
         const res = await fetch(
-          `${TMDB_BASE_URL}/trending/all/week?api_key=${encodeURIComponent(TMDB_API_KEY)}&page=${safePage - 1}&language=de-DE`,
+          `${TMDB_BASE_URL}/trending/${tmdbKind}/week?api_key=${encodeURIComponent(TMDB_API_KEY)}&page=${safePage - 1}&language=de-DE`,
           { signal: AbortSignal.timeout(4500) }
         );
         if (res.ok) {
           const data = await res.json();
           for (const r of data.results || []) {
-            if (r.media_type !== 'movie' && r.media_type !== 'tv') continue;
+            const mediaType =
+              tmdbKind === 'movie' ? 'movie' : tmdbKind === 'tv' ? 'tv' : r.media_type;
+            if (mediaType !== 'movie' && mediaType !== 'tv') continue;
             if (!r.poster_path) continue;
-            const isMovie = r.media_type === 'movie';
+            const isMovie = mediaType === 'movie';
             const external_id = `tmdb:${isMovie ? 'movie' : 'tv'}:${r.id}`;
             if (seenIds.has(external_id)) continue;
             seenIds.add(external_id);
@@ -586,7 +594,7 @@ export class TMDBAdapter implements MediaAdapter {
       }
     }
 
-    // 2. Keyless fallback: iTunes Store Movies (DE) + TVMaze Shows (paginated)
+    // 2. Keyless fallback: iTunes Store Movies (DE) and/or TVMaze Shows (paginated)
     const movieBuckets = [
       'science fiction',
       'thriller',
@@ -602,18 +610,26 @@ export class TMDBAdapter implements MediaAdapter {
     const bucketIdx = (safePage - 2) % movieBuckets.length;
     const movieTerm = movieBuckets[bucketIdx];
 
+    const wantMovies = this.targetType !== 'show';
+    const wantShows = this.targetType !== 'movie';
+    const perSourceLimit = this.targetType ? 14 : 10;
+
     const [itunesRes, tvmazeRes] = await Promise.allSettled([
-      fetch(
-        `https://itunes.apple.com/search?term=${encodeURIComponent(movieTerm)}&media=movie&country=de&lang=de_de&limit=10`,
-        { signal: AbortSignal.timeout(4000) }
-      ),
-      fetch(
-        `https://api.tvmaze.com/shows?page=${safePage - 2}`,
-        { signal: AbortSignal.timeout(4000) }
-      ),
+      wantMovies
+        ? fetch(
+            `https://itunes.apple.com/search?term=${encodeURIComponent(movieTerm)}&media=movie&country=de&lang=de_de&limit=${perSourceLimit}`,
+            { signal: AbortSignal.timeout(4000) }
+          )
+        : Promise.resolve(null),
+      wantShows
+        ? fetch(
+            `https://api.tvmaze.com/shows?page=${safePage - 2}`,
+            { signal: AbortSignal.timeout(4000) }
+          )
+        : Promise.resolve(null),
     ]);
 
-    if (itunesRes.status === 'fulfilled' && itunesRes.value.ok) {
+    if (itunesRes.status === 'fulfilled' && itunesRes.value && itunesRes.value.ok) {
       try {
         const data = await itunesRes.value.json();
         for (const m of data.results || []) {
@@ -641,13 +657,13 @@ export class TMDBAdapter implements MediaAdapter {
       }
     }
 
-    if (tvmazeRes.status === 'fulfilled' && tvmazeRes.value.ok) {
+    if (tvmazeRes.status === 'fulfilled' && tvmazeRes.value && tvmazeRes.value.ok) {
       try {
         const shows: any[] = await tvmazeRes.value.json();
         const topShows = shows
           .filter((s) => s?.name && s?.image?.original && (s.rating?.average || 0) >= 7.5)
           .sort((a, b) => (b.weight || 0) - (a.weight || 0))
-          .slice(0, 10);
+          .slice(0, perSourceLimit);
 
         for (const s of topShows) {
           const external_id = `tvmaze:${s.id}`;
@@ -682,7 +698,7 @@ export class TMDBAdapter implements MediaAdapter {
   async search(query: string): Promise<SearchResultItem[]> {
     const rawQ = query.trim().toLowerCase();
     if (!rawQ) {
-      return POPULAR_TMDB_CATALOG;
+      return this.getPopular(1);
     }
 
     // Clean search terms like "Spider-Man 1", "Dune Teil 1" -> "Spider-Man", "Dune"
@@ -695,19 +711,24 @@ export class TMDBAdapter implements MediaAdapter {
     // 0. Live TMDB v3 API Search (when TMDB_API_KEY is configured in environment)
     if (TMDB_API_KEY) {
       try {
+        const searchEndpoint =
+          this.targetType === 'movie' ? 'movie' : this.targetType === 'show' ? 'tv' : 'multi';
         const tmdbRes = await fetch(
-          `${TMDB_BASE_URL}/search/multi?api_key=${encodeURIComponent(TMDB_API_KEY)}&query=${encodeURIComponent(cleanedQ || rawQ)}&language=de-DE&include_adult=false`,
+          `${TMDB_BASE_URL}/search/${searchEndpoint}?api_key=${encodeURIComponent(TMDB_API_KEY)}&query=${encodeURIComponent(cleanedQ || rawQ)}&language=de-DE&include_adult=false`,
           { signal: AbortSignal.timeout(4000) }
         );
         if (tmdbRes.ok) {
           const tmdbData = await tmdbRes.json();
           const tmdbResults = (tmdbData.results || [])
-            .filter((r: any) => (r.media_type === 'movie' || r.media_type === 'tv') && (r.poster_path || r.title || r.name))
+            .filter((r: any) => {
+              const mt = searchEndpoint === 'multi' ? r.media_type : searchEndpoint;
+              return (mt === 'movie' || mt === 'tv') && (r.poster_path || r.title || r.name);
+            })
             .slice(0, 6);
 
           await Promise.allSettled(
             tmdbResults.map(async (r: any) => {
-              const isMovie = r.media_type === 'movie';
+              const isMovie = searchEndpoint === 'movie' || (searchEndpoint === 'multi' && r.media_type === 'movie');
               const external_id = `tmdb:${isMovie ? 'movie' : 'tv'}:${r.id}`;
               if (seenIds.has(external_id)) return;
               seenIds.add(external_id);
@@ -792,17 +813,22 @@ export class TMDBAdapter implements MediaAdapter {
       }
     }
 
+    const omdbTypeParam =
+      this.targetType === 'movie' ? '&type=movie' : this.targetType === 'show' ? '&type=series' : '';
+
     // 1. Live OMDB Search (Real movie & show posters from IMDb/Amazon for ANY title!)
     // 1a. Try exact title first (e.g. "Spider-Man", "Inception")
     try {
       const exactQ = cleanedQ || rawQ;
       const exactRes = await fetch(
-        `https://www.omdbapi.com/?t=${encodeURIComponent(exactQ)}&apikey=${OMDB_KEY}`
+        `https://www.omdbapi.com/?t=${encodeURIComponent(exactQ)}${omdbTypeParam}&apikey=${OMDB_KEY}`
       );
       if (exactRes.ok) {
         const exact = await exactRes.json();
         if (exact.Response !== 'False' && exact.Title && exact.Poster && exact.Poster !== 'N/A') {
           const isMovie = exact.Type !== 'series';
+          const resolvedType: 'movie' | 'show' = isMovie ? 'movie' : 'show';
+          if (!this.targetType || resolvedType === this.targetType) {
           const external_id = `omdb:${exact.imdbID}`;
           seenIds.add(external_id);
 
@@ -839,6 +865,7 @@ export class TMDBAdapter implements MediaAdapter {
             unit: isMovie ? 'minutes' : 'episodes',
             rating: exact.imdbRating && exact.imdbRating !== 'N/A' ? Math.round((parseFloat(exact.imdbRating) / 2) * 10) / 10 : 4.6,
           });
+          }
         }
       }
     } catch (e) {
@@ -849,18 +876,19 @@ export class TMDBAdapter implements MediaAdapter {
     for (const term of searchTerms) {
       try {
         const omdbRes = await fetch(
-          `https://www.omdbapi.com/?s=${encodeURIComponent(term)}&apikey=${OMDB_KEY}`
+          `https://www.omdbapi.com/?s=${encodeURIComponent(term)}${omdbTypeParam}&apikey=${OMDB_KEY}`
         );
         if (omdbRes.ok) {
           const omdbData = await omdbRes.json();
           if (omdbData.Search && Array.isArray(omdbData.Search)) {
             for (const entry of omdbData.Search.slice(0, 6)) {
               if (!entry.Title || entry.Poster === 'N/A') continue;
+              const isMovie = entry.Type !== 'series';
+              const resolvedType: 'movie' | 'show' = isMovie ? 'movie' : 'show';
+              if (this.targetType && resolvedType !== this.targetType) continue;
               const external_id = `omdb:${entry.imdbID}`;
               if (seenIds.has(external_id)) continue;
               seenIds.add(external_id);
-
-              const isMovie = entry.Type !== 'series';
               let totalSeasons: number | undefined = undefined;
               let totalUnits: number = isMovie ? 120 : 10;
               let seasons: SeasonInfo[] | undefined = undefined;
@@ -901,6 +929,7 @@ export class TMDBAdapter implements MediaAdapter {
     }
 
     // 2. Live TVmaze Search for TV shows (Returns official series poster images)
+    if (this.targetType !== 'movie') {
     for (const term of searchTerms) {
       try {
         const tvRes = await fetch(`https://api.tvmaze.com/search/shows?q=${encodeURIComponent(term)}`);
@@ -957,14 +986,16 @@ export class TMDBAdapter implements MediaAdapter {
 
       if (items.length >= 6) break;
     }
+    }
 
     // 3. Search in popular catalog
     const catalogMatches = POPULAR_TMDB_CATALOG.filter(
       (m) =>
-        m.title.toLowerCase().includes(rawQ) ||
-        (cleanedQ && m.title.toLowerCase().includes(cleanedQ)) ||
-        (m.originalTitle && m.originalTitle.toLowerCase().includes(rawQ)) ||
-        (m.creator && m.creator.toLowerCase().includes(rawQ))
+        (!this.targetType || m.type === this.targetType) &&
+        (m.title.toLowerCase().includes(rawQ) ||
+          (cleanedQ && m.title.toLowerCase().includes(cleanedQ)) ||
+          (m.originalTitle && m.originalTitle.toLowerCase().includes(rawQ)) ||
+          (m.creator && m.creator.toLowerCase().includes(rawQ)))
     );
 
     // Merge results without duplicate titles, prioritizing richer season & episode counts

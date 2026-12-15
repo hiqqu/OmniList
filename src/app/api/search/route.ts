@@ -27,7 +27,8 @@ export async function GET(request: NextRequest) {
     if (results.length === 0 && query.trim().length >= 3) {
       const allTypes: { type: MediaType; label: string }[] = [
         { type: 'game', label: 'Videospiel' },
-        { type: 'movie', label: 'Film & Serie' },
+        { type: 'movie', label: 'Film' },
+        { type: 'show', label: 'Serie' },
         { type: 'anime', label: 'Anime' },
         { type: 'book', label: 'Buch' },
       ];

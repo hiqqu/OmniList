@@ -7,7 +7,8 @@ import { RAWGAdapter, POPULAR_GAMES_CATALOG } from './rawg';
 import { searchCache } from '../cache';
 import { isSequelInLibrary, isSequelDismissed, cleanStaleSequels } from '../sequels';
 
-const tmdbAdapter = new TMDBAdapter();
+const tmdbMovieAdapter = new TMDBAdapter('movie');
+const tmdbShowAdapter = new TMDBAdapter('show');
 const anilistAdapter = new AniListAdapter();
 const booksAdapter = new GoogleBooksAdapter();
 const rawgAdapter = new RAWGAdapter();
@@ -15,8 +16,9 @@ const rawgAdapter = new RAWGAdapter();
 export function getAdapter(type: MediaType): MediaAdapter {
   switch (type) {
     case 'movie':
+      return tmdbMovieAdapter;
     case 'show':
-      return tmdbAdapter;
+      return tmdbShowAdapter;
     case 'anime':
       return anilistAdapter;
     case 'book':
@@ -24,7 +26,7 @@ export function getAdapter(type: MediaType): MediaAdapter {
     case 'game':
       return rawgAdapter;
     default:
-      return tmdbAdapter;
+      return tmdbMovieAdapter;
   }
 }
 
