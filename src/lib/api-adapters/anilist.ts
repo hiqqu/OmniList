@@ -143,6 +143,144 @@ const MOCK_ANILIST_CATALOG: SearchResultItem[] = [
 let popularAnimeCache: { items: SearchResultItem[]; expiresAt: number } | null = null;
 
 export class AniListAdapter implements MediaAdapter {
+  private mapAniListMedia(m: any): SearchResultItem {
+    const external_id = `anilist:${m.id}`;
+    const title = m.title?.english || m.title?.romaji || 'Unbekannter Anime';
+    const releaseDate = m.startDate?.year
+      ? `${m.startDate.year}-${String(m.startDate.month || 1).padStart(2, '0')}-${String(
+          m.startDate.day || 1
+        ).padStart(2, '0')}`
+      : undefined;
+
+    const cleanSummary = m.description
+      ? m.description
+          .replace(/<br\s*[\/]?>/gi, '\n')
+          .replace(/<p\b[^>]*>/gi, '')
+          .replace(/<\/p>/gi, '\n\n')
+          .replace(/<[^>]*>?/gm, '')
+          .replace(/&quot;/g, '"')
+          .replace(/&amp;/g, '&')
+          .replace(/&lt;/g, '<')
+          .replace(/&gt;/g, '>')
+          .replace(/&#39;/g, "'")
+          .replace(/&rsquo;/g, "'")
+          .replace(/&lsquo;/g, "'")
+          .replace(/&ldquo;/g, '"')
+          .replace(/&rdquo;/g, '"')
+          .replace(/\n{3,}/g, '\n\n')
+          .trim()
+      : 'Keine Beschreibung.';
+
+    const averageScore = m.averageScore || m.meanScore || undefined;
+
+    return {
+      id: external_id,
+      external_id,
+      title,
+      originalTitle: m.title?.romaji || m.title?.native,
+      type: 'anime' as const,
+      format: m.format || undefined,
+      coverUrl:
+        m.coverImage?.extraLarge ||
+        m.coverImage?.large ||
+        createAnimeSvgCover(title),
+      bannerUrl: m.bannerImage || undefined,
+      releaseDate,
+      summary: cleanSummary,
+      genres: m.genres || ['Anime'],
+      creator: m.studios?.nodes?.[0]?.name || 'Anime Studio',
+      franchise_id: `anilist:franchise:${m.id}`,
+      totalUnits: m.episodes || 12,
+      unit: 'episodes' as const,
+      rating: undefined,
+      communityRating: averageScore,
+      communityRatingsCount: m.popularity || undefined,
+    };
+  }
+
+  async getPopular(page = 1): Promise<SearchResultItem[]> {
+    const safePage = Math.max(1, Math.floor(page));
+    if (safePage === 1) {
+      const curated = await this.search('');
+      // Also fetch page 1 from AniList to give a richer initial pool beyond 6 curated items
+      try {
+        const live = await this.fetchPopularPage(1, 14);
+        if (live.length > 0) {
+          const seen = new Set(curated.map((c) => c.external_id));
+          return [...curated, ...live.filter((item) => !seen.has(item.external_id))];
+        }
+      } catch {
+        // ignore and return curated
+      }
+      return curated;
+    }
+
+    return this.fetchPopularPage(safePage, 16);
+  }
+
+  private async fetchPopularPage(page: number, perPage: number): Promise<SearchResultItem[]> {
+    try {
+      const gqlQuery = `
+        query ($page: Int, $perPage: Int) {
+          Page(page: $page, perPage: $perPage) {
+            media(type: ANIME, sort: POPULARITY_DESC, isAdult: false) {
+              id
+              title {
+                romaji
+                english
+                native
+              }
+              coverImage {
+                extraLarge
+                large
+              }
+              bannerImage
+              format
+              startDate {
+                year
+                month
+                day
+              }
+              description(asHtml: false)
+              genres
+              episodes
+              status
+              averageScore
+              meanScore
+              popularity
+              studios(isMain: true) {
+                nodes {
+                  name
+                }
+              }
+            }
+          }
+        }
+      `;
+
+      const res = await fetch(ANILIST_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          query: gqlQuery,
+          variables: { page, perPage },
+        }),
+        signal: AbortSignal.timeout(4500),
+      });
+
+      if (!res.ok) return [];
+      const json = await res.json();
+      const mediaList = json?.data?.Page?.media || [];
+      return mediaList.map((m: any) => this.mapAniListMedia(m));
+    } catch (e) {
+      console.warn(`AniList popular page ${page} failed:`, e);
+      return [];
+    }
+  }
+
   async search(query: string): Promise<SearchResultItem[]> {
     const q = query.trim().toLowerCase();
     if (!q) {

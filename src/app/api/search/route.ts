@@ -9,11 +9,13 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const query = searchParams.get('q') || '';
     const type = (searchParams.get('type') || 'movie') as MediaType;
+    const rawPage = parseInt(searchParams.get('page') || '1', 10);
+    const page = Number.isFinite(rawPage) && rawPage > 0 ? Math.min(20, rawPage) : 1;
 
     const validTypes: MediaType[] = ['movie', 'show', 'anime', 'book', 'game'];
     const selectedType = validTypes.includes(type) ? type : 'movie';
 
-    const results = await searchMedia(query, selectedType);
+    const results = await searchMedia(query, selectedType, page);
 
     let crossCategorySuggestion: {
       type: MediaType;
@@ -56,6 +58,8 @@ export async function GET(request: NextRequest) {
       count: results.length,
       query,
       type: selectedType,
+      page,
+      hasMore: !query.trim() && results.length > 0 && page < 20,
       crossCategorySuggestion,
       timestamp: new Date().toISOString(),
     });

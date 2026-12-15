@@ -133,6 +133,76 @@ export function formatIsbn(isbn: string): string {
 }
 
 export class GoogleBooksAdapter implements MediaAdapter {
+  async getPopular(page = 1): Promise<SearchResultItem[]> {
+    const safePage = Math.max(1, Math.floor(page));
+    if (safePage === 1) {
+      const extra = await this.fetchPopularBookTopic(0);
+      const seen = new Set(POPULAR_BOOKS_CATALOG.map((b) => b.title.toLowerCase()));
+      return [...POPULAR_BOOKS_CATALOG, ...extra.filter((b) => !seen.has(b.title.toLowerCase()))];
+    }
+
+    return this.fetchPopularBookTopic(safePage - 1);
+  }
+
+  private async fetchPopularBookTopic(topicIndex: number): Promise<SearchResultItem[]> {
+    const topics = [
+      'bestseller roman',
+      'fantasy roman',
+      'science fiction roman',
+      'thriller bestseller',
+      'sachbuch psychologie',
+      'krimi bestseller',
+      'klassiker literatur',
+      'historischer roman',
+      'biografie bestseller',
+      'philosophie sachbuch',
+      'abenteuer roman',
+      'dystopie roman',
+    ];
+    const term = topics[topicIndex % topics.length];
+    const items: SearchResultItem[] = [];
+    const seenIds = new Set<string>();
+
+    try {
+      const res = await fetch(
+        `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&media=ebook&country=de&lang=de_de&limit=14`,
+        { signal: AbortSignal.timeout(4500) }
+      );
+      if (res.ok) {
+        const data = await res.json();
+        for (const b of data.results || []) {
+          if (!b?.trackName || !b?.artworkUrl100) continue;
+          const external_id = `itunes:book:${b.trackId}`;
+          if (seenIds.has(external_id)) continue;
+          seenIds.add(external_id);
+          const coverUrl = String(b.artworkUrl100).replace(/100x100bb/i, '600x900bb');
+          const cleanDesc = b.description
+            ? String(b.description).replace(/<[^>]*>?/gm, '').trim()
+            : undefined;
+          items.push({
+            id: external_id,
+            external_id,
+            title: b.trackName,
+            type: 'book',
+            coverUrl,
+            releaseDate: b.releaseDate ? String(b.releaseDate).slice(0, 10) : undefined,
+            summary: cleanDesc,
+            genres: Array.isArray(b.genres) && b.genres.length > 0 ? b.genres.slice(0, 3) : ['Buch'],
+            creator: b.artistName || 'Autor',
+            totalUnits: 320,
+            unit: 'pages',
+            communityRating: typeof b.averageUserRating === 'number' ? Math.round(b.averageUserRating * 20) : undefined,
+            communityRatingsCount: typeof b.userRatingCount === 'number' ? b.userRatingCount : undefined,
+          });
+        }
+      }
+    } catch (e) {
+      console.warn(`Popular books fetch failed for topic "${term}":`, e);
+    }
+
+    return items;
+  }
+
   async lookupByIsbn(isbn: string): Promise<SearchResultItem | null> {
     const formatted = formatIsbn(isbn);
 

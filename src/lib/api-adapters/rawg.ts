@@ -90,6 +90,116 @@ async function searchWikipediaGames(query: string): Promise<SearchResultItem[]> 
 }
 
 export class RAWGAdapter implements MediaAdapter {
+  async getPopular(page = 1): Promise<SearchResultItem[]> {
+    const safePage = Math.max(1, Math.floor(page));
+    const PAGE_SIZE = 14;
+    const startIdx = (safePage - 1) * PAGE_SIZE;
+
+    if (startIdx < POPULAR_GAMES_CATALOG.length) {
+      const slice = POPULAR_GAMES_CATALOG.slice(startIdx, startIdx + PAGE_SIZE);
+      if (slice.length >= 6) {
+        return slice;
+      }
+      // If the tail slice is very small, top it up from live Steam/RAWG
+      const extra = await this.fetchLivePopularGames(1);
+      const seen = new Set(slice.map((g) => g.title.toLowerCase()));
+      return [...slice, ...extra.filter((g) => !seen.has(g.title.toLowerCase()))];
+    }
+
+    const catalogPages = Math.ceil(POPULAR_GAMES_CATALOG.length / PAGE_SIZE);
+    const livePage = Math.max(1, safePage - catalogPages + 1);
+    return this.fetchLivePopularGames(livePage);
+  }
+
+  private async fetchLivePopularGames(livePage: number): Promise<SearchResultItem[]> {
+    // 1. Live RAWG API (when RAWG_API_KEY is configured)
+    if (RAWG_API_KEY) {
+      try {
+        const res = await fetch(
+          `${RAWG_BASE_URL}/games?ordering=-added&key=${RAWG_API_KEY}&page=${livePage}&page_size=14`,
+          { signal: AbortSignal.timeout(4500) }
+        );
+        if (res.ok) {
+          const data = await res.json();
+          const mapped: SearchResultItem[] = (data.results || [])
+            .filter((g: any) => g?.name && g?.background_image)
+            .map((game: any): SearchResultItem => {
+              const external_id = `rawg:${game.id}`;
+              return {
+                id: external_id,
+                external_id,
+                title: game.name,
+                type: 'game',
+                coverUrl: game.background_image,
+                releaseDate: game.released || undefined,
+                summary: `Plattformen: ${game.platforms?.map((p: any) => p.platform.name).join(', ') || 'PC, Konsolen'}`,
+                genres: game.genres?.map((g: any) => g.name) || ['Videospiel'],
+                creator: game.developers?.[0]?.name || 'Entwicklerstudio',
+                franchise_id: `rawg:franchise:${game.slug}`,
+                totalUnits: game.playtime || 30,
+                unit: 'hours',
+                communityRating: game.rating ? Math.round(game.rating * 20) : undefined,
+                metacritic: game.metacritic ? Math.round(game.metacritic) : undefined,
+              };
+            });
+          if (mapped.length > 0) return mapped;
+        }
+      } catch (e) {
+        console.warn(`RAWG popular page ${livePage} failed:`, e);
+      }
+    }
+
+    // 2. Keyless fallback: Steam Store Search by rotating genres/themes
+    const steamThemes = [
+      'rpg',
+      'action',
+      'adventure',
+      'indie',
+      'strategy',
+      'roguelike',
+      'horror',
+      'simulation',
+      'puzzle',
+      'shooter',
+      'platformer',
+      'survival',
+    ];
+    const theme = steamThemes[(livePage - 1) % steamThemes.length];
+    try {
+      const steamRes = await fetch(
+        `https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(theme)}&l=german&cc=DE`,
+        { headers: { 'User-Agent': 'OmniList/1.0' }, signal: AbortSignal.timeout(4500) }
+      );
+      if (!steamRes.ok) return [];
+      const data = await steamRes.json();
+      const results: SearchResultItem[] = [];
+      const seen = new Set<string>();
+      for (const game of (data.items || []).slice(0, 14)) {
+        if (!game?.name || !game?.id) continue;
+        const external_id = `steam:${game.id}`;
+        if (seen.has(external_id)) continue;
+        seen.add(external_id);
+        results.push({
+          id: external_id,
+          external_id,
+          title: game.name,
+          type: 'game',
+          coverUrl: `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${game.id}/library_600x900_2x.jpg`,
+          genres: ['Videospiel', theme.charAt(0).toUpperCase() + theme.slice(1)],
+          creator: 'PC / Konsole',
+          franchise_id: `steam:franchise:${game.id}`,
+          totalUnits: 30,
+          unit: 'hours',
+          metacritic: game.metascore ? parseInt(game.metascore, 10) : undefined,
+        });
+      }
+      return results;
+    } catch (e) {
+      console.warn(`Steam popular theme "${theme}" failed:`, e);
+      return [];
+    }
+  }
+
   async search(query: string): Promise<SearchResultItem[]> {
     const rawLower = query.trim().toLowerCase();
     if (!rawLower) {

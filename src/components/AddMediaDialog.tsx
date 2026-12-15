@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
   X,
   Search,
@@ -21,6 +21,7 @@ import {
   ChevronUp,
   AlertCircle,
   RotateCcw,
+  EyeOff,
 } from 'lucide-react';
 import { MediaType, SearchResultItem, MediaStatus, MediaItem } from '@/types/media';
 import { getMediaTypeBadge, cn } from '@/lib/utils';
@@ -29,6 +30,32 @@ import { BookEditionItem } from '@/app/api/book-editions/route';
 import { getMediaCoverFallback, createBookSvgCover } from '@/lib/book-cover';
 import { getMediaMetacriticScore } from '@/lib/metacritic';
 import { isLiveServiceGame } from '@/lib/live-service';
+import { safeGetItem, safeSetItem } from '@/lib/storage';
+
+const DISMISSED_RECS_STORAGE_KEY = 'omnilist_dismissed_recommendations_v1';
+
+function loadDismissedRecs(): Set<string> {
+  try {
+    const raw = safeGetItem(DISMISSED_RECS_STORAGE_KEY);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? new Set(parsed.filter((x) => typeof x === 'string')) : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+function saveDismissedRecs(keys: Set<string>): void {
+  try {
+    safeSetItem(DISMISSED_RECS_STORAGE_KEY, JSON.stringify(Array.from(keys)));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function getResultTitleKey(result: SearchResultItem): string {
+  return `${result.type}:${result.title.toLowerCase().replace(/[^a-z0-9]/g, '')}`;
+}
 
 interface AddMediaDialogProps {
   isOpen: boolean;
@@ -57,6 +84,10 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
   const [searchQuery, setSearchQuery] = useState(initialQuery || '');
   const [results, setResults] = useState<SearchResultItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [recPage, setRecPage] = useState(1);
+  const [hasMoreRecs, setHasMoreRecs] = useState(false);
+  const [dismissedRecs, setDismissedRecs] = useState<Set<string>>(() => loadDismissedRecs());
   const [searchError, setSearchError] = useState<string | null>(null);
   const [addedIds, setAddedIds] = useState<Set<string>>(new Set());
   const [selectedStatus, setSelectedStatus] = useState<MediaStatus | '100_percent' | 'all_achievements'>('planned');
@@ -83,7 +114,9 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
   const inputRef = useRef<HTMLInputElement>(null);
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
+  const loadMoreAbortRef = useRef<AbortController | null>(null);
   const editionAbortRef = useRef<AbortController | null>(null);
+  const autoFillCountRef = useRef(0);
 
   // Tab definitions with category-specific active colors
   const tabs: {
@@ -129,20 +162,28 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
       if (abortControllerRef.current) {
         abortControllerRef.current.abort();
       }
+      if (loadMoreAbortRef.current) {
+        loadMoreAbortRef.current.abort();
+      }
       const controller = new AbortController();
       abortControllerRef.current = controller;
 
       setIsLoading(true);
+      setIsLoadingMore(false);
+      setRecPage(1);
+      setHasMoreRecs(false);
+      autoFillCountRef.current = 0;
       setSearchError(null);
       setCrossSuggestion(null);
       try {
-        const res = await fetch(`/api/search?q=${encodeURIComponent(query.trim())}&type=${tab}`, {
+        const res = await fetch(`/api/search?q=${encodeURIComponent(query.trim())}&type=${tab}&page=1`, {
           signal: controller.signal,
         });
         if (!controller.signal.aborted) {
           if (res.ok) {
             const data = await res.json();
             setResults(data.results || []);
+            setHasMoreRecs(!query.trim() && Boolean(data.hasMore));
             if (data.crossCategorySuggestion) {
               setCrossSuggestion(data.crossCategorySuggestion);
             }
@@ -165,6 +206,83 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
     },
     []
   );
+
+  const loadMoreRecommendations = useCallback(
+    async (isAutoFill = false) => {
+      if (searchQuery.trim() || isLoading || isLoadingMore || !hasMoreRecs) return;
+      if (isAutoFill && autoFillCountRef.current >= 3) return;
+      if (isAutoFill) {
+        autoFillCountRef.current += 1;
+      } else {
+        autoFillCountRef.current = 0;
+      }
+
+      const nextPage = recPage + 1;
+      if (loadMoreAbortRef.current) {
+        loadMoreAbortRef.current.abort();
+      }
+      const controller = new AbortController();
+      loadMoreAbortRef.current = controller;
+
+      setIsLoadingMore(true);
+      try {
+        const res = await fetch(`/api/search?q=&type=${activeTab}&page=${nextPage}`, {
+          signal: controller.signal,
+        });
+        if (!controller.signal.aborted) {
+          if (res.ok) {
+            const data = await res.json();
+            const incoming: SearchResultItem[] = data.results || [];
+            setRecPage(nextPage);
+            setHasMoreRecs(Boolean(data.hasMore) && incoming.length > 0);
+            if (incoming.length > 0) {
+              setResults((prev) => {
+                const seenIds = new Set(prev.map((r) => r.external_id));
+                const seenTitles = new Set(prev.map((r) => getResultTitleKey(r)));
+                const uniqueNew = incoming.filter((item) => {
+                  const tKey = getResultTitleKey(item);
+                  if (seenIds.has(item.external_id) || seenTitles.has(tKey)) return false;
+                  seenIds.add(item.external_id);
+                  seenTitles.add(tKey);
+                  return true;
+                });
+                return uniqueNew.length > 0 ? [...prev, ...uniqueNew] : prev;
+              });
+            }
+          } else {
+            setHasMoreRecs(false);
+          }
+        }
+      } catch (err: any) {
+        if (err?.name !== 'AbortError') {
+          console.warn('Load more recommendations failed:', err);
+          setHasMoreRecs(false);
+        }
+      } finally {
+        if (loadMoreAbortRef.current === controller) {
+          setIsLoadingMore(false);
+        }
+      }
+    },
+    [searchQuery, isLoading, isLoadingMore, hasMoreRecs, recPage, activeTab]
+  );
+
+  const handleDismissRecommendation = useCallback((result: SearchResultItem) => {
+    autoFillCountRef.current = 0;
+    setDismissedRecs((prev) => {
+      const next = new Set(prev);
+      next.add(result.external_id);
+      next.add(getResultTitleKey(result));
+      saveDismissedRecs(next);
+      return next;
+    });
+  }, []);
+
+  const handleResetDismissedRecs = useCallback(() => {
+    const empty = new Set<string>();
+    saveDismissedRecs(empty);
+    setDismissedRecs(empty);
+  }, []);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -196,10 +314,14 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
 
     if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
     if (abortControllerRef.current) abortControllerRef.current.abort();
+    if (loadMoreAbortRef.current) loadMoreAbortRef.current.abort();
     if (editionAbortRef.current) editionAbortRef.current.abort();
     setSearchQuery('');
     setResults([]);
     setIsLoading(false);
+    setIsLoadingMore(false);
+    setRecPage(1);
+    setHasMoreRecs(false);
     setSearchError(null);
     setCrossSuggestion(null);
     setExpandedEditionItemId(null);
@@ -464,6 +586,35 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
 
   const isShowingRecommendations = !searchQuery.trim();
 
+  const visibleResults = useMemo(() => {
+    if (!isShowingRecommendations) return results;
+    return results.filter((result) => {
+      const titleKey = getResultTitleKey(result);
+      const isAlreadyInLibrary =
+        existingExternalIds.has(result.external_id) ||
+        addedIds.has(result.external_id) ||
+        Boolean(existingTitleKeys?.has(titleKey));
+      if (isAlreadyInLibrary) return false;
+      if (dismissedRecs.has(result.external_id) || dismissedRecs.has(titleKey)) return false;
+      return true;
+    });
+  }, [isShowingRecommendations, results, existingExternalIds, addedIds, existingTitleKeys, dismissedRecs]);
+
+  // Auto-refill recommendations if filtering leaves too few visible items
+  useEffect(() => {
+    if (
+      isOpen &&
+      isShowingRecommendations &&
+      !isLoading &&
+      !isLoadingMore &&
+      hasMoreRecs &&
+      visibleResults.length < 6 &&
+      autoFillCountRef.current < 3
+    ) {
+      loadMoreRecommendations(true);
+    }
+  }, [isOpen, isShowingRecommendations, isLoading, isLoadingMore, hasMoreRecs, visibleResults.length, loadMoreRecommendations]);
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/80 backdrop-blur-sm animate-fadeIn"
@@ -625,6 +776,16 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                 <>
                   <Flame className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
                   <span className="text-text-primary font-bold whitespace-nowrap">Beliebte Empfehlungen</span>
+                  {dismissedRecs.size > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleResetDismissedRecs}
+                      className="text-[11px] text-text-muted hover:text-primary underline underline-offset-2 whitespace-nowrap ml-1 transition-colors"
+                      title="Ausgeblendete Empfehlungen wieder anzeigen"
+                    >
+                      Ausgeblendete zurücksetzen
+                    </button>
+                  )}
                 </>
               ) : (
                 <span className="truncate">Suchergebnisse für &quot;{searchQuery}&quot;</span>
@@ -697,7 +858,7 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                 <span>Erneut versuchen</span>
               </button>
             </div>
-          ) : isLoading && results.length === 0 ? (
+          ) : (isLoading && results.length === 0) || (isShowingRecommendations && isLoadingMore && visibleResults.length === 0) ? (
             <div role="status" aria-label="Suche läuft..." className="space-y-3">
               {[1, 2, 3, 4].map((n) => (
                 <div
@@ -713,9 +874,10 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                 </div>
               ))}
             </div>
-          ) : results.length > 0 ? (
-            results.map((result) => {
-              const titleKey = `${result.type}:${result.title.toLowerCase().replace(/[^a-z0-9]/g, '')}`;
+          ) : visibleResults.length > 0 ? (
+            <>
+            {visibleResults.map((result) => {
+              const titleKey = getResultTitleKey(result);
               const isAlreadyInLibrary =
                 existingExternalIds.has(result.external_id) ||
                 addedIds.has(result.external_id) ||
@@ -871,8 +1033,19 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                       </div>
                     </div>
 
-                    {/* Add Button */}
-                    <div className="sm:self-center flex-shrink-0 w-full sm:w-auto">
+                    {/* Add / Dismiss Buttons */}
+                    <div className="sm:self-center flex-shrink-0 w-full sm:w-auto flex items-center gap-2">
+                      {isShowingRecommendations && !isAlreadyInLibrary && (
+                        <button
+                          type="button"
+                          onClick={() => handleDismissRecommendation(result)}
+                          aria-label={`${result.title} aus Empfehlungen ausblenden`}
+                          title="Kein Interesse – aus Empfehlungen ausblenden"
+                          className="inline-flex items-center justify-center min-h-[44px] sm:min-h-0 p-2 rounded-full text-text-muted hover:text-text-primary bg-surfaceHover/60 hover:bg-surfaceHover border border-border transition-colors shrink-0"
+                        >
+                          <EyeOff className="w-4 h-4" />
+                        </button>
+                      )}
                       {isAlreadyInLibrary ? (
                         <span className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-800 dark:text-emerald-400 border border-emerald-500/30 w-full sm:w-auto">
                           <Check className="w-4 h-4" />
@@ -881,8 +1054,11 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                       ) : (
                         <button
                           type="button"
-                          onClick={() => handleAdd(result)}
-                          className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-0 px-4 py-2 rounded-full text-xs font-bold bg-primary hover:bg-primary-hover text-primary-foreground shadow-sm active:scale-95 transition-all w-full sm:w-auto"
+                          onClick={() => {
+                            autoFillCountRef.current = 0;
+                            handleAdd(result);
+                          }}
+                          className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-0 px-4 py-2 rounded-full text-xs font-bold bg-primary hover:bg-primary-hover text-primary-foreground shadow-sm active:scale-95 transition-all flex-1 sm:flex-initial sm:w-auto"
                         >
                           <Plus className="w-4 h-4 stroke-[2.5]" />
                           <span>Hinzufügen</span>
@@ -1048,7 +1224,31 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                   )}
                 </div>
               );
-            })
+            })}
+
+            {isShowingRecommendations && hasMoreRecs && (
+              <div className="pt-2 pb-1 flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => loadMoreRecommendations(false)}
+                  disabled={isLoadingMore}
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full text-xs font-bold bg-surfaceHover hover:bg-border text-text-primary border border-border transition-all active:scale-95 disabled:opacity-50 w-full sm:w-auto"
+                >
+                  {isLoadingMore ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Lade weitere Empfehlungen…</span>
+                    </>
+                  ) : (
+                    <>
+                      <ChevronDown className="w-3.5 h-3.5" />
+                      <span>Mehr Empfehlungen laden</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
+            </>
           ) : (
             <div className="py-8 text-center text-text-muted space-y-4">
               {crossSuggestion && (
@@ -1131,9 +1331,34 @@ export const AddMediaDialog: React.FC<AddMediaDialogProps> = ({
                   </div>
                 </>
               ) : (
-                <p className="text-xs text-text-muted max-w-sm mx-auto">
-                  Gib oben einen Titel ein, um Kataloge zu durchsuchen oder einen eigenen Eintrag anzulegen.
-                </p>
+                <div className="space-y-3">
+                  <p className="text-xs text-text-muted max-w-sm mx-auto">
+                    Alle bisher geladenen Empfehlungen sind bereits in deiner Sammlung oder ausgeblendet.
+                  </p>
+                  <div className="flex items-center justify-center gap-2 flex-wrap">
+                    {hasMoreRecs && (
+                      <button
+                        type="button"
+                        onClick={() => loadMoreRecommendations(false)}
+                        disabled={isLoadingMore}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold bg-primary hover:bg-primary-hover text-primary-foreground transition-all active:scale-95 disabled:opacity-50"
+                      >
+                        <ChevronDown className="w-3.5 h-3.5" />
+                        <span>Mehr Empfehlungen laden</span>
+                      </button>
+                    )}
+                    {dismissedRecs.size > 0 && (
+                      <button
+                        type="button"
+                        onClick={handleResetDismissedRecs}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-surfaceHover hover:bg-border text-text-primary border border-border transition-colors"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>Ausgeblendete zurücksetzen</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
               )}
             </div>
           )}

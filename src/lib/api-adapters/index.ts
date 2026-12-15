@@ -28,14 +28,39 @@ export function getAdapter(type: MediaType): MediaAdapter {
   }
 }
 
-export async function searchMedia(query: string, type: MediaType): Promise<SearchResultItem[]> {
+export async function searchMedia(
+  query: string,
+  type: MediaType,
+  page = 1
+): Promise<SearchResultItem[]> {
   const qClean = (query || '').toLowerCase().trim();
+  const safePage = Math.max(1, Math.min(20, Math.floor(page || 1)));
 
   if (!qClean) {
-    if (type === 'movie' || type === 'show') return POPULAR_TMDB_CATALOG;
-    if (type === 'book') return POPULAR_BOOKS_CATALOG;
-    if (type === 'game') return POPULAR_GAMES_CATALOG;
-    if (type === 'anime') return await getAdapter('anime').search('');
+    const cacheKey = `popular:${type}:p${safePage}`;
+    const cached = searchCache.get<SearchResultItem[]>(cacheKey);
+    if (cached) {
+      return cached;
+    }
+
+    const adapter = getAdapter(type);
+    let results: SearchResultItem[] = [];
+    if (adapter.getPopular) {
+      results = await adapter.getPopular(safePage);
+    } else if (type === 'movie' || type === 'show') {
+      results = safePage === 1 ? POPULAR_TMDB_CATALOG : [];
+    } else if (type === 'book') {
+      results = safePage === 1 ? POPULAR_BOOKS_CATALOG : [];
+    } else if (type === 'game') {
+      results = safePage === 1 ? POPULAR_GAMES_CATALOG : [];
+    } else if (type === 'anime') {
+      results = safePage === 1 ? await adapter.search('') : [];
+    }
+
+    if (results.length > 0) {
+      searchCache.set(cacheKey, results);
+    }
+    return results;
   }
 
   const cacheKey = `search:${type}:${qClean}`;

@@ -533,6 +533,152 @@ export const POPULAR_TMDB_CATALOG: SearchResultItem[] = [
 ];
 
 export class TMDBAdapter implements MediaAdapter {
+  async getPopular(page = 1): Promise<SearchResultItem[]> {
+    const safePage = Math.max(1, Math.floor(page));
+    if (safePage === 1) {
+      return POPULAR_TMDB_CATALOG;
+    }
+
+    const items: SearchResultItem[] = [];
+    const seenIds = new Set<string>();
+
+    // 1. Live TMDB Trending (when TMDB_API_KEY is configured)
+    if (TMDB_API_KEY) {
+      try {
+        const res = await fetch(
+          `${TMDB_BASE_URL}/trending/all/week?api_key=${encodeURIComponent(TMDB_API_KEY)}&page=${safePage - 1}&language=de-DE`,
+          { signal: AbortSignal.timeout(4500) }
+        );
+        if (res.ok) {
+          const data = await res.json();
+          for (const r of data.results || []) {
+            if (r.media_type !== 'movie' && r.media_type !== 'tv') continue;
+            if (!r.poster_path) continue;
+            const isMovie = r.media_type === 'movie';
+            const external_id = `tmdb:${isMovie ? 'movie' : 'tv'}:${r.id}`;
+            if (seenIds.has(external_id)) continue;
+            seenIds.add(external_id);
+
+            items.push({
+              id: external_id,
+              external_id,
+              title: r.title || r.name || 'Unbekannter Titel',
+              originalTitle: r.original_title || r.original_name,
+              type: isMovie ? 'movie' : 'show',
+              coverUrl: `${TMDB_IMAGE_BASE}${r.poster_path}`,
+              releaseDate: r.release_date || r.first_air_date || undefined,
+              summary: r.overview || undefined,
+              genres: [isMovie ? 'Film' : 'Serie'],
+              creator: isMovie ? 'Filmindustrie' : 'TV Studio',
+              franchise_id: `tmdb:franchise:${r.id}`,
+              totalUnits: isMovie ? 120 : 10,
+              unit: isMovie ? 'minutes' : 'episodes',
+              communityRating: typeof r.vote_average === 'number' && r.vote_average > 0
+                ? Math.round(r.vote_average * 10)
+                : undefined,
+              communityRatingsCount: typeof r.vote_count === 'number' ? r.vote_count : undefined,
+            });
+          }
+          if (items.length > 0) return items;
+        }
+      } catch (e) {
+        console.warn(`TMDB trending page ${safePage} failed:`, e);
+      }
+    }
+
+    // 2. Keyless fallback: iTunes Store Movies (DE) + TVMaze Shows (paginated)
+    const movieBuckets = [
+      'science fiction',
+      'thriller',
+      'drama',
+      'fantasy',
+      'action',
+      'comedy',
+      'crime',
+      'animation',
+      'horror',
+      'adventure',
+    ];
+    const bucketIdx = (safePage - 2) % movieBuckets.length;
+    const movieTerm = movieBuckets[bucketIdx];
+
+    const [itunesRes, tvmazeRes] = await Promise.allSettled([
+      fetch(
+        `https://itunes.apple.com/search?term=${encodeURIComponent(movieTerm)}&media=movie&country=de&lang=de_de&limit=10`,
+        { signal: AbortSignal.timeout(4000) }
+      ),
+      fetch(
+        `https://api.tvmaze.com/shows?page=${safePage - 2}`,
+        { signal: AbortSignal.timeout(4000) }
+      ),
+    ]);
+
+    if (itunesRes.status === 'fulfilled' && itunesRes.value.ok) {
+      try {
+        const data = await itunesRes.value.json();
+        for (const m of data.results || []) {
+          if (!m.trackName || !m.artworkUrl100) continue;
+          const external_id = `itunes:movie:${m.trackId}`;
+          if (seenIds.has(external_id)) continue;
+          seenIds.add(external_id);
+          const coverUrl = String(m.artworkUrl100).replace(/100x100bb/i, '600x900bb');
+          items.push({
+            id: external_id,
+            external_id,
+            title: m.trackName,
+            type: 'movie',
+            coverUrl,
+            releaseDate: m.releaseDate ? String(m.releaseDate).slice(0, 10) : undefined,
+            summary: m.longDescription || m.shortDescription || undefined,
+            genres: m.primaryGenreName ? [m.primaryGenreName, 'Film'] : ['Film'],
+            creator: m.artistName || 'Filmindustrie',
+            totalUnits: m.trackTimeMillis ? Math.round(m.trackTimeMillis / 60000) : 115,
+            unit: 'minutes',
+          });
+        }
+      } catch {
+        // ignore parse error
+      }
+    }
+
+    if (tvmazeRes.status === 'fulfilled' && tvmazeRes.value.ok) {
+      try {
+        const shows: any[] = await tvmazeRes.value.json();
+        const topShows = shows
+          .filter((s) => s?.name && s?.image?.original && (s.rating?.average || 0) >= 7.5)
+          .sort((a, b) => (b.weight || 0) - (a.weight || 0))
+          .slice(0, 10);
+
+        for (const s of topShows) {
+          const external_id = `tvmaze:${s.id}`;
+          if (seenIds.has(external_id)) continue;
+          seenIds.add(external_id);
+          const cleanSummary = s.summary
+            ? String(s.summary).replace(/<[^>]*>?/gm, '').trim()
+            : undefined;
+          items.push({
+            id: external_id,
+            external_id,
+            title: s.name,
+            type: 'show',
+            coverUrl: s.image.original || s.image.medium,
+            releaseDate: s.premiered || undefined,
+            summary: cleanSummary,
+            genres: Array.isArray(s.genres) && s.genres.length > 0 ? s.genres : ['Serie'],
+            creator: s.network?.name || s.webChannel?.name || 'TV Studio',
+            totalUnits: 10,
+            unit: 'episodes',
+            communityRating: s.rating?.average ? Math.round(s.rating.average * 10) : undefined,
+          });
+        }
+      } catch {
+        // ignore parse error
+      }
+    }
+
+    return items;
+  }
+
   async search(query: string): Promise<SearchResultItem[]> {
     const rawQ = query.trim().toLowerCase();
     if (!rawQ) {

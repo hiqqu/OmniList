@@ -60,6 +60,11 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
   const [editingPlatform, setEditingPlatform] = useState<'steam' | 'psn' | 'gog' | null>(null);
   const [confirmUnlinkPlatform, setConfirmUnlinkPlatform] = useState<'steam' | 'psn' | 'gog' | null>(null);
   const [confirmClearIgnore, setConfirmClearIgnore] = useState(false);
+  const [savedState, setSavedState] = useState<{ steam: boolean; psn: boolean; gog: boolean }>({
+    steam: false,
+    psn: false,
+    gog: false,
+  });
 
   // Steam
   const [steamInput, setSteamInput] = useState('');
@@ -88,7 +93,8 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
     setDeletedGamesCount(getDeletedGameKeys().length);
     setAutoSyncEnabledState(isAutoSyncEnabled());
     setSyncTimestamps(getLastGamingSyncMap());
-    setSteamInput(safeGetItem(STORAGE_STEAM_INPUT_KEY) || '');
+    const savedSteam = safeGetItem(STORAGE_STEAM_INPUT_KEY) || '';
+    setSteamInput(savedSteam);
 
     const storedOnlyPlayed = safeGetItem(STORAGE_STEAM_ONLY_PLAYED_KEY);
     if (storedOnlyPlayed !== null) {
@@ -103,8 +109,16 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
       if (daysOld >= 55) setIsPsnExpired(true);
     }
 
-    setGogUsername(safeGetItem(STORAGE_GOG_USER_KEY) || '');
-    setGogCode(safeGetItem(STORAGE_GOG_TOKEN_KEY) || '');
+    const savedGogUser = safeGetItem(STORAGE_GOG_USER_KEY) || '';
+    const savedGogToken = safeGetItem(STORAGE_GOG_TOKEN_KEY) || '';
+    setGogUsername(savedGogUser);
+    setGogCode(savedGogToken);
+
+    setSavedState({
+      steam: Boolean(savedSteam.trim()),
+      psn: Boolean(savedPsn.trim()),
+      gog: Boolean(savedGogToken.trim()),
+    });
   }, []);
 
   const pruneSequelsForMedia = (nextMedia: MediaItem[]) =>
@@ -131,6 +145,7 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
     setFeedback(null);
     safeSetItem(STORAGE_STEAM_INPUT_KEY, input);
     safeSetItem(STORAGE_STEAM_ONLY_PLAYED_KEY, steamOnlyPlayed ? 'true' : 'false');
+    setSavedState((prev) => ({ ...prev, steam: true }));
 
     try {
       const [profRes, syncRes] = await Promise.all([
@@ -157,6 +172,7 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
       }
 
       onApplySync(syncRes.updatedMedia, pruneSequelsForMedia(syncRes.updatedMedia));
+      setEditingPlatform(null);
       const msg = formatSyncResultMsg('Steam', syncRes.updatedCount, syncRes.newItems.length, syncRes.skippedDeletedCount);
       setFeedback({ type: 'success', message: msg });
       addToast('success', 'Steam synchronisiert', msg);
@@ -182,6 +198,7 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
     setIsPsnLoading(true);
     setFeedback(null);
     safeSetItem(STORAGE_PSN_NPSSO_KEY, npsso);
+    setSavedState((prev) => ({ ...prev, psn: true }));
 
     try {
       const res = await fetch('/api/sync/psn', {
@@ -213,6 +230,7 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
       })();
 
       onApplySync(psnSyncRes.updatedMedia, pruneSequelsForMedia(psnSyncRes.updatedMedia));
+      setEditingPlatform(null);
       const msg = formatSyncResultMsg(
         'PlayStation',
         psnSyncRes.updatedCount,
@@ -244,7 +262,10 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
     setIsGogLoading(true);
     setFeedback(null);
     if (username) safeSetItem(STORAGE_GOG_USER_KEY, username);
-    if (code) safeSetItem(STORAGE_GOG_TOKEN_KEY, code);
+    if (code) {
+      safeSetItem(STORAGE_GOG_TOKEN_KEY, code);
+      setSavedState((prev) => ({ ...prev, gog: true }));
+    }
 
     try {
       const res = await fetch('/api/sync/gog', {
@@ -272,6 +293,7 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
       if (data.token) {
         setGogCode(data.token);
         safeSetItem(STORAGE_GOG_TOKEN_KEY, data.token);
+        setSavedState((prev) => ({ ...prev, gog: true }));
       }
 
       const fetchedGames = data.games || [];
@@ -286,6 +308,7 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
       });
 
       onApplySync(mergeRes.updatedMedia, pruneSequelsForMedia(mergeRes.updatedMedia));
+      setEditingPlatform(null);
       const msg = formatSyncResultMsg('GOG', mergeRes.updatedCount, mergeRes.newItems.length, mergeRes.skippedDeletedCount);
       setFeedback({ type: 'success', message: msg });
       addToast('success', 'GOG synchronisiert', msg);
@@ -335,16 +358,19 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
       safeSetItem(STORAGE_STEAM_INPUT_KEY, '');
       setSteamInput('');
       setSteamProfile(null);
+      setSavedState((prev) => ({ ...prev, steam: false }));
     } else if (platform === 'psn') {
       safeSetItem(STORAGE_PSN_NPSSO_KEY, '');
       setPsnNpsso('');
       setIsPsnExpired(false);
+      setSavedState((prev) => ({ ...prev, psn: false }));
     } else {
       safeSetItem(STORAGE_GOG_USER_KEY, '');
       safeSetItem(STORAGE_GOG_TOKEN_KEY, '');
       setGogUsername('');
       setGogCode('');
       setIsGogExpired(false);
+      setSavedState((prev) => ({ ...prev, gog: false }));
     }
     setEditingPlatform(platform);
     setGamingSubTab(platform);
@@ -352,9 +378,9 @@ export const GamingSyncTab: React.FC<GamingSyncTabProps> = ({
   };
 
   const connectedPlatforms = [
-    { id: 'steam' as const, label: 'Steam', connected: Boolean(steamInput.trim()), expired: false, ts: syncTimestamps.steam },
-    { id: 'psn' as const, label: 'PlayStation (PSN)', connected: Boolean(psnNpsso.trim()), expired: isPsnExpired, ts: syncTimestamps.psn },
-    { id: 'gog' as const, label: 'GOG.com', connected: Boolean(gogUsername.trim() || gogCode.trim()), expired: isGogExpired, ts: syncTimestamps.gog },
+    { id: 'steam' as const, label: 'Steam', connected: savedState.steam, expired: false, ts: syncTimestamps.steam },
+    { id: 'psn' as const, label: 'PlayStation (PSN)', connected: savedState.psn, expired: isPsnExpired, ts: syncTimestamps.psn },
+    { id: 'gog' as const, label: 'GOG.com', connected: savedState.gog, expired: isGogExpired, ts: syncTimestamps.gog },
   ];
   const hasAnyConnected = connectedPlatforms.some((p) => p.connected);
   const unconnectedPlatforms = connectedPlatforms.filter((p) => !p.connected);
